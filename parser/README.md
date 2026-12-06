@@ -16,4 +16,13 @@ associated nodes and in `File.Annotations` (including unattached comments).
 Definitions and repeated top-level and section markers remain in source order;
 consumers can build merged or last-definition-wins views from the tree.
 
+A `define` entry holds its signature in `Signature` and its ordered body in
+`Children`. To interpret a call, select its declaration and call
+`bindings, err := declaration.Bind(callAtom)`. For a body line such as
+`抜けるメンバー = A`, use `bindings[line.ParameterRef]` to obtain the actual
+argument. With `メンバーいれかえ([B, C], D)`, that value holds the entire list
+in `Term`. A quoted right-hand side such as `"A"` stays in `Description`.
+`Parse` preserves the call as a term in its original chain. Applications can
+also be recorded without a matching declaration.
+
 From the repository root, run `go -C parser test ./...`.

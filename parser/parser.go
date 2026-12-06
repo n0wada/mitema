@@ -18,15 +18,21 @@ type Metadata struct {
 	Annotations []Annotation
 }
 type Name struct{ Parts []string }
+
+// Argument keeps simple names in Name. For other shapes exactly one pointer is set.
 type Argument struct {
-	Name      string
-	Uncertain bool
+	Term       *Term
+	Relation   *Relation
+	Definition *ArgumentDefinition
+	Name       string
+	Uncertain  bool
 }
 type Atom struct {
 	Name      Name
 	Arguments []Argument
 }
 type Item struct {
+	Unknown     bool // An occurrence of ??, with no name or implied identity.
 	Atoms       []Atom
 	Uncertain   bool
 	Annotations []Annotation
@@ -44,8 +50,15 @@ type Relation struct {
 	Operators []Operator
 }
 
-// Entry represents a definition, relation, application, or mapping.
+type ArgumentDefinition struct {
+	Left        Term
+	Description string
+}
+
+// Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	Signature     *Atom
+	ParameterRef  string
 	Kind          string
 	Metadata      []Metadata
 	Annotations   []Annotation
@@ -92,6 +105,7 @@ type parser struct {
 	off, line, col int
 	tok            token
 	comments       []Annotation
+	parameters     map[string]bool
 }
 
 func (p *parser) errorf(format string, a ...any) error {
@@ -140,16 +154,19 @@ func (p *parser) next() error {
 		return nil
 	}
 	if c == '\'' {
+		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
+	}
+	if c == '"' {
 		p.advance(1)
 		var b strings.Builder
 		for p.off < len(p.src) {
 			if p.src[p.off] == '\n' || p.src[p.off] == '\r' {
 				return fmt.Errorf("%d:%d: 改行を含む引用識別子", pos.Line, pos.Column)
 			}
-			if p.src[p.off] == '\'' {
+			if p.src[p.off] == '"' {
 				p.advance(1)
-				if p.off < len(p.src) && p.src[p.off] == '\'' {
-					b.WriteByte('\'')
+				if p.off < len(p.src) && p.src[p.off] == '"' {
+					b.WriteByte('"')
 					p.advance(1)
 					continue
 				}
@@ -165,7 +182,7 @@ func (p *parser) next() error {
 		}
 		return fmt.Errorf("%d:%d: 引用識別子が閉じられていません", pos.Line, pos.Column)
 	}
-	for _, op := range []string{"[[", "]]", "---", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":>"} {
+	for _, op := range []string{"[[", "]]", "??", "---", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
@@ -249,21 +266,11 @@ func (p *parser) atom() (Atom, error) {
 			return a, e
 		}
 		for {
-			s, err := p.name()
+			arg, err := p.argument()
 			if err != nil {
 				return a, err
 			}
-			q := false
-			if p.tok.syntax() == "?" {
-				if !p.adjacent() {
-					return a, p.errorf("? は名前に密着させてください")
-				}
-				q = true
-				if err = p.next(); err != nil {
-					return a, err
-				}
-			}
-			a.Arguments = append(a.Arguments, Argument{s, q})
+			a.Arguments = append(a.Arguments, arg)
 			if p.tok.syntax() != "," {
 				break
 			}
@@ -277,6 +284,10 @@ func (p *parser) atom() (Atom, error) {
 }
 func (p *parser) item(right bool) (Item, error) {
 	var i Item
+	if p.tok.syntax() == "??" {
+		i.Unknown = true
+		return i, p.next()
+	}
 	a, e := p.atom()
 	if e != nil {
 		return i, e
@@ -447,7 +458,7 @@ func (p *parser) op() (Operator, bool, error) {
 	}
 	return o, false, nil
 }
-func (p *parser) relation(left Term) (Relation, error) {
+func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 	r := Relation{Terms: []Term{left}}
 	for {
 		o, ok, e := p.op()
@@ -473,7 +484,7 @@ func (p *parser) relation(left Term) (Relation, error) {
 	if len(r.Operators) > 1 && r.Terms[len(r.Terms)-1].List {
 		return r, p.errorf("連鎖にリストは使えません")
 	}
-	if len(r.Operators) == 1 {
+	if commaList && len(r.Operators) == 1 {
 		for p.tok.syntax() == "," {
 			if e := p.next(); e != nil {
 				return r, e
@@ -497,7 +508,10 @@ func (p *parser) description() (string, error) { // Current token is '='; read r
 		return "", p.errorf("説明が必要です")
 	}
 	var s string
-	if p.src[p.off] == '\'' || p.src[p.off] == '"' {
+	if p.src[p.off] == '\'' {
+		return "", p.errorf("説明を囲むにはダブルクォートを使ってください")
+	}
+	if p.src[p.off] == '"' {
 		q := p.src[p.off]
 		p.advance(1)
 		var b strings.Builder
@@ -552,7 +566,12 @@ func (p *parser) entry() (Entry, error) {
 			return e, p.errorf("定義を否定できません")
 		}
 		e.Kind = "definition"
+		quoted := strings.HasPrefix(strings.TrimLeft(p.src[p.off:], " \t"), "\"")
 		e.Description, err = p.description()
+		if err == nil && !quoted && p.parameters[e.Description] {
+			e.ParameterRef = e.Description
+			e.Description = ""
+		}
 		return e, err
 	}
 	if p.tok.syntax() == "map" {
@@ -571,7 +590,7 @@ func (p *parser) entry() (Entry, error) {
 			return e, p.errorf("関係の否定は演算子の直前に置いてください")
 		}
 		var r Relation
-		r, err = p.relation(e.Left)
+		r, err = p.relation(e.Left, true)
 		if err != nil {
 			return e, err
 		}
@@ -588,7 +607,7 @@ func (p *parser) entry() (Entry, error) {
 				return e, err
 			}
 			var rr Relation
-			rr, err = p.relation(t)
+			rr, err = p.relation(t, true)
 			e.RightRelation = &rr
 		}
 		return e, err
@@ -830,6 +849,9 @@ func Parse(src string) (*File, error) {
 			if p.tok.kind == "comment" {
 				block.Annotations = append(block.Annotations, Annotation{p.tok.text, p.tok.pos})
 			}
+			if block.Kind == "define" {
+				p.parameters = nil
+			}
 			block, parentView = parentView, nil
 			if e := p.lineEnd(); e != nil {
 				return nil, e
@@ -868,6 +890,14 @@ func Parse(src string) (*File, error) {
 			if e != nil {
 				return nil, e
 			}
+		} else if p.defineStart() {
+			if block != nil {
+				return nil, p.errorf("define はトップレベルまたはセクションに書いてください")
+			}
+			entry, e = p.declaration()
+			if e != nil {
+				return nil, e
+			}
 		} else if p.tok.syntax() == "view" {
 			if block != nil {
 				return nil, p.errorf("ブロックの入れ子は使えません")
@@ -894,7 +924,7 @@ func Parse(src string) (*File, error) {
 		entry.Annotations = pending
 		meta = nil
 		pending = nil
-		opens := entry.Kind == "view"
+		opens := entry.Kind == "view" || entry.Kind == "define"
 		if entry.Kind == "mapping" && p.tok.syntax() == "{" {
 			if entry.RightRelation != nil {
 				return nil, p.errorf("この対応にはブロックを置けません")

@@ -29,6 +29,45 @@ func TestLineEndings(t *testing.T) {
 	}
 }
 
+func TestDoubleQuotedNames(t *testing.T) {
+	f, err := Parse(`[["船 団"]]
+船長 : "当直の ""船長"" #1"
+A ==> A'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	top := f.Documents[0].Tops[0]
+	if top.Name != "船 団" || top.Entries[0].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `当直の "船長" #1` ||
+		top.Entries[1].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != "A'" {
+		t.Fatalf("unexpected names: %+v", top)
+	}
+	for _, body := range []string{`船 : '船長'`, `船 = '説明'`, `船 : ""`, "船 : \"二\n行\""} {
+		if _, err := Parse("[[X]]\n" + body); err == nil {
+			t.Errorf("accepted %q", body)
+		}
+	}
+}
+
+func TestUnknownItem(t *testing.T) {
+	file, err := Parse("[[手紙]]\n?? -[差出人]-> [??, 太郎?, \"??\", ??] # ??\n説明 = ??")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := file.Documents[0].Tops[0].Entries
+	r := entries[0].Relation
+	items := r.Terms[1].Items
+	if !r.Terms[0].Items[0].Unknown || len(items) != 4 || !items[0].Unknown || items[0].Uncertain ||
+		items[1].Unknown || !items[1].Uncertain || items[2].Unknown || items[2].Atoms[0].Name.Parts[0] != "??" ||
+		!items[3].Unknown || entries[1].Description != "??" || entries[0].Annotations[0].Text != " ??" {
+		t.Fatalf("unexpected unknown or uncertain term: %+v", entries)
+	}
+	for _, body := range []string{"A -> 太郎??", "A -> ???", "A -> ?? + B", "A -> B + ??", "先生(??)", "A -[??]-> B", "[??]"} {
+		if _, err := Parse("[[X]]\n" + body); err == nil {
+			t.Errorf("accepted %q", body)
+		}
+	}
+}
+
 func TestAnnotationOwnership(t *testing.T) {
 	body := "[[X]]\nview V {\nA map B {\n# source\n@src(x)\nC -> D\n} # map\n} # view\nE -> [\n# detached\n\n# first\nF, # comma\nG # last\n] # list\n# eof"
 	f, err := Parse(body)
@@ -74,7 +113,7 @@ func TestAmbiguousAnnotations(t *testing.T) {
 
 func TestViewMetadata(t *testing.T) {
 	for _, body := range []string{"", "A -> B\n"} {
-		f, err := Parse("[[X]]\n@id('view_id')\nview V {\n" + body + "}\nC -> D")
+		f, err := Parse("[[X]]\n@id(\"view_id\")\nview V {\n" + body + "}\nC -> D")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,7 +166,7 @@ func TestInvalid(t *testing.T) {
 }
 
 func TestReviewedGrammar(t *testing.T) {
-	source := "[[X]]\n'view' = text\n[A]->B #->\nview V {\nA map B {\nC -> D\n}\nE -> [F\n, G]\n}\nH -> I"
+	source := "[[X]]\n\"view\" = text\n[A]->B #->\nview V {\nA map B {\nC -> D\n}\nE -> [F\n, G]\n}\nH -> I"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)

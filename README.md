@@ -20,7 +20,7 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 | `=>` | Read the left-hand term through the right-hand term as a metaphor. | `state => ship` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `captain + navigator -[choose]-> course` |
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `apprentice =[appointment]=> navigator` |
-| `:>` | Describe a trait or behavior associated with a role. | `navigator :> 'plots the course'` |
+| `:>` | Describe a trait or behavior associated with a role. | `navigator :> "plots the course"` |
 | `:` | List one or more parts of the whole on the left. | `ship : [hull, sail]` |
 | `=` | Define a term with a text description. | `captain = the person in command of a ship` |
 
@@ -29,7 +29,7 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 If a state is a ship, who is its captain? Start the body of a text file with a name in double brackets, then write down the metaphor and the correspondences you see.
 
 ```text
-[['Ship of state']]
+[["Ship of state"]]
 state => ship
 
 navigation map governance {
@@ -47,7 +47,7 @@ Read `state => ship` as “think of the state as a ship.” Inside the `map` blo
 Two people on the same voyage may give different accounts of what happened.
 
 ```text
-[['Voyage log']]
+[["Voyage log"]]
 view surgeon {
   captain -[consults]-> surgeon
 }

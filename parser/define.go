@@ -1,0 +1,149 @@
+package mitema
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+func plainName(t Term) string {
+	if t.List || len(t.Items) != 1 || t.Items[0].Uncertain || len(t.Items[0].Atoms) != 1 {
+		return ""
+	}
+	a := t.Items[0].Atoms[0]
+	if len(a.Arguments) != 0 || len(a.Name.Parts) != 1 {
+		return ""
+	}
+	return a.Name.Parts[0]
+}
+
+func termArgument(t Term) Argument {
+	if n := plainName(t); n != "" {
+		return Argument{Name: n}
+	}
+	return Argument{Term: &t}
+}
+
+func (p *parser) argument() (Argument, error) {
+	var left Term
+	var err error
+	if p.tok.syntax() == "[" {
+		left, err = p.term(false)
+	} else {
+		var i Item
+		i, err = p.item(true)
+		left.Items = []Item{i}
+	}
+	if err != nil {
+		return Argument{}, err
+	}
+	if !left.List && left.Items[0].Uncertain {
+		left.Items[0].Uncertain = false
+		n := plainName(left)
+		if n == "" {
+			return Argument{}, p.errorf("引数の ? は名前に付けてください")
+		}
+		return Argument{Name: n, Uncertain: true}, nil
+	}
+	if isOp(p.tok.syntax()) || p.tok.syntax() == "not" {
+		r, err := p.relation(left, false)
+		return Argument{Relation: &r}, err
+	}
+	if p.tok.syntax() == "=" {
+		if !strings.HasPrefix(strings.TrimLeft(p.src[p.off:], " \t"), "\"") {
+			return Argument{}, p.errorf("引数の定義文には引用した説明が必要です")
+		}
+		desc, err := p.description()
+		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc}}, err
+	}
+	if !left.List && left.Items[0].Unknown {
+		return Argument{}, p.errorf("不明の定数を直接の引数にはできません")
+	}
+	return termArgument(left), nil
+}
+
+// Recognize a declaration without reserving the ordinary name in define(A).
+func (p *parser) defineStart() bool {
+	if p.tok.syntax() != "define" {
+		return false
+	}
+	look := *p
+	if look.next() != nil || (look.tok.kind != "name" && look.tok.kind != "quoted") {
+		return false
+	}
+	return look.next() == nil && look.tok.syntax() == "("
+}
+
+func (p *parser) declaration() (Entry, error) {
+	e := Entry{Kind: "define", Position: p.tok.pos}
+	if err := p.next(); err != nil {
+		return e, err
+	}
+	sig, err := p.atom()
+	if err != nil {
+		return e, err
+	}
+	names := make(map[string]bool)
+	for _, arg := range sig.Arguments {
+		var params []string
+		switch {
+		case arg.Relation != nil:
+			for _, t := range arg.Relation.Terms {
+				params = append(params, plainName(t))
+			}
+		case arg.Definition != nil:
+			params = []string{plainName(arg.Definition.Left)}
+		case !arg.Uncertain:
+			params = []string{arg.Name}
+		default:
+			return e, p.errorf("仮引数に ? は付けられません")
+		}
+		for _, n := range params {
+			if n == "" {
+				return e, p.errorf("見出しの仮引数には名前が必要です")
+			}
+			if names[n] {
+				return e, p.errorf("仮引数 %q が重複しています", n)
+			}
+			names[n] = true
+		}
+	}
+	e.Signature = &sig
+	p.parameters = names
+	return e, p.expect("{")
+}
+
+// Bind matches a parsed application against this declaration. The returned
+// bindings apply to every statement in Children for this invocation.
+func (e Entry) Bind(call Atom) (map[string]Argument, error) {
+	sig := e.Signature
+	if e.Kind != "define" || sig == nil || !slices.Equal(sig.Name.Parts, call.Name.Parts) {
+		return nil, fmt.Errorf("呼び出し名と定義名が一致しません")
+	}
+	if len(sig.Arguments) != len(call.Arguments) {
+		return nil, fmt.Errorf("引数の個数が一致しません")
+	}
+	bindings := make(map[string]Argument)
+	for i, formal := range sig.Arguments {
+		actual := call.Arguments[i]
+		switch {
+		case formal.Relation != nil:
+			r := actual.Relation
+			if r == nil || len(r.Terms) != len(formal.Relation.Terms) || !slices.Equal(r.Operators, formal.Relation.Operators) {
+				return nil, fmt.Errorf("第%d引数の関係が見出しと一致しません", i+1)
+			}
+			for j, t := range formal.Relation.Terms {
+				bindings[plainName(t)] = termArgument(r.Terms[j])
+			}
+		case formal.Definition != nil:
+			d := actual.Definition
+			if d == nil || d.Description != formal.Definition.Description {
+				return nil, fmt.Errorf("第%d引数の定義が見出しと一致しません", i+1)
+			}
+			bindings[plainName(formal.Definition.Left)] = termArgument(d.Left)
+		default:
+			bindings[formal.Name] = actual
+		}
+	}
+	return bindings, nil
+}
