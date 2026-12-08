@@ -10,6 +10,7 @@ import (
 // Position identifies a location in the input (lines and columns start at one).
 type Position struct{ Line, Column int }
 type Annotation struct {
+	Tags     []string // Tag names in source order, without their leading #.
 	Text     string
 	Position Position
 }
@@ -19,8 +20,18 @@ type Metadata struct {
 }
 type Name struct{ Parts []string }
 
+// Emphasis records the display strength of this occurrence.
+type Emphasis uint8
+
+const (
+	NoEmphasis Emphasis = iota
+	Emphasized
+	StronglyEmphasized
+)
+
 // Argument keeps simple names in Name. For other shapes exactly one pointer is set.
 type Argument struct {
+	Emphasis   Emphasis
 	Term       *Term
 	Relation   *Relation
 	Definition *ArgumentDefinition
@@ -28,21 +39,25 @@ type Argument struct {
 	Uncertain  bool
 }
 type Atom struct {
+	Emphasis  Emphasis
 	Name      Name
-	Arguments []Argument
+	Arguments []Argument // nil for a bare name, non-nil for a call (including F()).
 }
 type Item struct {
+	Emphasis    Emphasis
 	Unknown     bool // An occurrence of ??, with no name or implied identity.
 	Atoms       []Atom
 	Uncertain   bool
 	Annotations []Annotation
 }
 type Term struct {
-	Items []Item
-	List  bool
+	Emphasis Emphasis
+	Items    []Item
+	List     bool
 }
 type Operator struct {
 	Kind, Label string
+	LabelCall   bool // The transformation label is a zero-argument call.
 	Negated     bool
 }
 type Relation struct {
@@ -55,8 +70,19 @@ type ArgumentDefinition struct {
 	Description string
 }
 
+// DocComment documents its enclosing define; Text preserves the original lines.
+type DocComment struct {
+	Text        string
+	Position    Position
+	Annotations []Annotation
+}
+
+const documentMarker = "==="
+const docDelimiter = `"""`
+
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	DocComments   []DocComment
 	Signature     *Atom
 	ParameterRef  string
 	Kind          string
@@ -96,6 +122,7 @@ type File struct {
 }
 
 type token struct {
+	annotation Annotation // Set for comment tokens.
 	text, kind string
 	pos        Position
 	end        int
@@ -122,9 +149,69 @@ func (p *parser) advance(n int) {
 	}
 	p.off += n
 }
-func (p *parser) next() error {
+
+// raw includes the annotation's opening '#', which may also start its first tag.
+func annotationTags(raw string) []string {
+	var tags []string
+	for _, word := range strings.FieldsFunc(raw, func(r rune) bool { return r == ' ' || r == '\t' }) {
+		if len(word) > 1 && word[0] == '#' && word[1] != '#' {
+			tags = append(tags, word[1:])
+		}
+	}
+	return tags
+}
+
+const continuationMarker = '\\'
+
+// Called at a marker outside quoted text and comments.
+func (p *parser) continuation() (bool, error) {
+	if p.off == 0 || p.src[p.off-1] != ' ' {
+		return false, nil
+	}
+	rest := p.src[p.off+1:]
+	n := 0
+	switch {
+	case strings.HasPrefix(rest, "\n"):
+		n = 2
+	case strings.HasPrefix(rest, "\r\n"):
+		n = 3
+	default:
+		tail := strings.TrimLeft(rest, " \t")
+		if tail != "" && !strings.ContainsRune("#\r\n", rune(tail[0])) {
+			return false, nil
+		}
+		return false, fmt.Errorf("%d:%d: 行継続記号の直後に改行が必要です", p.line, p.col)
+	}
+	if p.off+n == len(p.src) {
+		return false, fmt.Errorf("%d:%d: 行継続の次の行が必要です", p.line, p.col)
+	}
+	p.advance(n)
 	for p.off < len(p.src) && (p.src[p.off] == ' ' || p.src[p.off] == '\t') {
 		p.advance(1)
+	}
+	return true, nil
+}
+
+func (p *parser) skipSpace() error {
+	for p.off < len(p.src) {
+		switch p.src[p.off] {
+		case ' ', '\t':
+			p.advance(1)
+		case continuationMarker:
+			joined, err := p.continuation()
+			if err != nil || !joined {
+				return err
+			}
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+func (p *parser) next() error {
+	if err := p.skipSpace(); err != nil {
+		return err
 	}
 	pos := Position{p.line, p.col}
 	start := p.off
@@ -149,12 +236,26 @@ func (p *parser) next() error {
 			p.advance(n)
 		}
 		v := p.src[start+1 : p.off]
-		p.comments = append(p.comments, Annotation{v, pos})
-		p.tok = token{text: v, kind: "comment", pos: pos, end: p.off}
+		note := Annotation{Text: v, Position: pos, Tags: annotationTags(p.src[start:p.off])}
+		p.comments = append(p.comments, note)
+		p.tok = token{text: v, kind: "comment", annotation: note, pos: pos, end: p.off}
 		return nil
 	}
 	if c == '\'' {
 		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
+	}
+	// Recognize markers only on independent lines. In A===text the first
+	// equals sign still starts an ordinary definition.
+	for _, marker := range []string{documentMarker, docDelimiter} {
+		if strings.HasPrefix(p.src[start:], marker) {
+			lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
+			line, _, _ := strings.Cut(p.src[lineStart:], "\n")
+			if strings.Trim(line, " \t\r") == marker {
+				p.advance(len(marker))
+				p.tok = token{text: marker, kind: "symbol", pos: pos, end: p.off}
+				return nil
+			}
+		}
 	}
 	if c == '"' {
 		p.advance(1)
@@ -182,21 +283,21 @@ func (p *parser) next() error {
 		}
 		return fmt.Errorf("%d:%d: 引用識別子が閉じられていません", pos.Line, pos.Column)
 	}
-	for _, op := range []string{"[[", "]]", "??", "---", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":>"} {
+	for _, op := range []string{"|>", "**", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,+?:=@\">", rune(c)) {
+	if strings.ContainsRune("*[](){}.,+?:=@\">", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
 	}
 	for p.off < len(p.src) {
 		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("[](){}.,+?:=@\"#<>-", r) {
+		if strings.HasPrefix(p.src[p.off:], "|>") || r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-", r) {
 			break
 		}
 		p.advance(n)
@@ -262,67 +363,193 @@ func (p *parser) atom() (Atom, error) {
 		if len(a.Name.Parts) != 1 {
 			return a, p.errorf("適用名に階層は使えません")
 		}
-		if e = p.next(); e != nil {
-			return a, e
-		}
+		a.Arguments, e = p.callArguments([]Argument{})
+	}
+	return a, e
+}
+
+// A pipe supplies the first argument before parsing the explicit ones.
+func (p *parser) callArguments(args []Argument) ([]Argument, error) {
+	if err := p.expect("("); err != nil {
+		return nil, err
+	}
+	if p.tok.syntax() != ")" {
 		for {
 			arg, err := p.argument()
 			if err != nil {
-				return a, err
+				return nil, err
 			}
-			a.Arguments = append(a.Arguments, arg)
+			args = append(args, arg)
 			if p.tok.syntax() != "," {
 				break
 			}
 			if err = p.next(); err != nil {
-				return a, err
+				return nil, err
 			}
 		}
-		e = p.expect(")")
 	}
-	return a, e
+	return args, p.expect(")")
 }
-func (p *parser) item(right bool) (Item, error) {
+
+func (t token) emphasis() Emphasis {
+	switch t.syntax() {
+	case "*":
+		return Emphasized
+	case "**":
+		return StronglyEmphasized
+	}
+	return NoEmphasis
+}
+
+// component parses an unmarked atom, ??, or one complete emphasized item.
+func (p *parser) component() (Item, error) {
 	var i Item
+	marker := p.tok
+	level := marker.emphasis()
+	if level != NoEmphasis {
+		if err := p.next(); err != nil {
+			return i, err
+		}
+	}
 	if p.tok.syntax() == "??" {
 		i.Unknown = true
-		return i, p.next()
+		if err := p.next(); err != nil {
+			return i, err
+		}
+	} else {
+		for {
+			a, err := p.atom()
+			if err != nil {
+				return i, err
+			}
+			i.Atoms = append(i.Atoms, a)
+			if level == NoEmphasis || p.tok.syntax() != "+" {
+				break
+			}
+			if err = p.next(); err != nil {
+				return i, err
+			}
+		}
 	}
-	a, e := p.atom()
+	if level != NoEmphasis {
+		if err := p.expect(marker.text); err != nil {
+			return i, err
+		}
+		if len(i.Atoms) == 1 {
+			i.Atoms[0].Emphasis = level
+		} else {
+			i.Emphasis = level
+		}
+	}
+	return i, nil
+}
+
+func (p *parser) item(right bool) (Item, error) {
+	i, e := p.component()
 	if e != nil {
 		return i, e
 	}
-	i.Atoms = append(i.Atoms, a)
 	for p.tok.syntax() == "+" {
+		if i.Unknown || i.Emphasis != NoEmphasis {
+			return i, p.errorf("+ の要素には名前または適用が必要です")
+		}
 		if e = p.next(); e != nil {
 			return i, e
 		}
-		a, e = p.atom()
-		if e != nil {
-			return i, e
+		part, err := p.component()
+		if err != nil {
+			return i, err
 		}
-		i.Atoms = append(i.Atoms, a)
+		if len(part.Atoms) != 1 {
+			return i, p.errorf("+ の要素には名前または適用が必要です")
+		}
+		i.Atoms = append(i.Atoms, part.Atoms[0])
 	}
 	if p.tok.syntax() == "?" {
 		if !p.adjacent() {
 			return i, p.errorf("? は名前に密着させてください")
 		}
-		if !right || len(i.Atoms) != 1 || len(i.Atoms[0].Arguments) > 0 {
+		if len(i.Atoms) != 1 || i.Atoms[0].Arguments != nil {
 			return i, p.errorf("この項に ? は付けられません")
 		}
 		i.Uncertain = true
 		e = p.next()
+		if e == nil && !right && p.tok.syntax() != "|>" {
+			return i, p.errorf("左辺の ? はパイプで渡す引数にだけ付けられます")
+		}
 	}
 	return i, e
 }
+func (p *parser) startsList() bool {
+	if p.tok.syntax() == "[" {
+		return true
+	}
+	if p.tok.emphasis() == NoEmphasis {
+		return false
+	}
+	look := *p
+	return look.next() == nil && look.tok.syntax() == "["
+}
+
 func (p *parser) term(right bool) (Term, error) {
+	left, err := p.baseTerm(right)
+	if err != nil {
+		return Term{}, err
+	}
+	for p.tok.syntax() == "|>" {
+		arg, err := p.directArgument(left)
+		if err != nil {
+			return Term{}, err
+		}
+		if err = p.next(); err != nil {
+			return Term{}, err
+		}
+		name, err := p.name()
+		if err != nil {
+			return Term{}, err
+		}
+		args, err := p.callArguments([]Argument{arg})
+		if err != nil {
+			return Term{}, err
+		}
+		call := Atom{Name: Name{Parts: []string{name}}, Arguments: args}
+		left = Term{Items: []Item{{Atoms: []Atom{call}}}}
+	}
+	return left, nil
+}
+
+// listItem requires a single item after pipes have been resolved.
+func (p *parser) listItem(right bool) (Item, error) {
+	t, err := p.term(right)
+	if err != nil {
+		return Item{}, err
+	}
+	if t.List {
+		return Item{}, p.errorf("リストの要素にリストは置けません")
+	}
+	return t.Items[0], nil
+}
+func (p *parser) baseTerm(right bool) (Term, error) {
+	if !p.startsList() {
+		i, err := p.item(right)
+		return Term{Items: []Item{i}}, err
+	}
+	marker := p.tok
+	if marker.emphasis() != NoEmphasis {
+		if err := p.next(); err != nil {
+			return Term{}, err
+		}
+	}
+	t, err := p.list(right)
+	if err == nil && marker.emphasis() != NoEmphasis {
+		t.Emphasis = marker.emphasis()
+		err = p.expect(marker.text)
+	}
+	return t, err
+}
+func (p *parser) list(right bool) (Term, error) {
 	var t Term
 	var e error
-	if p.tok.syntax() != "[" {
-		i, err := p.item(right)
-		t.Items = append(t.Items, i)
-		return t, err
-	}
 	t.List = true
 	if e = p.next(); e != nil {
 		return t, e
@@ -348,14 +575,14 @@ func (p *parser) term(right bool) (Term, error) {
 			e = p.next()
 			return t, e
 		}
-		i, err := p.item(right)
+		i, err := p.listItem(right)
 		if err != nil {
 			return t, err
 		}
 		i.Annotations = pending
 		t.Items = append(t.Items, i)
 		if right && p.tok.kind == "comment" {
-			t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, Annotation{p.tok.text, p.tok.pos})
+			t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, p.tok.annotation)
 			if e = p.next(); e != nil {
 				return t, e
 			}
@@ -374,7 +601,7 @@ func (p *parser) term(right bool) (Term, error) {
 				return t, e
 			}
 			if right && p.tok.kind == "comment" {
-				t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, Annotation{p.tok.text, p.tok.pos})
+				t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, p.tok.annotation)
 				if e = p.next(); e != nil {
 					return t, e
 				}
@@ -404,7 +631,7 @@ func (p *parser) listGap() ([]Annotation, error) {
 		case "nl":
 			notes = nil
 		case "comment":
-			notes = append(notes, Annotation{p.tok.text, p.tok.pos})
+			notes = append(notes, p.tok.annotation)
 			if err := p.next(); err != nil {
 				return nil, err
 			}
@@ -441,6 +668,15 @@ func (p *parser) op() (Operator, bool, error) {
 				return o, false, e
 			}
 			o.Label = s
+			if start == "=[" && p.tok.syntax() == "(" {
+				if e := p.next(); e != nil {
+					return o, false, e
+				}
+				if e := p.expect(")"); e != nil {
+					return o, false, e
+				}
+				o.LabelCall = true
+			}
 		}
 		if e := p.expect("]"); e != nil {
 			return o, false, e
@@ -489,7 +725,7 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 			if e := p.next(); e != nil {
 				return r, e
 			}
-			i, e := p.item(true)
+			i, e := p.listItem(true)
 			if e != nil {
 				return r, e
 			}
@@ -500,10 +736,6 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 	return r, nil
 }
 func (p *parser) description() (string, error) { // Current token is '='; read raw text before lexing it.
-	p.off = p.tok.end
-	for p.off < len(p.src) && (p.src[p.off] == ' ' || p.src[p.off] == '\t') {
-		p.advance(1)
-	}
 	if p.off == len(p.src) {
 		return "", p.errorf("説明が必要です")
 	}
@@ -536,12 +768,26 @@ func (p *parser) description() (string, error) { // Current token is '='; read r
 		}
 		s = b.String()
 	} else {
+		var b strings.Builder
 		start := p.off
 		for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' {
+			if p.src[p.off] == continuationMarker {
+				end := p.off
+				joined, err := p.continuation()
+				if err != nil {
+					return "", err
+				}
+				if joined {
+					b.WriteString(p.src[start:end])
+					start = p.off
+					continue
+				}
+			}
 			_, n := utf8.DecodeRuneInString(p.src[p.off:])
 			p.advance(n)
 		}
-		s = strings.Trim(p.src[start:p.off], " \t")
+		b.WriteString(p.src[start:p.off])
+		s = strings.Trim(b.String(), " \t")
 	}
 	if s == "" {
 		return "", p.errorf("空の説明は使えません")
@@ -566,7 +812,10 @@ func (p *parser) entry() (Entry, error) {
 			return e, p.errorf("定義を否定できません")
 		}
 		e.Kind = "definition"
-		quoted := strings.HasPrefix(strings.TrimLeft(p.src[p.off:], " \t"), "\"")
+		if err = p.skipSpace(); err != nil {
+			return e, err
+		}
+		quoted := strings.HasPrefix(p.src[p.off:], "\"")
 		e.Description, err = p.description()
 		if err == nil && !quoted && p.parameters[e.Description] {
 			e.ParameterRef = e.Description
@@ -612,7 +861,7 @@ func (p *parser) entry() (Entry, error) {
 		}
 		return e, err
 	}
-	if e.Left.List || len(e.Left.Items) != 1 || len(e.Left.Items[0].Atoms) != 1 || len(e.Left.Items[0].Atoms[0].Arguments) == 0 {
+	if e.Left.List || len(e.Left.Items) != 1 || len(e.Left.Items[0].Atoms) != 1 || e.Left.Items[0].Atoms[0].Arguments == nil {
 		return e, p.errorf("単独の適用文が必要です")
 	}
 	e.Kind = "application"
@@ -647,11 +896,11 @@ func isOp(s string) bool {
 func (p *parser) metadata() (Metadata, error) {
 	var m Metadata
 	var e error
-	nameColumn := p.tok.pos.Column + 1
+	at := p.tok.pos
 	if e = p.expect("@"); e != nil {
 		return m, e
 	}
-	if p.tok.pos.Column != nameColumn {
+	if p.tok.pos.Line != at.Line || p.tok.pos.Column != at.Column+1 {
 		return m, p.errorf("@ の直後に名前が必要です")
 	}
 	m.Name, e = p.name()
@@ -714,6 +963,7 @@ func Parse(src string) (*File, error) {
 	var pending []Annotation
 	var meta []Metadata
 	var block, parentView *Entry
+	var sawDocumentMarker bool
 	for p.tok.kind != "eof" {
 		if len(meta) > 0 && (p.tok.kind == "nl" || p.tok.kind == "comment") {
 			return nil, p.errorf("メタデータの直後に対象が必要です")
@@ -726,13 +976,13 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if p.tok.kind == "comment" {
-			pending = append(pending, Annotation{p.tok.text, p.tok.pos})
+			pending = append(pending, p.tok.annotation)
 			if e := p.lineEnd(); e != nil {
 				return nil, e
 			}
 			continue
 		}
-		// A delimiter is recognized only as a complete line, and header text is raw.
+		// A document marker resets the scope; only a Doc comment consumes raw text.
 		lineStart := strings.LastIndex(src[:p.off-len(p.tok.text)], "\n") + 1
 		lineEnd := strings.IndexByte(src[lineStart:], '\n')
 		if lineEnd < 0 {
@@ -740,9 +990,37 @@ func Parse(src string) (*File, error) {
 		} else {
 			lineEnd += lineStart
 		}
-		if strings.Trim(src[lineStart:lineEnd], " \t\r") == "---" {
+		delimiter := strings.Trim(src[lineStart:lineEnd], " \t\r")
+		documentComment := false
+		if delimiter == documentMarker {
 			if block != nil || len(meta) > 0 {
-				return nil, p.errorf("この位置にヘッダは置けません")
+				return nil, p.errorf("この位置に === は置けません")
+			}
+			if sawDocumentMarker || top != nil {
+				f.Documents = append(f.Documents, Document{})
+			}
+			sawDocumentMarker = true
+			top, sec, pending = nil, nil, nil
+			if err := p.next(); err != nil {
+				return nil, err
+			}
+			if err := p.lineEnd(); err != nil {
+				return nil, err
+			}
+			if p.tok.syntax() != docDelimiter {
+				continue
+			}
+			documentComment = true
+			delimiter = docDelimiter
+			// next() recognized the complete opening delimiter line.
+			lineEnd = p.off
+			for lineEnd < len(src) && src[lineEnd] != '\n' {
+				lineEnd++
+			}
+		}
+		if delimiter == docDelimiter {
+			if !documentComment && (block == nil || block.Kind != "define" || len(meta) > 0) {
+				return nil, p.errorf("この位置に Doc コメントは置けません")
 			}
 			start := lineEnd
 			if start < len(src) {
@@ -756,7 +1034,7 @@ func Parse(src string) (*File, error) {
 				if j >= 0 {
 					stop = end + j
 				}
-				if strings.Trim(src[end:stop], " \t\r") == "---" {
+				if strings.Trim(src[end:stop], " \t\r") == delimiter {
 					found = true
 					break
 				}
@@ -766,13 +1044,13 @@ func Parse(src string) (*File, error) {
 				end = stop + 1
 			}
 			if !found {
-				return nil, p.errorf("ヘッダが閉じられていません")
+				return nil, p.errorf("閉じる %s が必要です", delimiter)
 			}
 			h := src[start:end]
-			if len(f.Documents) == 1 && len(f.Documents[0].Tops) == 0 && f.Documents[0].Header == nil {
-				f.Documents[0].Header = &h
+			if block != nil {
+				block.DocComments = append(block.DocComments, DocComment{Text: h, Position: p.tok.pos, Annotations: pending})
 			} else {
-				f.Documents = append(f.Documents, Document{Header: &h})
+				f.Documents[len(f.Documents)-1].Header = &h
 			}
 			p.advance(end - p.off)
 			for p.off < len(src) && src[p.off] != '\n' {
@@ -784,8 +1062,6 @@ func Parse(src string) (*File, error) {
 			if e := p.next(); e != nil {
 				return nil, e
 			}
-			top = nil
-			sec = nil
 			pending = nil
 			continue
 		}
@@ -797,7 +1073,7 @@ func Parse(src string) (*File, error) {
 			m.Annotations = pending
 			pending = nil
 			if p.tok.kind == "comment" {
-				m.Annotations = append(m.Annotations, Annotation{p.tok.text, p.tok.pos})
+				m.Annotations = append(m.Annotations, p.tok.annotation)
 			}
 			meta = append(meta, m)
 			if e = p.lineEnd(); e != nil {
@@ -826,7 +1102,7 @@ func Parse(src string) (*File, error) {
 			meta = nil
 			pending = nil
 			if p.tok.kind == "comment" {
-				top.Annotations = append(top.Annotations, Annotation{p.tok.text, p.tok.pos})
+				top.Annotations = append(top.Annotations, p.tok.annotation)
 			}
 			if e = p.lineEnd(); e != nil {
 				return nil, e
@@ -847,7 +1123,7 @@ func Parse(src string) (*File, error) {
 				return nil, e
 			}
 			if p.tok.kind == "comment" {
-				block.Annotations = append(block.Annotations, Annotation{p.tok.text, p.tok.pos})
+				block.Annotations = append(block.Annotations, p.tok.annotation)
 			}
 			if block.Kind == "define" {
 				p.parameters = nil
@@ -871,7 +1147,7 @@ func Parse(src string) (*File, error) {
 					top.Sections = append(top.Sections, Section{Path: path, Metadata: meta, Annotations: pending})
 					sec = &top.Sections[len(top.Sections)-1]
 					if p.tok.kind == "comment" {
-						sec.Annotations = append(sec.Annotations, Annotation{p.tok.text, p.tok.pos})
+						sec.Annotations = append(sec.Annotations, p.tok.annotation)
 					}
 					meta = nil
 					pending = nil
@@ -938,7 +1214,7 @@ func Parse(src string) (*File, error) {
 			if opens {
 				return nil, p.errorf("ブロックの開始行に注釈は書けません")
 			}
-			entry.Annotations = append(entry.Annotations, Annotation{p.tok.text, p.tok.pos})
+			entry.Annotations = append(entry.Annotations, p.tok.annotation)
 		}
 		if block != nil {
 			block.Children = append(block.Children, entry)

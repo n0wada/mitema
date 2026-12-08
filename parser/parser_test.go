@@ -6,7 +6,7 @@ import (
 )
 
 func TestLineEndings(t *testing.T) {
-	for _, s := range []string{"[[X]]\r\n天秤\r->B", "[[X]]\nA -> B\r", "---\n原文\r\n---\r", "[[X]]\nA = \"a\rb\"", "[[X]]\n# 注\r釈"} {
+	for _, s := range []string{"[[X]]\r\n天秤\r->B", "[[X]]\nA -> B\r", "===\n原文\r\n===\r", "[[X]]\nA = \"a\rb\"", "[[X]]\n# 注\r釈"} {
 		_, err := Parse(s)
 		if err == nil || !strings.Contains(err.Error(), "単独の CR") {
 			t.Errorf("Parse(%q): %v", s, err)
@@ -16,15 +16,34 @@ func TestLineEndings(t *testing.T) {
 		t.Errorf("unexpected CR position: %v", err)
 	}
 	for _, nl := range []string{"\n", "\r\n"} {
-		src := strings.Join([]string{"---", "原文", "---", "[[X]]", "A = \"a", "b\"", "A -> B # 注"}, nl)
+		src := strings.Join([]string{"===", docDelimiter, "原文", docDelimiter, "[[X]]", "A = \"a", "b\"", "A -> B # 注"}, nl)
 		f, err := Parse(src)
 		if err != nil {
 			t.Fatal(err)
 		}
 		d := f.Documents[0]
 		entries := d.Tops[0].Entries
-		if *d.Header != "原文"+nl || entries[0].Description != "a"+nl+"b" || entries[1].Position.Line != 7 {
+		if *d.Header != "原文"+nl || entries[0].Description != "a"+nl+"b" || entries[1].Position.Line != 8 {
 			t.Errorf("unexpected newline handling for %q", nl)
+		}
+	}
+}
+
+func TestDocumentMarkers(t *testing.T) {
+	f, err := Parse("===\n[[A]]\n[S]\nA -> B\n===\n\"\"\"\n===\n# 本文\n\"\"\"\n[[B]]\nB -> C\n===\n\"\"\"\n\"\"\"\n===")
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := f.Documents
+	if len(docs) != 4 || docs[0].Header != nil || docs[1].Header == nil || *docs[1].Header != "===\n# 本文\n" || docs[2].Header == nil || *docs[2].Header != "" || docs[3].Header != nil {
+		t.Fatalf("unexpected documents: %+v", docs)
+	}
+	if len(docs[1].Tops) != 1 || docs[1].Tops[0].Name != "B" || len(docs[1].Tops[0].Entries) != 1 {
+		t.Fatal("incorrect document scope")
+	}
+	for _, src := range []string{"---\n[[X]]", "[[A]]\n===\nB -> C", "===\n\"\"\"\n未完", "===\n旧形式の説明\n===\n[[X]]"} {
+		if _, err := Parse(src); err == nil {
+			t.Errorf("accepted %q", src)
 		}
 	}
 }
@@ -129,7 +148,7 @@ func TestViewMetadata(t *testing.T) {
 }
 
 func TestExample(t *testing.T) {
-	f, err := Parse("---\n航海日誌\n---\n[[船]]\n[乗組員]\n船長 -> 船\n[航路]\n港 -> 海")
+	f, err := Parse("===\n\"\"\"\n航海日誌\n\"\"\"\n[[船]]\n[乗組員]\n船長 -> 船\n[航路]\n港 -> 海")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +158,7 @@ func TestExample(t *testing.T) {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "---\nheader # text\n---\n[[航海]]\n@source(log)\n[乗組員]\nview 船医 {\n A -[相談]-> B?\n}\n航海 map 統治 {\n 船 -> 国\n}\nA ==> B not =[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" # 注\n"
+	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\nview 船医 {\n A -[相談]-> B?\n}\n航海 map 統治 {\n 船 -> 国\n}\nA ==> B not =[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" # 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +177,7 @@ func TestSyntax(t *testing.T) {
 }
 
 func TestInvalid(t *testing.T) {
-	for _, s := range []string{"A -> B", "[[X]]\nA()", "[[X]]\nA -> B > C", "[[X]]\nA = ''", "[[X]]\nview X {\nA -> B", "[[X]]\nA -> [B, [C]]", "[[X]]\n@x(y)"} {
+	for _, s := range []string{"A -> B", "[[X]]\nA(,)", "[[X]]\nA -> B > C", "[[X]]\nA = ''", "[[X]]\nview X {\nA -> B", "[[X]]\nA -> [B, [C]]", "[[X]]\n@x(y)"} {
 		if _, err := Parse(s); err == nil {
 			t.Errorf("accepted %q", s)
 		}

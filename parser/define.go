@@ -11,7 +11,7 @@ func plainName(t Term) string {
 		return ""
 	}
 	a := t.Items[0].Atoms[0]
-	if len(a.Arguments) != 0 || len(a.Name.Parts) != 1 {
+	if a.Arguments != nil || len(a.Name.Parts) != 1 {
 		return ""
 	}
 	return a.Name.Parts[0]
@@ -19,42 +19,43 @@ func plainName(t Term) string {
 
 func termArgument(t Term) Argument {
 	if n := plainName(t); n != "" {
-		return Argument{Name: n}
+		return Argument{Name: n, Emphasis: t.Items[0].Atoms[0].Emphasis}
 	}
 	return Argument{Term: &t}
 }
 
 func (p *parser) argument() (Argument, error) {
-	var left Term
-	var err error
-	if p.tok.syntax() == "[" {
-		left, err = p.term(false)
-	} else {
-		var i Item
-		i, err = p.item(true)
-		left.Items = []Item{i}
-	}
+	left, err := p.term(!p.startsList())
 	if err != nil {
 		return Argument{}, err
 	}
 	if !left.List && left.Items[0].Uncertain {
-		left.Items[0].Uncertain = false
-		n := plainName(left)
-		if n == "" {
-			return Argument{}, p.errorf("引数の ? は名前に付けてください")
-		}
-		return Argument{Name: n, Uncertain: true}, nil
+		return p.directArgument(left)
 	}
 	if isOp(p.tok.syntax()) || p.tok.syntax() == "not" {
 		r, err := p.relation(left, false)
 		return Argument{Relation: &r}, err
 	}
 	if p.tok.syntax() == "=" {
-		if !strings.HasPrefix(strings.TrimLeft(p.src[p.off:], " \t"), "\"") {
+		if err := p.skipSpace(); err != nil {
+			return Argument{}, err
+		}
+		if !strings.HasPrefix(p.src[p.off:], "\"") {
 			return Argument{}, p.errorf("引数の定義文には引用した説明が必要です")
 		}
 		desc, err := p.description()
 		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc}}, err
+	}
+	return p.directArgument(left)
+}
+
+func (p *parser) directArgument(left Term) (Argument, error) {
+	if !left.List && left.Items[0].Uncertain {
+		atom := left.Items[0].Atoms[0]
+		if len(atom.Name.Parts) != 1 {
+			return Argument{}, p.errorf("引数の ? は名前に付けてください")
+		}
+		return Argument{Name: atom.Name.Parts[0], Uncertain: true, Emphasis: atom.Emphasis}, nil
 	}
 	if !left.List && left.Items[0].Unknown {
 		return Argument{}, p.errorf("不明の定数を直接の引数にはできません")
@@ -119,6 +120,9 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 	sig := e.Signature
 	if e.Kind != "define" || sig == nil || !slices.Equal(sig.Name.Parts, call.Name.Parts) {
 		return nil, fmt.Errorf("呼び出し名と定義名が一致しません")
+	}
+	if call.Arguments == nil {
+		return nil, fmt.Errorf("呼び出しには丸括弧が必要です")
 	}
 	if len(sig.Arguments) != len(call.Arguments) {
 		return nil, fmt.Errorf("引数の個数が一致しません")

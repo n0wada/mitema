@@ -17,20 +17,20 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 | `>` | The term on the left is a broader category. | `vessel > sailboat` |
 | `<>` | Contrast two concepts. | `calm <> storm` |
 | `->` | Link a concept to an association or attribute. | `compass -> direction` |
-| `=>` | Read the left-hand term through the right-hand term as a metaphor. | `state => ship` |
+| `=>` | Give the term on the left the symbolic meaning on the right. | `ship => state` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `captain + navigator -[choose]-> course` |
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `apprentice =[appointment]=> navigator` |
 | `:>` | Describe a trait or behavior associated with a role. | `navigator :> "plots the course"` |
 | `:` | List one or more parts of the whole on the left. | `ship : [hull, sail]` |
 | `=` | Define a term with a text description. | `captain = the person in command of a ship` |
 
-## Writing a metaphor
+## Writing about symbols and correspondences
 
-If a state is a ship, who is its captain? Start the body of a text file with a name in double brackets, then write down the metaphor and the correspondences you see.
+If a ship symbolizes a state, whom does the captain represent? Start the body of a text file with a name in double brackets, then write down the symbol and the correspondences you see.
 
 ```text
 [["Ship of state"]]
-state => ship
+ship => state
 
 navigation map governance {
   captain -> ruler
@@ -40,7 +40,7 @@ navigation map governance {
 captain -[steers]-> ship map ruler -[governs]-> state
 ```
 
-Read `state => ship` as “think of the state as a ship.” Inside the `map` block, each arrow pairs a term from navigation with its counterpart in governance. The final line maps a whole relationship. The captain steers the ship as the ruler governs the state.
+Read `ship => state` as “in this story, the ship symbolizes the state.” Inside the `map` block, each arrow pairs a term from navigation with its counterpart in governance. The final line maps a whole relationship. The captain steers the ship as the ruler governs the state.
 
 ## Recording a point of view
 

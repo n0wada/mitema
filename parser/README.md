@@ -13,6 +13,13 @@ _ = file
 annotations. Relations retain their terms and operators, including lists,
 chains, labels, negation and uncertainty. Comments are available both on their
 associated nodes and in `File.Annotations` (including unattached comments).
+`Annotation.Tags` holds tag names in source order. For example, the annotation
+`#voyage see #chapter3` has tags `voyage` and `chapter3`, and its `Text`
+is still `voyage see #chapter3`.
+For display, use the marked node's `Emphasis` field: `Emphasized` for
+`*A*` and `StronglyEmphasized` for `**A**`. The field belongs to the atom
+for a name or application, the item for a whole combination or unknown,
+the term for a whole list, and the argument for a simple name in a call.
 Definitions and repeated top-level and section markers remain in source order;
 consumers can build merged or last-definition-wins views from the tree.
 
