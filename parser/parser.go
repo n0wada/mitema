@@ -70,7 +70,8 @@ type ArgumentDefinition struct {
 	Description string
 }
 
-// DocComment documents its enclosing define; Text preserves the original lines.
+// DocComment documents a document, top level, section, or define.
+// Text preserves the content between the delimiters.
 type DocComment struct {
 	Text        string
 	Position    Position
@@ -98,12 +99,14 @@ type Entry struct {
 	Position      Position
 }
 type Section struct {
+	DocComments []DocComment
 	Path        Name
 	Metadata    []Metadata
 	Annotations []Annotation
 	Entries     []Entry
 }
 type TopLevel struct {
+	DocComments []DocComment
 	Name        string
 	Metadata    []Metadata
 	Annotations []Annotation
@@ -111,8 +114,9 @@ type TopLevel struct {
 	Sections    []Section
 }
 type Document struct {
-	Header *string
-	Tops   []TopLevel
+	DocComments []DocComment
+	Header      *string // Text of the first Doc comment, if present.
+	Tops        []TopLevel
 }
 
 // File retains unattached comments as well as comments attached to syntax nodes.
@@ -220,7 +224,7 @@ func (p *parser) next() error {
 		return nil
 	}
 	c := p.src[start]
-	if c == '\r' { // Parse validates CRLF even in raw header and definition text.
+	if c == '\r' { // Parse validates CRLF even in raw Doc comments and definition text.
 		p.advance(2)
 		p.tok = token{text: "\n", kind: "nl", pos: pos, end: p.off}
 		return nil
@@ -244,17 +248,15 @@ func (p *parser) next() error {
 	if c == '\'' {
 		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
 	}
-	// Recognize markers only on independent lines. In A===text the first
+	// Recognize the marker only on an independent line. In A===text the first
 	// equals sign still starts an ordinary definition.
-	for _, marker := range []string{documentMarker, docDelimiter} {
-		if strings.HasPrefix(p.src[start:], marker) {
-			lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
-			line, _, _ := strings.Cut(p.src[lineStart:], "\n")
-			if strings.Trim(line, " \t\r") == marker {
-				p.advance(len(marker))
-				p.tok = token{text: marker, kind: "symbol", pos: pos, end: p.off}
-				return nil
-			}
+	if strings.HasPrefix(p.src[start:], documentMarker) {
+		lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
+		line, _, _ := strings.Cut(p.src[lineStart:], "\n")
+		if strings.Trim(line, " \t\r") == documentMarker {
+			p.advance(len(documentMarker))
+			p.tok = token{text: documentMarker, kind: "symbol", pos: pos, end: p.off}
+			return nil
 		}
 	}
 	if c == '"' {
@@ -283,7 +285,7 @@ func (p *parser) next() error {
 		}
 		return fmt.Errorf("%d:%d: 引用識別子が閉じられていません", pos.Line, pos.Column)
 	}
-	for _, op := range []string{"|>", "**", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":>"} {
+	for _, op := range []string{"|>", "||", "**", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
@@ -296,8 +298,10 @@ func (p *parser) next() error {
 		return nil
 	}
 	for p.off < len(p.src) {
-		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if strings.HasPrefix(p.src[p.off:], "|>") || r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-", r) {
+		rest := p.src[p.off:]
+		r, n := utf8.DecodeRuneInString(rest)
+		if strings.HasPrefix(rest, "|>") || strings.HasPrefix(rest, "||") ||
+			r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-", r) {
 			break
 		}
 		p.advance(n)
@@ -648,7 +652,7 @@ func (p *parser) op() (Operator, bool, error) {
 		}
 	}
 	switch p.tok.syntax() {
-	case ">", "<>", "->", "=>", ":>", ":", "-->", "==>":
+	case ">", "<>", "||", "->", "=>", ":=", ":", "-->", "==>":
 		o.Kind = p.tok.text
 		return o, true, p.next()
 	case "-[", "=[":
@@ -888,7 +892,7 @@ func (p *parser) mapChild() (Entry, error) {
 }
 func isOp(s string) bool {
 	switch s {
-	case ">", "<>", "->", "=>", ":>", ":", "-->", "==>", "-[", "=[":
+	case ">", "<>", "||", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
 		return true
 	}
 	return false
@@ -920,6 +924,50 @@ func (p *parser) metadata() (Metadata, error) {
 	e = p.expect(")")
 	return m, e
 }
+
+// nextStatement reads the first token of a line, where a Doc comment can start.
+// Ordinary term lexing still handles quoted names inside expressions and lists.
+func (p *parser) nextStatement() error {
+	rest := p.src[p.off:]
+	line := strings.TrimLeft(rest, " \t")
+	if !strings.HasPrefix(line, docDelimiter) {
+		return p.next()
+	}
+	indent := len(rest) - len(line)
+	pos := Position{p.line, p.col + indent}
+	line, _, _ = strings.Cut(line, "\n")
+	end := p.off + indent + len(line)
+	content := strings.TrimRight(line[len(docDelimiter):], " \t\r")
+	var text string
+	if content == "" {
+		textStart := end + 1
+		for close := textStart; ; close = end + 1 {
+			if close >= len(p.src) {
+				return fmt.Errorf("%d:%d: 閉じる %s が必要です", pos.Line, pos.Column, docDelimiter)
+			}
+			closingLine, _, _ := strings.Cut(p.src[close:], "\n")
+			end = close + len(closingLine)
+			if strings.Trim(closingLine, " \t\r") == docDelimiter {
+				text = p.src[textStart:close]
+				break
+			}
+		}
+	} else {
+		var trailing string
+		var closed bool
+		text, trailing, closed = strings.Cut(content, docDelimiter)
+		if !closed || trailing != "" {
+			return p.next()
+		}
+	}
+	if end < len(p.src) {
+		end++ // Consume the newline after the closing delimiter.
+	}
+	p.advance(end - p.off)
+	p.tok = token{kind: "doc_comment", text: text, pos: pos, end: p.off}
+	return nil
+}
+
 func (p *parser) lineEnd() error {
 	if p.tok.kind == "comment" {
 		if e := p.next(); e != nil {
@@ -927,12 +975,23 @@ func (p *parser) lineEnd() error {
 		}
 	}
 	if p.tok.kind == "nl" {
-		return p.next()
+		return p.nextStatement()
 	}
 	if p.tok.kind != "eof" {
 		return p.errorf("行末が必要です")
 	}
 	return nil
+}
+
+func (p *parser) leadingDocComments() ([]DocComment, error) {
+	var comments []DocComment
+	for p.tok.kind == "doc_comment" {
+		comments = append(comments, DocComment{Text: p.tok.text, Position: p.tok.pos})
+		if err := p.nextStatement(); err != nil {
+			return nil, err
+		}
+	}
+	return comments, nil
 }
 
 // Parse parses UTF-8 Mitema source. Errors include a one-based source position.
@@ -955,7 +1014,7 @@ func Parse(src string) (*File, error) {
 	}
 	p := &parser{src: src, line: 1, col: 1}
 	f := &File{Documents: []Document{{}}}
-	if e := p.next(); e != nil {
+	if e := p.nextStatement(); e != nil {
 		return nil, e
 	}
 	var top *TopLevel
@@ -970,7 +1029,7 @@ func Parse(src string) (*File, error) {
 		}
 		if p.tok.kind == "nl" {
 			pending = nil
-			if e := p.next(); e != nil {
+			if e := p.nextStatement(); e != nil {
 				return nil, e
 			}
 			continue
@@ -982,17 +1041,7 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
-		// A document marker resets the scope; only a Doc comment consumes raw text.
-		lineStart := strings.LastIndex(src[:p.off-len(p.tok.text)], "\n") + 1
-		lineEnd := strings.IndexByte(src[lineStart:], '\n')
-		if lineEnd < 0 {
-			lineEnd = len(src)
-		} else {
-			lineEnd += lineStart
-		}
-		delimiter := strings.Trim(src[lineStart:lineEnd], " \t\r")
-		documentComment := false
-		if delimiter == documentMarker {
+		if p.tok.syntax() == documentMarker {
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置に === は置けません")
 			}
@@ -1007,59 +1056,23 @@ func Parse(src string) (*File, error) {
 			if err := p.lineEnd(); err != nil {
 				return nil, err
 			}
-			if p.tok.syntax() != docDelimiter {
-				continue
+			doc := &f.Documents[len(f.Documents)-1]
+			comments, err := p.leadingDocComments()
+			if err != nil {
+				return nil, err
 			}
-			documentComment = true
-			delimiter = docDelimiter
-			// next() recognized the complete opening delimiter line.
-			lineEnd = p.off
-			for lineEnd < len(src) && src[lineEnd] != '\n' {
-				lineEnd++
+			doc.DocComments = comments
+			if len(comments) > 0 {
+				doc.Header = &comments[0].Text
 			}
+			continue
 		}
-		if delimiter == docDelimiter {
-			if !documentComment && (block == nil || block.Kind != "define" || len(meta) > 0) {
+		if p.tok.kind == "doc_comment" {
+			if block == nil || block.Kind != "define" || len(meta) > 0 {
 				return nil, p.errorf("この位置に Doc コメントは置けません")
 			}
-			start := lineEnd
-			if start < len(src) {
-				start++
-			}
-			end := start
-			found := false
-			for end <= len(src) {
-				j := strings.IndexByte(src[end:], '\n')
-				stop := len(src)
-				if j >= 0 {
-					stop = end + j
-				}
-				if strings.Trim(src[end:stop], " \t\r") == delimiter {
-					found = true
-					break
-				}
-				if j < 0 {
-					break
-				}
-				end = stop + 1
-			}
-			if !found {
-				return nil, p.errorf("閉じる %s が必要です", delimiter)
-			}
-			h := src[start:end]
-			if block != nil {
-				block.DocComments = append(block.DocComments, DocComment{Text: h, Position: p.tok.pos, Annotations: pending})
-			} else {
-				f.Documents[len(f.Documents)-1].Header = &h
-			}
-			p.advance(end - p.off)
-			for p.off < len(src) && src[p.off] != '\n' {
-				p.advance(1)
-			}
-			if p.off < len(src) {
-				p.advance(1)
-			}
-			if e := p.next(); e != nil {
+			block.DocComments = append(block.DocComments, DocComment{Text: p.tok.text, Position: p.tok.pos, Annotations: pending})
+			if e := p.nextStatement(); e != nil {
 				return nil, e
 			}
 			pending = nil
@@ -1107,6 +1120,9 @@ func Parse(src string) (*File, error) {
 			if e = p.lineEnd(); e != nil {
 				return nil, e
 			}
+			if top.DocComments, e = p.leadingDocComments(); e != nil {
+				return nil, e
+			}
 			continue
 		}
 		if top == nil {
@@ -1152,6 +1168,9 @@ func Parse(src string) (*File, error) {
 					meta = nil
 					pending = nil
 					if e = p.lineEnd(); e != nil {
+						return nil, e
+					}
+					if sec.DocComments, e = p.leadingDocComments(); e != nil {
 						return nil, e
 					}
 					continue

@@ -48,16 +48,79 @@ func TestDocumentMarkers(t *testing.T) {
 	}
 }
 
+func TestDocCommentOwnership(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		src := strings.Join([]string{
+			"===", `"""文書の説明"""`, `  """ 追記 #原文 """`,
+			"[[判定]] # 見出し", `"""トップレベルの説明"""`,
+			"[Aセクション]", `"""Aセクションの説明"""`, "",
+			"define B定義(C) {", docDelimiter, "  B定義の説明  ", "", docDelimiter,
+			"C==>合格", `"""定義の追記"""`, "}",
+			"[Dセクション]", `"""Dセクションの説明"""`,
+		}, nl)
+		f, err := Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc := f.Documents[0]
+		top := doc.Tops[0]
+		first, second := top.Sections[0], top.Sections[1]
+		decl := first.Entries[0]
+		check := func(comments []DocComment, index int, want string, position Position) {
+			t.Helper()
+			if len(comments) <= index || comments[index].Text != want || comments[index].Position != position {
+				t.Fatalf("comment %d: got %+v, want %q at %+v", index, comments, want, position)
+			}
+		}
+		check(doc.DocComments, 0, "文書の説明", Position{2, 1})
+		check(doc.DocComments, 1, " 追記 #原文 ", Position{3, 3})
+		check(top.DocComments, 0, "トップレベルの説明", Position{5, 1})
+		check(first.DocComments, 0, "Aセクションの説明", Position{7, 1})
+		check(second.DocComments, 0, "Dセクションの説明", Position{18, 1})
+		check(decl.DocComments, 0, "  B定義の説明  "+nl+nl, Position{10, 1})
+		check(decl.DocComments, 1, "定義の追記", Position{15, 1})
+		if len(doc.DocComments) != 2 || len(top.DocComments) != 1 || len(first.DocComments) != 1 ||
+			len(second.DocComments) != 1 || len(decl.DocComments) != 2 ||
+			doc.Header == nil || *doc.Header != "文書の説明" {
+			t.Fatalf("unexpected Doc comment ownership: %+v", doc)
+		}
+		if len(f.Annotations) != 1 || len(top.Annotations) != 1 ||
+			len(decl.Children) != 1 || decl.Children[0].Position != (Position{14, 1}) {
+			t.Fatalf("unexpected annotation or relation: %+v, %+v", f.Annotations, decl.Children)
+		}
+	}
+}
+
+func TestInvalidDocCommentPlacement(t *testing.T) {
+	for _, source := range []string{
+		"===\n\n" + `"""本文"""`,
+		"[[X]]\n# 別の行\n" + `"""本文"""`,
+		"[[X]]\n[S]\nA -> B\n" + `"""本文"""`,
+		"[[X]]\nview V {\n" + `"""本文"""` + "\n}",
+		"[[X]]\nA map B {\n" + `"""本文"""` + "\n}",
+	} {
+		if _, err := Parse(source); err == nil || !strings.Contains(err.Error(), "この位置に Doc コメントは置けません") {
+			t.Errorf("Parse(%q) = %v", source, err)
+		}
+	}
+}
+
 func TestDoubleQuotedNames(t *testing.T) {
 	f, err := Parse(`[["船 団"]]
 船長 : "当直の ""船長"" #1"
-A ==> A'`)
+A ==> A'
+人形 -> [
+  """影"""
+]
+"""影""" -> 実物`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	top := f.Documents[0].Tops[0]
 	if top.Name != "船 団" || top.Entries[0].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `当直の "船長" #1` ||
-		top.Entries[1].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != "A'" {
+		top.Entries[1].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != "A'" ||
+		top.Entries[2].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `"影"` ||
+		plainName(top.Entries[3].Left) != `"影"` {
 		t.Fatalf("unexpected names: %+v", top)
 	}
 	for _, body := range []string{`船 : '船長'`, `船 = '説明'`, `船 : ""`, "船 : \"二\n行\""} {
@@ -173,6 +236,63 @@ func TestSyntax(t *testing.T) {
 	}
 	if s.Entries[3].Description != "一行目\nC# と \"引用\"" {
 		t.Fatalf("description: %q", s.Entries[3].Description)
+	}
+}
+
+func TestAntonymyAndCoHyponymy(t *testing.T) {
+	source := "[[天候]]\n凪||嵐|>象徴()||濃霧\n比較(\"A||B\"||霧)\n増加<>減少 not <> 横ばい?"
+	file, err := Parse(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := file.Documents[0].Tops[0].Entries
+	relation := entries[0].Relation
+	if relation == nil || len(relation.Operators) != 2 ||
+		relation.Operators[0] != (Operator{Kind: "||"}) ||
+		relation.Operators[1] != (Operator{Kind: "||"}) {
+		t.Fatalf("unexpected co-hyponym chain: %+v", relation)
+	}
+	call := relation.Terms[1].Items[0].Atoms[0]
+	if call.Name.Parts[0] != "象徴" || len(call.Arguments) != 1 || call.Arguments[0].Name != "嵐" ||
+		plainName(relation.Terms[2]) != "濃霧" {
+		t.Fatalf("unexpected co-hyponym terms: %+v", relation.Terms)
+	}
+	argument := entries[1].Left.Items[0].Atoms[0].Arguments[0].Relation
+	if argument == nil || argument.Operators[0].Kind != "||" || plainName(argument.Terms[0]) != "A||B" {
+		t.Fatalf("unexpected relation argument: %+v", argument)
+	}
+	antonyms := entries[2].Relation
+	if antonyms == nil || len(antonyms.Operators) != 2 ||
+		antonyms.Operators[0] != (Operator{Kind: "<>"}) ||
+		antonyms.Operators[1] != (Operator{Kind: "<>", Negated: true}) ||
+		!antonyms.Terms[2].Items[0].Uncertain {
+		t.Fatalf("unexpected antonym chain: %+v", antonyms)
+	}
+}
+
+func TestAttributeAttachment(t *testing.T) {
+	source := "[[X]]\nview 物理 {\n木箱:=衝突形状(直方体)\n木箱 := 剛体(質量1kg)\n}\n木箱:板\n木箱=板で作った容器"
+	file, err := Parse(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := file.Documents[0].Tops[0].Entries
+	if len(entries) != 3 || entries[0].Kind != "view" || len(entries[0].Children) != 2 {
+		t.Fatalf("unexpected entries: %+v", entries)
+	}
+	for i, name := range []string{"衝突形状", "剛体"} {
+		relation := entries[0].Children[i].Relation
+		if relation == nil || len(relation.Operators) != 1 || relation.Operators[0].Kind != ":=" ||
+			plainName(relation.Terms[0]) != "木箱" || relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != name {
+			t.Fatalf("unexpected attribute relation: %+v", relation)
+		}
+	}
+	if entries[1].Relation == nil || entries[1].Relation.Operators[0].Kind != ":" ||
+		entries[2].Kind != "definition" || entries[2].Description != "板で作った容器" {
+		t.Fatalf("unexpected composition or definition: %+v", entries[1:])
+	}
+	if _, err := Parse("[[X]]\n教師 :> 授業を進める"); err == nil {
+		t.Fatal("accepted replaced role operator")
 	}
 }
 
