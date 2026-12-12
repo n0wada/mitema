@@ -65,9 +65,15 @@ The same rule applies to unquoted descriptions. Line continuation is disabled in
 
 ## 3. Terms
 
-### 3.1 Lists and combinations
+### 3.1 Lists, combinations, and privation
 
 `[A, B]` lists A and B individually. `A + B` combines them into a single term. In both forms, reordering the elements preserves the meaning, and the parser retains the source order. In a combination, the number of occurrences of each element matters. For example, `A + A + B` and `A + B` are distinct terms.
+
+`-` expresses privation. The single term `clock - hands + sand` describes a clock with sand and no hands. The operators `+` and `-` have equal precedence. Each applies to the name or application immediately following it. The first component is always positive. Unary `-` is invalid.
+
+Keep each sign with its component when reordering. For example, `clock - hands + sand` and `clock + sand - hands` mean the same thing. In `clock + hands - hands`, the presence and absence of hands are both recorded without cancellation. In `clock - hands => "time standing still"`, the clock without hands is a symbol. In `clock not -> hands`, `not` negates the relation.
+
+`A-B->C` reads as `A - B -> C`. The parser recognizes `->`, `-->`, and `-[` before a single `-`. Quote names containing a hyphen, as in `"A-B"`.
 
 Enclose a list in square brackets and separate its elements with commas. An empty list `[]` is valid in a term position. A list cannot itself be an element of another list.
 
@@ -91,7 +97,7 @@ fire + puppet |> projection() -> shadow  # projection(fire + puppet) -> shadow
 "bound prisoner" ==> ["ankle chains", "neck chain"] |> release(prisoner) ==> "freed prisoner"
 ```
 
-`+` forms combinations first. Pipes then apply from left to right, and relation operators connect the resulting terms. In the last example, the middle term of the chain is `release(["ankle chains", "neck chain"], prisoner)`. A piped application matches a `define` declaration in exactly the same way as an ordinary call.
+`+` and `-` form combinations first. Pipes then apply from left to right, and relation operators connect the resulting terms. In the last example, the middle term of the chain is `release(["ankle chains", "neck chain"], prisoner)`. A piped application matches a `define` declaration in exactly the same way as an ordinary call.
 
 ### 3.4 Emphasis
 
@@ -117,7 +123,7 @@ prisoner -["freed by"]-> ??                 # Someone freed the prisoner. Their 
 
 `??` leaves the status of the relation intact. Each occurrence represents an unknown term in its own right. If `??` stands for the person who freed the prisoner and another `??` stands for the person who led the prisoner outside, the two people may or may not be the same.
 
-`??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component of a `+` combination, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
+`??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component joined by `+` or `-`, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
 
 ## 4. Definitions and relations
 
@@ -464,8 +470,9 @@ path        ::= name { "." name } ;
 atom        ::= path | application ;
 emphasis    ::= "*" | "**" | "***" | "****" | "*****" ;
 factor      ::= atom | emphasis atom emphasis ;
-plain_sum   ::= atom "+" atom { "+" atom } ;
-value       ::= factor { "+" factor } | emphasis plain_sum emphasis ;
+join        ::= "+" | "-" ;
+plain_sum   ::= atom join atom { join atom } ;
+value       ::= factor { join factor } | emphasis plain_sum emphasis ;
 unknown     ::= "??" | emphasis "??" emphasis ;
 
 marked_name    ::= name | emphasis name emphasis ;
@@ -490,6 +497,6 @@ list_item   ::= [ list_space [ notes ] ] right_item [ ANNOTATION ] [ list_space 
 
 The opening and closing `emphasis` markers must contain the same number of asterisks. Each run of asterisks forms one token. Runs of six or more are invalid.
 
-`value` covers names, applications, and combinations of these joined by `+`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, including the first argument supplied by a pipe, it must be a single name.
+`value` covers names, applications, and combinations of these joined by `+` or `-`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, including the first argument supplied by a pipe, it must be a single name.
 
 Lists on the right of a relation follow `right_list`. In `"North Wind" -> [gale, cold?] |> classify()`, the entire list, including the uncertain item, becomes the first argument of `classify`. The resulting application is the right-hand side of the relation. Section 7.3 governs line breaks and annotations within the list.

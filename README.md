@@ -35,6 +35,8 @@ Sun => persuasion
 
 ## Basic operators
 
+Use `+` (combination) and `-` (privation) to build a single term. In `clock - hands + sand => eternity`, a clock with sand and no hands symbolizes eternity.
+
 | Operator | Meaning | Example |
 |---|---|---|
 | `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle` |

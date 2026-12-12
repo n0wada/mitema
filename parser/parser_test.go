@@ -321,6 +321,50 @@ func TestAttributeAttachment(t *testing.T) {
 	}
 }
 
+func TestPrivation(t *testing.T) {
+	f, err := Parse(`[[モチーフ]]
+時計 + 針 - 針 + 砂 => 永遠
+**鳥-翼+車輪**-->絵
+時計-*針*-[描く]->文字盤
+時計-表示(時刻) |> 描画()
+図 -> [時計-針, "A-B"]
+時計-針->静止
+時計 not -> 針`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Documents[0].Tops[0].Entries
+	atoms := entries[0].Left.Items[0].Atoms
+	if len(atoms) != 4 || atoms[0].Absent || atoms[1].Absent || !atoms[2].Absent || atoms[3].Absent ||
+		atoms[1].Name.Parts[0] != "針" || atoms[2].Name.Parts[0] != "針" {
+		t.Fatalf("unexpected signed combination: %+v", atoms)
+	}
+	group := entries[1].Left.Items[0]
+	if group.Emphasis != StronglyEmphasized || !group.Atoms[1].Absent || group.Atoms[2].Absent {
+		t.Fatalf("unexpected emphasized combination: %+v", group)
+	}
+	part := entries[2].Left.Items[0].Atoms[1]
+	if !part.Absent || part.Emphasis != Emphasized || entries[2].Relation.Operators[0].Label != "描く" {
+		t.Fatalf("unexpected emphasized component: %+v", part)
+	}
+	call := entries[3].Left.Items[0].Atoms[0].Arguments[0].Term.Items[0].Atoms[1]
+	if !call.Absent || call.Arguments[0].Name != "時刻" {
+		t.Fatalf("unexpected piped combination: %+v", call)
+	}
+	items := entries[4].Relation.Terms[1].Items
+	if !items[0].Atoms[1].Absent || items[1].Atoms[0].Name.Parts[0] != "A-B" {
+		t.Fatalf("unexpected list: %+v", items)
+	}
+	if entries[5].Relation.Operators[0].Negated || !entries[6].Relation.Operators[0].Negated {
+		t.Fatal("privation and relation negation must remain distinct")
+	}
+	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B - C?"} {
+		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+			t.Errorf("accepted %q", invalid)
+		}
+	}
+}
+
 func TestSimilarityAndMapping(t *testing.T) {
 	f, err := Parse("[[X]]\n父~息子~孫\nA not ~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
 	if err != nil {

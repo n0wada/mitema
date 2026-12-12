@@ -9,6 +9,9 @@ if err != nil { /* handle syntax error */ }
 _ = file
 ```
 
+`Atom.Absent` marks a component introduced by `-`. In `A + B - B`, `Item.Atoms`
+retains all three components in order. Only the last has `Absent` set.
+
 `Parse` returns a syntax tree in source order, with positions on entries and
 annotations. Relations retain their terms and operators, including lists,
 chains, labels, negation and uncertainty. `#` annotations are available on their

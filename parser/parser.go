@@ -43,6 +43,7 @@ type Argument struct {
 }
 type Atom struct {
 	Emphasis  Emphasis
+	Absent    bool // Preceded by - in a combination.
 	Name      Name
 	Arguments []Argument // nil for a bare name, non-nil for a call (including F()).
 }
@@ -311,7 +312,7 @@ func (p *parser) next() error {
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,+?:=@\">|~", rune(c)) {
+	if strings.ContainsRune("[](){}.,+-?:=@\">|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
@@ -419,6 +420,10 @@ func (t token) emphasis() Emphasis {
 	return NoEmphasis
 }
 
+func (t token) joinsComponents() bool {
+	return t.syntax() == "+" || t.syntax() == "-"
+}
+
 // component parses an unmarked atom, ??, or one complete emphasized item.
 func (p *parser) component() (Item, error) {
 	var i Item
@@ -435,15 +440,18 @@ func (p *parser) component() (Item, error) {
 			return i, err
 		}
 	} else {
+		absent := false
 		for {
 			a, err := p.atom()
 			if err != nil {
 				return i, err
 			}
+			a.Absent = absent
 			i.Atoms = append(i.Atoms, a)
-			if level == NoEmphasis || p.tok.syntax() != "+" {
+			if level == NoEmphasis || !p.tok.joinsComponents() {
 				break
 			}
+			absent = p.tok.syntax() == "-"
 			if err = p.next(); err != nil {
 				return i, err
 			}
@@ -467,9 +475,10 @@ func (p *parser) item(right bool) (Item, error) {
 	if e != nil {
 		return i, e
 	}
-	for p.tok.syntax() == "+" {
+	for p.tok.joinsComponents() {
+		op := p.tok.text
 		if i.Unknown || i.Emphasis != NoEmphasis {
-			return i, p.errorf("+ の要素には名前または適用が必要です")
+			return i, p.errorf("%s の要素には名前または適用が必要です", op)
 		}
 		if e = p.next(); e != nil {
 			return i, e
@@ -479,8 +488,9 @@ func (p *parser) item(right bool) (Item, error) {
 			return i, err
 		}
 		if len(part.Atoms) != 1 {
-			return i, p.errorf("+ の要素には名前または適用が必要です")
+			return i, p.errorf("%s の要素には名前または適用が必要です", op)
 		}
+		part.Atoms[0].Absent = op == "-"
 		i.Atoms = append(i.Atoms, part.Atoms[0])
 	}
 	if p.tok.syntax() == "?" {
