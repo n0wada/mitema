@@ -40,6 +40,7 @@ Sun => persuasion
 | `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
+| `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> "the traveler’s cloak"` |
 | `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Link terms through metonymy, association, or an attribute. | `"North Wind" -> cold` |

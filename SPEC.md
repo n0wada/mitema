@@ -22,7 +22,9 @@ Sun => persuasion
 
 ### 1.1 Document delimiters
 
-A line containing only `===` after trimming horizontal whitespace starts a new document. The delimiter is optional at the beginning of a file.
+A line starting with `===` after optional horizontal whitespace opens a new document. For an untitled document, write `===` alone. The delimiter line is optional for an untitled document at the start of a file.
+
+To give the document a title, follow the delimiter with one or more spaces or tabs and the title, as in `=== The Social Construction of Reality`. The title is the rest of the physical line with leading and trailing horizontal whitespace removed. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. The title is independent of `[[name]]`.
 
 Each document must open its own top level with `[[name]]` before any statements. Before the first top level, a document may contain doc comments immediately after `===` (Section 7.1), blank lines, annotations, and metadata for the top level.
 
@@ -147,6 +149,7 @@ Write a relation as `left_term operator right_term`. The table also includes the
 | `=` | Express synonymy or describe the term on the left. | `cloak = mantle`, `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : ["rock wall", entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
+| `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> "the traveler’s cloak"` |
 | `<>` | Antonymy. The two terms have opposite meanings. | `light <> darkness` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Link terms through metonymy, association, an attribute, or another connection in meaning. | `"North Wind" -> cold` |
@@ -156,6 +159,8 @@ Write a relation as `left_term operator right_term`. The table also includes the
 | `==>`, `=[label]=>` | The term on the left becomes the term on the right. | `"cloaked traveler" =[sunlight]=> "traveler without a cloak"` |
 
 `"means of influence" > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. `A|B|>F()` means `A | F(B)`. Quote a name containing `|`, as in `"A|B"`.
+
+`clothing > cloak` classifies a cloak as a kind of clothing. `clothing :> cloak` gives a cloak as an example of clothing. An example can also be an individual item, as in `cloak :> "the traveler’s cloak"`. A list such as `clothing :> [cloak, shirt]` gives examples without claiming to cover every possibility.
 
 `->` links meanings without specifying a time order. For example, `chains -> confinement` can be read as metonymy, with the instrument standing for the confinement it imposes.
 
@@ -290,7 +295,21 @@ Write a single-line doc comment as `"""description"""`. To write a multiline com
 | Immediately after `[name]` | That section |
 | Inside the body of `define` | The enclosing declaration |
 
-For a document or heading, place the doc comments immediately after the delimiter or heading, with no intervening blank lines or annotations. Consecutive doc comments attach to the same target. Inside `define`, doc comments can explain the parameters or the application. They can appear alongside relations and definitions or form the entire body.
+**To cite a source or explain a whole section, put a doc comment immediately below its heading.** Leave no blank lines or annotations between a document delimiter or heading and its doc comments. Consecutive doc comments attach to the same target.
+
+```text
+[["The Social Construction of Reality"]]
+["Three relationships"]
+"""See Parts II and III. All three operate simultaneously in society."""
+# Activity here includes working with others.
+People -["produce through activity"]-> Society
+People -["experience as an objective reality"]-> Society
+Society -["shapes through socialization"]-> People
+```
+
+Here `"""..."""` documents the whole section. The `#` annotation attaches only to the first relation.
+
+Inside `define`, doc comments can explain the parameters or the application. They can appear alongside relations and definitions or form the entire body.
 
 ```text
 define release(restraints, person) {
@@ -317,6 +336,8 @@ fire + puppet -> shadow  # Record the fire#shadow connection.
 The tags on the first line are `fable` and `moral`. Writing `#moralOfTheStory` makes the entire string `moralOfTheStory` the tag name. A lone `#`, `fire#shadow`, and the `##` in `## Note` yield no tags. Tags belong to the same target as their annotation and retain their source order, including duplicates. Extracting tags leaves the annotation text intact. Tag extraction does not apply to doc comments.
 
 ### 7.3 Annotation placement
+
+**A standalone `#` annotation attaches to the target immediately below it.** To annotate the heading itself, write `[name] # note` on one line. To describe the whole section, use a doc comment (Section 7.1).
 
 An end-of-line annotation attaches to the target on that line. An annotation on a line of its own attaches to the target immediately below it. Consecutive annotation lines attach to that target as a group. If a blank line or the end of the document leaves an annotation unattached, its text and position are still preserved. An annotation immediately above a metadata line attaches to the metadata.
 
@@ -373,7 +394,7 @@ Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The gra
 | `STRING` | A nonempty description in double quotes, possibly spanning lines (Section 4.1) |
 | `DEFINITION_TEXT` | A nonempty unquoted description after `=` in a definition statement. Process line continuations and stop before an annotation or the end of the line. |
 | `ANNOTATION` | An annotation from `#` up to the end of the line, excluding the line break |
-| `DELIMITER` | The content of a line containing only `===` after trimming horizontal whitespace |
+| `DELIMITER` | The content of a line with `===` and an optional document title (Section 1.1) |
 | `DOC_COMMENT` | A single-line or multiline doc comment (Section 7.1). The following `NL` accounts for the end of the closing line. |
 | `NL` | The end of a logical line. Line breaks within a `STRING` or multiline `DOC_COMMENT` are part of that token. |
 | `EOF` | End of input |
@@ -417,7 +438,7 @@ relation   ::= single_edge { "," right_item } | chain ;
 single_edge ::= term edge right_term ;
 chain      ::= term edge right_item edge right_item { edge right_item } ;
 edge       ::= [ "not" ] operator ;
-operator   ::= ":" | ">" | "<>" | "|" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
+operator   ::= ":" | ">" | ":>" | "<>" | "|" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
 diagram_arrow        ::= "-->" | "-[" [ name ] "]->" ;
 transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 

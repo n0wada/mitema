@@ -118,6 +118,7 @@ type TopLevel struct {
 	Sections    []Section
 }
 type Document struct {
+	Title       string // Optional title on the === line.
 	DocComments []DocComment
 	Header      *string // Text of the first Doc comment, if present.
 	Tops        []TopLevel
@@ -252,14 +253,16 @@ func (p *parser) next() error {
 	if c == '\'' {
 		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
 	}
-	// Recognize the marker only on an independent line. In A===text the first
-	// equals sign still starts an ordinary definition.
+	// A marker must start the line after indentation. A===text is a definition.
 	if strings.HasPrefix(p.src[start:], documentMarker) {
 		lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
-		line, _, _ := strings.Cut(p.src[lineStart:], "\n")
-		if strings.Trim(line, " \t\r") == documentMarker {
-			p.advance(len(documentMarker))
-			p.tok = token{text: documentMarker, kind: "symbol", pos: pos, end: p.off}
+		line, _, _ := strings.Cut(p.src[start:], "\n")
+		line = strings.TrimSuffix(line, "\r")
+		rest := line[len(documentMarker):]
+		if strings.Trim(p.src[lineStart:start], " \t") == "" &&
+			(rest == "" || rest[0] == ' ' || rest[0] == '\t') {
+			p.advance(len(line))
+			p.tok = token{text: strings.Trim(rest, " \t"), kind: "document", pos: pos, end: p.off}
 			return nil
 		}
 	}
@@ -301,7 +304,7 @@ func (p *parser) next() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
-	for _, op := range []string{"|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
+	for _, op := range []string{"|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
@@ -663,7 +666,7 @@ func (p *parser) op() (Operator, bool, error) {
 		}
 	}
 	switch p.tok.syntax() {
-	case ">", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
+	case ">", ":>", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
 		o.Kind = p.tok.text
 		return o, true, p.next()
 	case "-[", "=[":
@@ -902,7 +905,7 @@ func (p *parser) mapChild() (Entry, error) {
 }
 func isOp(s string) bool {
 	switch s {
-	case ">", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
+	case ">", ":>", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
 		return true
 	}
 	return false
@@ -1051,7 +1054,7 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
-		if p.tok.syntax() == documentMarker {
+		if p.tok.kind == "document" {
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置に === は置けません")
 			}
@@ -1059,6 +1062,8 @@ func Parse(src string) (*File, error) {
 				f.Documents = append(f.Documents, Document{})
 			}
 			sawDocumentMarker = true
+			doc := &f.Documents[len(f.Documents)-1]
+			doc.Title = p.tok.text
 			top, sec, pending = nil, nil, nil
 			if err := p.next(); err != nil {
 				return nil, err
@@ -1066,7 +1071,6 @@ func Parse(src string) (*File, error) {
 			if err := p.lineEnd(); err != nil {
 				return nil, err
 			}
-			doc := &f.Documents[len(f.Documents)-1]
 			comments, err := p.leadingDocComments()
 			if err != nil {
 				return nil, err

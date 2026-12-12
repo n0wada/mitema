@@ -29,6 +29,31 @@ func TestLineEndings(t *testing.T) {
 	}
 }
 
+func TestDocumentTitles(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		src := strings.Join([]string{
+			"=== The Social Construction of Reality", `"""説明"""`, "[[現実の社会的構成]]",
+			"  ===\t第二部  #2  ", "[[社会]]", "A=== B", "===  ", "=== 結論",
+		}, nl)
+		f, err := Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := f.Documents
+		if len(d) != 4 || d[0].Title != "The Social Construction of Reality" ||
+			d[0].Header == nil || *d[0].Header != "説明" || d[0].Tops[0].Name != "現実の社会的構成" ||
+			d[1].Title != "第二部  #2" || d[1].Tops[0].Entries[0].Description != "== B" ||
+			d[2].Title != "" || d[3].Title != "結論" || len(f.Annotations) != 0 {
+			t.Fatalf("unexpected titled documents: %+v", d)
+		}
+	}
+	for _, src := range []string{"===Title", "=== Title\nA -> B", "[[A]]\nview V {\n=== Title\n}"} {
+		if _, err := Parse(src); err == nil {
+			t.Errorf("accepted %q", src)
+		}
+	}
+}
+
 func TestDocumentMarkers(t *testing.T) {
 	f, err := Parse("===\n[[A]]\n[S]\nA -> B\n===\n\"\"\"\n===\n# 本文\n\"\"\"\n[[B]]\nB -> C\n===\n\"\"\"\n\"\"\"\n===")
 	if err != nil {
@@ -294,8 +319,31 @@ func TestAttributeAttachment(t *testing.T) {
 		entries[2].Kind != "definition" || entries[2].Description != "板で作った容器" {
 		t.Fatalf("unexpected composition or definition: %+v", entries[1:])
 	}
-	if _, err := Parse("[[X]]\n教師 :> 授業を進める"); err == nil {
-		t.Fatal("accepted replaced role operator")
+}
+
+func TestExemplification(t *testing.T) {
+	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 not :> [帽子, 靴?]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := file.Documents[0].Tops[0].Entries
+	r := entries[0].Relation
+	if r.Operators[0].Kind != ":>" || plainName(r.Terms[0]) != "素朴な説明" ||
+		plainName(r.Terms[1]) != "いとこが呼んだら駆けつけよという格言" {
+		t.Fatalf("unexpected example: %+v", r)
+	}
+	chain := entries[1].Relation
+	if chain.Operators[0].Kind != ":>" || chain.Operators[1].Kind != ":>" {
+		t.Fatalf("unexpected chain: %+v", chain)
+	}
+	list := entries[2].Relation
+	if !list.Operators[0].Negated || list.Operators[0].Kind != ":>" || !list.Terms[1].Items[1].Uncertain {
+		t.Fatalf("unexpected example list: %+v", list)
+	}
+	for _, invalid := range []string{"衣服 : > 外套", "衣服 > 外套 :> 旅人の外套"} {
+		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+			t.Errorf("accepted %q", invalid)
+		}
 	}
 }
 

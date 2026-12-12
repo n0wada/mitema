@@ -15,7 +15,8 @@ chains, labels, negation and uncertainty. `#` annotations are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
 Doc comments are stored in `DocComments` on their document, top level, section,
 or enclosing `define` entry. `Document.Header` exposes the text of the first
-document Doc comment.
+document Doc comment. `Document.Title` holds the title from a line such as
+`=== The Social Construction of Reality` or the empty string for an untitled document.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
 and the full sequence of terms. A definition with `=` can express synonymy or
 give a description in context. In both cases `Entry.Description` holds its
