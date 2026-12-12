@@ -18,8 +18,6 @@ Mitema は、概念どうしの関係を短い記法で表す言語である。�
 太陽 => 説得
 ```
 
-短い用例は、特記しない限り `[[名前]]` の下に書く本文の抜粋である。文書全体の例は [まとまった用例](EXAMPLES.md) を参照。
-
 ### 1.1 文書の区切り
 
 前後の水平空白を除いて `===` だけの行は、新しい文書を開始する。ファイルの先頭では `===` を省略できる。
@@ -91,16 +89,16 @@ Mitema は、概念どうしの関係を短い記法で表す言語である。�
 
 ### 3.4 強調
 
-`*...*` は強調、`**...**` は一段強い強調を表す。強調の範囲は囲んだ部分で、同じ名前の別の出現には引き継がない。
+連続する星印 `*` で囲むと強調になる。片側の本数が強調の段階を表し、1本から5本まで使える。強調の範囲は囲んだ部分で、同じ名前の別の出現には引き継がない。
 
 ```text
 *火* + 人形 -> 影
 **火 + 人形** -> 影
 北風 -> [**強風**, *力強さ*?]
-洞窟 : **[岩壁, 入口]**
+洞窟 : *****[岩壁, 入口]*****
 ```
 
-一行目は火だけ、二行目は組み合わせ全体、四行目はリスト全体を強調する。三行目のように強調した名前に `?` を付けるときは、閉じる星印の外に密着させる。開始と終了には同じ本数の星印を使い、`***...***` のように囲みを直接重ねることはできない。名前に星印を含めるには `"火*人形"` と書く。定義文の説明、Doc コメント、注釈の星印は文章の一部である。
+一行目は火だけ、二行目は組み合わせ全体、四行目はリスト全体を強調する。三行目のように強調した名前に `?` を付けるときは、閉じる星印の外に密着させる。開始と終了には同じ本数の星印を使う。たとえば `***火***` は3段階目の強調である。名前に星印を含めるには `"火*人形"` と書く。定義文の説明、Doc コメント、注釈の星印は文章の一部である。
 
 ### 3.5 不明な項
 
@@ -177,7 +175,7 @@ Mitema は、概念どうしの関係を短い記法で表す言語である。�
 
 関係図の矢印には関係の内容を、変化の矢印には変化をもたらす出来事や過程を、一つの名前で書ける。空のラベル `-[]->` と `=[]=>` は、それぞれ `-->` と `==>` と同じ意味である。始端と終端の組は `-[` と `]->`、または `=[` と `]=>` で、左右の項との間の空白は省略できる。
 
-変化の矢印では `囚人=[鎖を外す()]=>解放された囚人` のように、ラベルを引数ゼロの呼び出しにできる。`囚人=[鎖を外す]=>解放された囚人` のラベルは名前として読む。
+変化の矢印のラベルには、`囚人 =[鎖を外す(囚人)]=> 解放された囚人` のように名前の適用も書ける。引数は第 3.2 節と同じ書き方で指定し、引数がなければ `鎖を外す()` と書く。丸括弧を付けない `鎖を外す` は名前として読む。ラベルの適用も `define` 宣言と照合できる（第 6 節）。
 
 ```text
 囚人 =[拘束の解除]=> 解放された囚人 =[戸外の光に慣れる]=> 太陽を見る囚人
@@ -255,10 +253,10 @@ define 拘束解除(道具, 人物) {
   外すもの = 道具
   解放される人物 = 人物
 }
-拘束された囚人 ==> 拘束解除([足の鎖, 首の鎖], 囚人) ==> 解放された囚人
+拘束された囚人 =[拘束解除([足の鎖, 首の鎖], 囚人)]=> 解放された囚人
 ```
 
-`拘束解除([足の鎖, 首の鎖], 囚人)` は連鎖の一項である。`道具` にリスト `[足の鎖, 首の鎖]` 全体、`人物` に `囚人` が入り、本文の二行で同じ一回の拘束解除を説明する。仮引数名はその宣言の本文で有効で、項に現れたときは呼び出しで渡した値を参照する。定義文では、引用していない右辺全体が仮引数名である場合に値を参照する。たとえば `外すもの = 道具` は第一引数を指し、`外すもの = "道具"` は「道具」という説明を記録する。
+矢印のラベルにある `拘束解除` の呼び出しでは、`道具` にリスト `[足の鎖, 首の鎖]` 全体、`人物` に `囚人` が入る。本文の二行は、この変化をもたらす一回の拘束解除を説明する。仮引数名はその宣言の本文で有効で、項に現れたときは呼び出しで渡した値を参照する。定義文では、引用していない右辺全体が仮引数名である場合に値を参照する。たとえば `外すもの = 道具` は第一引数を指し、`外すもの = "道具"` は「道具」という説明を記録する。
 
 仮引数がない宣言は `define 鎖を外す() {` のように始める。`鎖を外す()` は単独の文にも項にも使える。
 
@@ -268,7 +266,7 @@ define 拘束解除(道具, 人物) {
 
 | 見出しの例 | 呼び出しとの照合 |
 |---|---|
-| `define 見立て(X => Y, Z)` | `見立て(洞窟 => 感覚的世界, 影)` では X に洞窟、Y に感覚的世界、Z に影が入る。関係式は辺の順・演算子・ラベル・否定を照合する |
+| `define 見立て(X => Y, Z)` | `見立て(洞窟 => 感覚的世界, 影)` では X に洞窟、Y に感覚的世界、Z に影が入る。関係式は辺の順・演算子・ラベル・否定を照合する。ラベルが適用なら引数も照合する |
 | `define 現実と見なす(X = "現実そのもの")` | `現実と見なす(影 = "現実そのもの")` では説明文の値を照合し、左辺の影が X に入る |
 
 ## 7. コメント・注釈・メタデータ
@@ -344,7 +342,7 @@ view 北風 {
 
 `@id(contest)` はセクションに、`@focus(goal)` と最初の `@source(aesop)` は勝利条件の定義に付く。`@id("north_wind")` は視点ブロックに付き、その内側の関係には内側の `@source(aesop)` が付く。所属は記述の位置と波括弧で決まり、子への継承はない。
 
-メタデータを付けられるのは、トップレベル、セクション、視点ブロック、`define` 宣言、定義文、関係文、単独の適用文、`map` 文とそのサブ項目である。メタデータ名ごとの意味や値の一意性は利用するツールが決める。
+メタデータを付けられるのは、トップレベル、セクション、視点ブロック、`define` 宣言、定義文、関係文、単独の適用文、`map` 文とそのサブ項目である。メタデータ名ごとの意味や値の一意性は利用者が決める。
 
 ## 8. EBNF
 
@@ -413,9 +411,9 @@ chain      ::= term edge right_item edge right_item { edge right_item } ;
 edge       ::= [ "not" ] operator ;
 operator   ::= ":" | ">" | "<>" | "||" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
 diagram_arrow        ::= "-->" | "-[" [ name ] "]->" ;
-transformation_arrow ::= "==>" | "=[" [ name [ "(" ")" ] ] "]=>" ;
+transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 
-call_statement ::= application | "*" application "*" | "**" application "**" | pipe ;
+call_statement ::= application | emphasis application emphasis | pipe ;
 application    ::= name "(" [ argument { "," argument } ] ")" ;
 argument       ::= value | marked_list | pipe | uncertain_name
                  | term "=" STRING | single_edge | chain ;
@@ -431,30 +429,33 @@ argument       ::= value | marked_list | pipe | uncertain_name
 name        ::= IDENT | QUOTED_IDENT ;
 path        ::= name { "." name } ;
 atom        ::= path | application ;
-factor      ::= atom | "*" atom "*" | "**" atom "**" ;
+emphasis    ::= "*" | "**" | "***" | "****" | "*****" ;
+factor      ::= atom | emphasis atom emphasis ;
 plain_sum   ::= atom "+" atom { "+" atom } ;
-value       ::= factor { "+" factor } | "*" plain_sum "*" | "**" plain_sum "**" ;
-unknown     ::= "??" | "*" "??" "*" | "**" "??" "**" ;
+value       ::= factor { "+" factor } | emphasis plain_sum emphasis ;
+unknown     ::= "??" | emphasis "??" emphasis ;
 
-marked_name    ::= name | "*" name "*" | "**" name "**" ;
+marked_name    ::= name | emphasis name emphasis ;
 uncertain_name ::= marked_name "?" ;
-uncertain_path ::= ( path | "*" path "*" | "**" path "**" ) "?" ;
+uncertain_path ::= ( path | emphasis path emphasis ) "?" ;
 
 term        ::= item | marked_list ;
 item        ::= value | unknown | pipe ;
 pipe        ::= scalar_pipe | marked_list pipe_tail ;
 scalar_pipe ::= ( value | uncertain_name ) pipe_tail ;
 pipe_tail   ::= "|>" application { "|>" application } ;
-marked_list ::= list | "*" list "*" | "**" list "**" ;
+marked_list ::= list | emphasis list emphasis ;
 list        ::= "[" [ item { "," item } ] "]" ;
 
 right_term  ::= right_item | marked_right_list ;
 right_item  ::= value | unknown | uncertain_path | scalar_pipe | marked_right_list pipe_tail ;
-marked_right_list ::= right_list | "*" right_list "*" | "**" right_list "**" ;
+marked_right_list ::= right_list | emphasis right_list emphasis ;
 right_list  ::= "[" ( [ list_space ] | list_item { "," [ ANNOTATION ] list_item } ) "]" ;
 list_space  ::= NL { blank } ;
 list_item   ::= [ list_space [ notes ] ] right_item [ ANNOTATION ] [ list_space ] ;
 ```
+
+前後の `emphasis` は同じ本数とする。連続する星印は一つの記号として読み、6本以上は無効である。
 
 `value` は名前・適用と、それらを `+` で組み合わせた項を表す。`?` は直前の名前、階層名、または強調を閉じる星印に密着させる。未確定の項を適用に直接渡すとき（パイプの第一引数を含む）は、一つの名前に限る。
 

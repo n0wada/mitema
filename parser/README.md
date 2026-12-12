@@ -23,8 +23,9 @@ right-hand text.
 `Annotation.Tags` holds tag names in source order. For example, the annotation
 `#寓話 太陽との対照は #教訓 を参照` has tags `寓話` and `教訓`. Its `Text` is
 `寓話 太陽との対照は #教訓 を参照`.
-For display, use the marked node's `Emphasis` field: `Emphasized` for
-`*火*` and `StronglyEmphasized` for `**火**`. The field belongs to the atom
+The marked node's `Emphasis` field stores the number of asterisks on each side.
+It ranges from `NoEmphasis` (0) through `Emphasized` (1), `StronglyEmphasized`
+(2), and `EmphasisLevel3` through `EmphasisLevel5` (3–5). The field belongs to the atom
 for a name or application, the item for a whole combination or unknown,
 the term for a whole list, and the argument for a simple name in a call.
 Definitions and repeated top-level and section markers remain in source order;
@@ -38,5 +39,10 @@ argument. With `拘束解除([足の鎖, 首の鎖], 囚人)`, that value holds 
 list in `Term`. A quoted right-hand side such as `"道具"` stays in `Description`.
 `Parse` preserves the call as a term in its original chain. Applications can
 also be recorded without a matching declaration.
+
+For a transformation label such as `=[拘束解除([足の鎖, 首の鎖], 囚人)]=>`,
+`Operator.Label` holds the name and `Operator.LabelApplication` holds the call
+as an `*Atom`. Pass the dereferenced atom to `Bind` to resolve its arguments.
+`Operator.LabelCall` also identifies calls with no arguments, such as `=[変化()]=>`.
 
 From the repository root, run `go -C parser test ./...`.

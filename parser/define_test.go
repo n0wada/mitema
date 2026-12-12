@@ -24,6 +24,12 @@ func TestZeroArgumentDefine(t *testing.T) {
 	if ops[0].Label != "変化" || !ops[0].LabelCall || ops[1].Label != "変化" || ops[1].LabelCall {
 		t.Fatalf("unexpected labels: %+v", ops)
 	}
+	if ops[0].LabelApplication == nil || ops[1].LabelApplication != nil {
+		t.Fatalf("call and name labels were not distinguished: %+v", ops)
+	}
+	if bindings, err := decl.Bind(*ops[0].LabelApplication); err != nil || len(bindings) != 0 {
+		t.Fatalf("zero-argument label: bindings=%v, err=%v", bindings, err)
+	}
 	piped := entries[4].Left.Items[0].Atoms[0]
 	if len(piped.Arguments) != 1 || piped.Arguments[0].Name != "A" {
 		t.Fatalf("unexpected pipe arguments: %+v", piped)
@@ -31,6 +37,51 @@ func TestZeroArgumentDefine(t *testing.T) {
 	for _, a := range []Atom{piped, {Name: call.Name}} {
 		if _, err := decl.Bind(a); err == nil {
 			t.Fatalf("unexpected match: %+v", a)
+		}
+	}
+}
+
+func TestTransformationLabelApplication(t *testing.T) {
+	f, err := Parse(`[[洞窟の比喩]]
+define 拘束解除(道具, 人物) {
+  外すもの = 道具
+  解放される人物 = 人物
+}
+拘束された囚人 =[拘束解除([足の鎖, 首の鎖], 囚人)]=> 解放された囚人
+define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
+}
+解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],囚人)]=> 解放された囚人)
+解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],別人)]=> 解放された囚人)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Documents[0].Tops[0].Entries
+	relation := entries[1].Relation
+	if len(relation.Terms) != 2 || len(relation.Operators) != 1 {
+		t.Fatalf("expected a single transformation: %+v", relation)
+	}
+	op := relation.Operators[0]
+	if op.Kind != "==>" || op.Label != "拘束解除" || !op.LabelCall || op.LabelApplication == nil {
+		t.Fatalf("unexpected transformation label: %+v", op)
+	}
+	bindings, err := entries[0].Bind(*op.LabelApplication)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := bindings[entries[0].Children[0].ParameterRef].Term
+	person := bindings[entries[0].Children[1].ParameterRef].Name
+	if tools == nil || !tools.List || len(tools.Items) != 2 || tools.Items[0].Atoms[0].Name.Parts[0] != "足の鎖" || tools.Items[1].Atoms[0].Name.Parts[0] != "首の鎖" || person != "囚人" {
+		t.Fatalf("unexpected bindings: %+v", bindings)
+	}
+	if _, err := entries[2].Bind(entries[3].Left.Items[0].Atoms[0]); err != nil {
+		t.Fatalf("matching label application rejected: %v", err)
+	}
+	if _, err := entries[2].Bind(entries[4].Left.Items[0].Atoms[0]); err == nil {
+		t.Fatal("matched a different label argument")
+	}
+	for _, body := range []string{"A =[F(B,)]=> C", "A =[F(B]=> C", "A -[F(B)]-> C"} {
+		if _, err := Parse("[[X]]\n" + body); err == nil {
+			t.Errorf("accepted %q", body)
 		}
 	}
 }

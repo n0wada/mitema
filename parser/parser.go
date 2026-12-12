@@ -20,13 +20,16 @@ type Metadata struct {
 }
 type Name struct{ Parts []string }
 
-// Emphasis records the display strength of this occurrence.
+// Emphasis records the number of asterisks on each side of this occurrence.
 type Emphasis uint8
 
 const (
 	NoEmphasis Emphasis = iota
 	Emphasized
 	StronglyEmphasized
+	EmphasisLevel3
+	EmphasisLevel4
+	EmphasisLevel5
 )
 
 // Argument keeps simple names in Name. For other shapes exactly one pointer is set.
@@ -56,9 +59,10 @@ type Term struct {
 	List     bool
 }
 type Operator struct {
-	Kind, Label string
-	LabelCall   bool // The transformation label is a zero-argument call.
-	Negated     bool
+	Kind, Label      string
+	LabelCall        bool  // The transformation label is an application.
+	LabelApplication *Atom // The application, including its arguments, when LabelCall is true.
+	Negated          bool
 }
 type Relation struct {
 	Terms     []Term
@@ -285,14 +289,26 @@ func (p *parser) next() error {
 		}
 		return fmt.Errorf("%d:%d: 引用識別子が閉じられていません", pos.Line, pos.Column)
 	}
-	for _, op := range []string{"|>", "||", "**", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
+	if c == '*' {
+		end := start + 1
+		for end < len(p.src) && p.src[end] == '*' {
+			end++
+		}
+		if end-start > int(EmphasisLevel5) {
+			return fmt.Errorf("%d:%d: 強調の星印は5個までです", pos.Line, pos.Column)
+		}
+		p.advance(end - start)
+		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
+		return nil
+	}
+	for _, op := range []string{"|>", "||", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
 			return nil
 		}
 	}
-	if strings.ContainsRune("*[](){}.,+?:=@\">", rune(c)) {
+	if strings.ContainsRune("[](){}.,+?:=@\">", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
@@ -396,11 +412,8 @@ func (p *parser) callArguments(args []Argument) ([]Argument, error) {
 }
 
 func (t token) emphasis() Emphasis {
-	switch t.syntax() {
-	case "*":
-		return Emphasized
-	case "**":
-		return StronglyEmphasized
+	if t.kind == "symbol" && strings.HasPrefix(t.text, "*") {
+		return Emphasis(len(t.text))
 	}
 	return NoEmphasis
 }
@@ -673,13 +686,12 @@ func (p *parser) op() (Operator, bool, error) {
 			}
 			o.Label = s
 			if start == "=[" && p.tok.syntax() == "(" {
-				if e := p.next(); e != nil {
-					return o, false, e
-				}
-				if e := p.expect(")"); e != nil {
+				args, e := p.callArguments([]Argument{})
+				if e != nil {
 					return o, false, e
 				}
 				o.LabelCall = true
+				o.LabelApplication = &Atom{Name: Name{Parts: []string{s}}, Arguments: args}
 			}
 		}
 		if e := p.expect("]"); e != nil {

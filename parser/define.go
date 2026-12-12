@@ -2,6 +2,7 @@ package mitema
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 )
@@ -133,7 +134,7 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 		switch {
 		case formal.Relation != nil:
 			r := actual.Relation
-			if r == nil || len(r.Terms) != len(formal.Relation.Terms) || !slices.Equal(r.Operators, formal.Relation.Operators) {
+			if r == nil || len(r.Terms) != len(formal.Relation.Terms) || !reflect.DeepEqual(r.Operators, formal.Relation.Operators) {
 				return nil, fmt.Errorf("第%d引数の関係が見出しと一致しません", i+1)
 			}
 			for j, t := range formal.Relation.Terms {

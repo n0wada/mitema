@@ -29,9 +29,38 @@ F(**"A*B"**?)
 	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != " *注釈*" {
 		t.Fatal("changed literal asterisks")
 	}
-	for _, rhs := range []string{"*A", "**A*", "*A**", "***A***", "A*B", "*A* ?", "**A+B**?", "**[A]*", "**", "**A -> B**"} {
+	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B**?", "**[A]*", "**", "**A -> B**"} {
 		if _, err := Parse("[[X]]\nX -> " + rhs); err == nil {
 			t.Errorf("accepted %q", rhs)
 		}
+	}
+}
+
+func TestHigherEmphasisLevels(t *testing.T) {
+	f, err := Parse(`[[X]]
+***A*** + ****B**** -> *****A + B*****
+A -> *****[****B****?, ***??***, "******"]*****
+*****F(***A***?)*****
+説明 = ******本文****** # ******注釈******`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Documents[0].Tops[0].Entries
+	r := entries[0].Relation
+	atoms := r.Terms[0].Items[0].Atoms
+	if atoms[0].Emphasis != EmphasisLevel3 || atoms[1].Emphasis != EmphasisLevel4 || r.Terms[1].Items[0].Emphasis != EmphasisLevel5 {
+		t.Fatalf("wrong name or combination emphasis: %+v", r)
+	}
+	list := entries[1].Relation.Terms[1]
+	if list.Emphasis != EmphasisLevel5 || !list.Items[0].Uncertain || list.Items[0].Atoms[0].Emphasis != EmphasisLevel4 || !list.Items[1].Unknown || list.Items[1].Emphasis != EmphasisLevel3 || list.Items[2].Atoms[0].Name.Parts[0] != "******" {
+		t.Fatalf("wrong list emphasis: %+v", list)
+	}
+	call := entries[2].Left.Items[0].Atoms[0]
+	arg := call.Arguments[0]
+	if call.Emphasis != EmphasisLevel5 || arg.Emphasis != EmphasisLevel3 || !arg.Uncertain {
+		t.Fatalf("wrong call or argument emphasis: %+v", call)
+	}
+	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != " ******注釈******" {
+		t.Fatal("changed literal asterisks")
 	}
 }
