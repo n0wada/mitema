@@ -14,7 +14,7 @@ func TestPipeDesugaring(t *testing.T) {
 		{"X -> [A |> F(), B], C |> G()", "X -> [F(A), B], G(C)"},
 		{"A -> B + C |> F(D) -> E", "A -> F(B + C, D) -> E"},
 		{"**A**? |> F(B,C)", "F(**A**?,B,C)"},
-		{"A|B|>F()", "F(A|B)"},
+		{"A|B|>F()", "A | F(B)"},
 		{`"A|>B" |> "F|>G"()`, `"F|>G"("A|>B")`},
 	} {
 		var trees [2]*File

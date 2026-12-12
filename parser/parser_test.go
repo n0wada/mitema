@@ -240,7 +240,7 @@ func TestSyntax(t *testing.T) {
 }
 
 func TestAntonymyAndCoHyponymy(t *testing.T) {
-	source := "[[天候]]\n凪||嵐|>象徴()||濃霧\n比較(\"A||B\"||霧)\n増加<>減少 not <> 横ばい?"
+	source := "[[天候]]\n凪|嵐|>象徴()|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not <> 横ばい?"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -248,8 +248,8 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 	entries := file.Documents[0].Tops[0].Entries
 	relation := entries[0].Relation
 	if relation == nil || len(relation.Operators) != 2 ||
-		relation.Operators[0] != (Operator{Kind: "||"}) ||
-		relation.Operators[1] != (Operator{Kind: "||"}) {
+		relation.Operators[0] != (Operator{Kind: "|"}) ||
+		relation.Operators[1] != (Operator{Kind: "|"}) {
 		t.Fatalf("unexpected co-hyponym chain: %+v", relation)
 	}
 	call := relation.Terms[1].Items[0].Atoms[0]
@@ -258,8 +258,11 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 		t.Fatalf("unexpected co-hyponym terms: %+v", relation.Terms)
 	}
 	argument := entries[1].Left.Items[0].Atoms[0].Arguments[0].Relation
-	if argument == nil || argument.Operators[0].Kind != "||" || plainName(argument.Terms[0]) != "A||B" {
+	if argument == nil || argument.Operators[0].Kind != "|" || plainName(argument.Terms[0]) != "A|B" {
 		t.Fatalf("unexpected relation argument: %+v", argument)
+	}
+	if _, err := Parse("[[天候]]\n凪 || 嵐"); err == nil {
+		t.Error("accepted a doubled co-hyponym operator")
 	}
 	antonyms := entries[2].Relation
 	if antonyms == nil || len(antonyms.Operators) != 2 ||

@@ -41,7 +41,7 @@ Sun => persuasion
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
 | `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
-| `\|\|` | List co-hyponyms without naming their common category. | `coercion \|\| persuasion` |
+| `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Link terms through metonymy, association, or an attribute. | `"North Wind" -> cold` |
 | `=>` | Express a metaphor or symbolism. | `Sun => persuasion` |
 | `:=` | Predication. Attach an attribute or capability to the term on the left. | `traveler := wearing(cloak)` |
@@ -52,5 +52,5 @@ Sun => persuasion
 
 The definition file format is under development. The first version focuses on recording relationships. Search and extraction are left to separate tools.
 
-- [Syntax specification (Japanese)](SPEC.md) — operators, annotations, and EBNF.
+- [Syntax specification](SPEC.en.md) ([日本語](SPEC.md)) — operators, annotations, and EBNF.
 - [MIT License](LICENSE)

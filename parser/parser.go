@@ -301,23 +301,21 @@ func (p *parser) next() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
-	for _, op := range []string{"|>", "||", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
+	for _, op := range []string{"|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":="} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,+?:=@\">", rune(c)) {
+	if strings.ContainsRune("[](){}.,+?:=@\">|", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
 	}
 	for p.off < len(p.src) {
-		rest := p.src[p.off:]
-		r, n := utf8.DecodeRuneInString(rest)
-		if strings.HasPrefix(rest, "|>") || strings.HasPrefix(rest, "||") ||
-			r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-", r) {
+		r, n := utf8.DecodeRuneInString(p.src[p.off:])
+		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-|", r) {
 			break
 		}
 		p.advance(n)
@@ -665,7 +663,7 @@ func (p *parser) op() (Operator, bool, error) {
 		}
 	}
 	switch p.tok.syntax() {
-	case ">", "<>", "||", "->", "=>", ":=", ":", "-->", "==>":
+	case ">", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
 		o.Kind = p.tok.text
 		return o, true, p.next()
 	case "-[", "=[":
@@ -904,7 +902,7 @@ func (p *parser) mapChild() (Entry, error) {
 }
 func isOp(s string) bool {
 	switch s {
-	case ">", "<>", "||", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
+	case ">", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
 		return true
 	}
 	return false

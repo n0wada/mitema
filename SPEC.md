@@ -1,376 +1,384 @@
-# Mitema 構文仕様
+# Mitema syntax specification
 
-Mitema は、概念どうしの関係を短い記法で表す言語である。単語の意味と関係の組み合わせから、読み手が知識を引き出せることを重視する。
+[日本語](SPEC.ja.md)
 
-## 1. ファイルの構成
+Mitema is a compact language for describing relationships between concepts. Readers can draw on the meanings of individual words and the connections between them to infer what a text conveys.
 
-本文は `[[名前]]` で始める。その下に定義や関係を書き、ひとまとまりにしたい記述を `[セクション名]` で区切る。
+## 1. File structure
+
+Start the body of a document with `[[name]]`. Write definitions and relations below it and use `[section]` to group related statements. Quote names that contain spaces, as in the example below.
 
 ```text
 ===
-[[北風と太陽]]
-外套 = 旅人が身にまとっている衣服
+[["The North Wind and the Sun"]]
+cloak = the garment the traveler is wearing
 
-[競争]
-北風 -[強風を吹きつける]-> 旅人
+[Contest]
+"North Wind" -["blows at"]-> traveler
 
-[教訓]
-太陽 => 説得
+[Moral]
+Sun => persuasion
 ```
 
-### 1.1 文書の区切り
+### 1.1 Document delimiters
 
-前後の水平空白を除いて `===` だけの行は、新しい文書を開始する。ファイルの先頭では `===` を省略できる。
+A line containing only `===` after trimming horizontal whitespace starts a new document. The delimiter is optional at the beginning of a file.
 
-新しい文書では、改めて `[[名前]]` で所属先を指定する。最初の `[[名前]]` より前には、`===` 直下の Doc コメント（第 7.1 節）、空行、注釈、およびトップレベルに付けるメタデータを置ける。
+Each document must open its own top level with `[[name]]` before any statements. Before the first top level, a document may contain doc comments immediately after `===` (Section 7.1), blank lines, annotations, and metadata for the top level.
 
-### 1.2 トップレベルとセクション
+### 1.2 Top levels and sections
 
-独立行の `[[名前]]` はトップレベルを開く。独立行の `[名前]` は現在のトップレベル内でセクションを開く。名前は必須で、`[[]]` と単独行の `[]` は無効である。
+On a line of its own, `[[name]]` opens a top level and `[name]` opens a section within the current top level. Both require a name. `[[]]` and a line consisting of `[]` are invalid.
 
-セクションへの所属は、次のセクション、次のトップレベル、または次の文書の開始まで続く。同じトップレベルで同じセクションを開き直すと、そのセクションに追記する。同じ `[[名前]]` を開き直すと、そのトップレベルの直下に戻る。複数のファイルを連結して読む場合も、同名のトップレベルに追記する。
+A section stays open until the next section, top level, or document begins. Reopening a section under the same top level appends to that section. Reopening `[[name]]` returns to the body of that top level, outside any section. When files are read together as a single sequence, top levels with the same name also accumulate entries.
 
-`[洞窟.上昇]` は「洞窟」の子セクション「上昇」を開く。名前を引用する場合は `["洞窟"."上昇"]` のように各階層を個別に囲む。項として参照するときは角括弧を外し、たとえば `洞窟.上昇 map 認識.変化` と書く。個々の概念名は、セクションや文書、連結したファイルをまたいで共有する。
+`[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part of a path separately, as in `["Cave"."Ascent"]`. To use a path as a term, omit the brackets, as in `Cave.Ascent map Perception.Change`. Individual concept names are shared across sections, documents, and concatenated files.
 
-## 2. 字句と行
+## 2. Lexical rules and lines
 
-### 2.1 名前
+### 2.1 Names
 
-概念やラベルなどの名前は識別子で表し、日本語も使える。空白や構文記号を含む名前はダブルクォートで囲める。引用した名前は非空の一行とし、内側の空白を保持する。引用内の `""` は一文字の `"` を表す。たとえば `"壁の""影"""` は `壁の"影"` という名前になる。
+Identifiers name concepts, labels, and other elements. They can include Japanese characters. Enclose names containing whitespace or syntax symbols in double quotes. A quoted name must be nonempty and fit on one line. Whitespace inside the quotes is significant. A pair of double quotes `""` inside a quoted name represents one literal `"`. For example, `"the ""shadow"" on the wall"` denotes the name `the "shadow" on the wall`.
 
-引用を外した値が同じなら、`北風` と `"北風"` は同じ識別子である。構文記号は引用の内側では名前の一部になる。たとえば `"火+人形"` は一つの名前で、`火+人形` は組み合わせである。引用符なしの名前や説明をシングルクォートで始めることはできない。`囚人'` のような名前の途中や末尾の `'` は名前の一部である。
+Identifiers with the same value after decoding are identical. For example, `Sun` and `"Sun"` denote the same name. Quoting makes syntax symbols part of the name. `"fire+puppet"` is a single name, while `fire+puppet` is a combination. An unquoted name or description cannot start with a single quote. A single quote within a name or at the end, as in `prisoner'`, is part of the name.
 
-### 2.2 空白と改行
+### 2.2 Whitespace and line endings
 
-水平空白は半角スペース（U+0020）とタブ（U+0009）である。全角スペース（U+3000）は区切りに使えない。LF と CRLF はそれぞれ一回の改行として読む。単独の CR は無効である。空ファイル・空行・末尾改行の省略も扱う。
+Horizontal whitespace consists of spaces (U+0020) and tabs (U+0009). An ideographic space (U+3000) cannot serve as a separator. LF and CRLF each count as one line break. A lone CR is invalid. Empty files, blank lines, and a final line without a line break are valid.
 
-演算子は最長一致で認識する。`=>`、`==>`、ラベル付きの変化を始める `=[` は、定義の `=` より先に認識する。`notebook`、`roadmap`、`viewer` のような名前は一つの識別子として読む。説明・引用識別子・注釈の中では、キーワードや構文記号もその位置に応じて内容の一部として扱う。
+Operators follow the longest-match rule. For example, `=>`, `==>`, and the opening `=[` of a labeled transformation take precedence over the definition operator `=`. Names such as `notebook`, `roadmap`, and `viewer` each form a single identifier. Within descriptions, quoted identifiers, and annotations, the rules for that context determine which keywords and syntax symbols count as text.
 
-### 2.3 行継続
+### 2.3 Line continuation
 
-文を次の行に続けるには、行末に半角スペース（U+0020）とバックスラッシュ（`\`、U+005C）を続けて書く。
+To continue a statement on the next line, end the line with a space (U+0020) followed by a backslash (`\`, U+005C).
 
 ```text
-囚人 ==> 解放された囚人 \
-    ==> 太陽を見る囚人
+prisoner ==> "freed prisoner" \
+    ==> "prisoner who sees the Sun"
 ```
 
-バックスラッシュの直後には LF または CRLF が必要で、その後に続きの行を置く。バックスラッシュの後ろに空白や注釈は置けない。直前の半角スペースを残し、バックスラッシュ、改行、次の行の字下げを読み飛ばす。この例は `囚人 ==> 解放された囚人 ==> 太陽を見る囚人` と同じ関係を表す。
+The backslash must be followed immediately by LF or CRLF and then by a continuation line. Whitespace and annotations cannot follow the backslash on the same line. The parser keeps the preceding space and skips the backslash, the line break, and the indentation on the next line. The example is equivalent to `prisoner ==> "freed prisoner" ==> "prisoner who sees the Sun"`.
 
-引用符なしの説明にも同じ規則を適用する。引用識別子、引用した説明、注釈、Doc コメントの中では行継続を認識しない。
+The same rule applies to unquoted descriptions. Line continuation is disabled inside quoted identifiers, quoted descriptions, annotations, and doc comments.
 
-## 3. 項
+## 3. Terms
 
-### 3.1 リストと組み合わせ
+### 3.1 Lists and combinations
 
-`[A, B]` は A と B をそれぞれ挙げ、`A + B` は二つの要素を一つの項にまとめる。どちらも要素の並べ替えで意味は変わらず、解析時は記述順を保持する。組み合わせでは、各要素の出現回数も意味に含まれる。たとえば `A + A + B` と `A + B` は異なる項である。
+`[A, B]` lists A and B individually. `A + B` combines them into a single term. In both forms, reordering the elements preserves the meaning, and the parser retains the source order. In a combination, the number of occurrences of each element matters. For example, `A + A + B` and `A + B` are distinct terms.
 
-リストは角括弧で囲み、コンマで要素を区切る。空リスト `[]` は項の位置で使える。リストを別のリストの要素にはできない。
+Enclose a list in square brackets and separate its elements with commas. An empty list `[]` is valid in a term position. A list cannot itself be an element of another list.
 
-### 3.2 名前の適用
+### 3.2 Applications
 
-`名前(引数)` は引数に名前を適用した項である。`囚人(人物A)` は役割、`冷たい(北風)` は性質、`投影の仕掛け(火, 人形, 壁)` は構成のまとまりとして読める。適用する名前と引数は保持し、適用の意味は文脈から読む。
+`name(arguments)` forms a term by applying a name to its arguments. For example, `prisoner(Alex)` can express a role, `cold("North Wind")` a property, and `projection(fire, puppet, wall)` an arrangement of elements. The parser preserves the name and arguments. Context determines what the application means.
 
-適用は `囚人(人物A)` のような単独の文にも、`囚人(人物A) -[見る]-> 影` のような関係の項にも使える。どちらも宣言なしで書ける。引数がなければ `A()` と書く。名前のない `(A, B)` や、角括弧を使った `A[...]` は無効である。
+An application can stand alone as a statement, as in `prisoner(Alex)`, or serve as a term in a relation, as in `prisoner(Alex) -[sees]-> shadow`. Both forms work without a declaration. Use `A()` for a call with no arguments. An unnamed argument list such as `(A, B)` and a call written with square brackets such as `A[...]` are invalid.
 
-引数には、名前・リスト・適用・組み合わせのほか、関係式や、説明を引用した定義式を置ける。`投影の仕掛け(火, 人形?, 壁)` のように引数の名前に `?` を密着させると、その引数について判断を保留する。直接の引数に `?` を付ける場合は、一つの名前に限る。パイプの第一引数も同じ規則に従う。丸括弧の直下にあるコンマは引数を区切る。一つの引数の関係式で右辺を列挙するには、`見立て(洞窟 => [感覚的世界, 無知の状態], 影)` のように角括弧を使う。引数内の関係式は呼び出しの一部として保持する。
+Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted descriptions. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. Only a single name can carry `?` when passed directly as an argument. This also applies to the first argument supplied by a pipe.
 
-### 3.3 パイプ
+Commas at the outermost level inside the parentheses separate arguments. To list several terms on the right of a relation within one argument, use brackets, as in `interpret(cave => ["visible world", ignorance], shadow)`. The relation remains part of the call.
 
-`左辺 |> 名前(追加引数)` は、左の項を第一引数に入れた適用を表す。右の名前には丸括弧が必須で、追加引数がなければ `()` と書く。リストを渡すときも、リスト全体が第一引数一つになる。追加引数は記述順に続く。
+### 3.3 Pipes
+
+`term |> name(arguments)` passes the term on the left as the first argument of the call on the right. Parentheses are required. Use `()` when there are no additional arguments. A list passes as a single argument in its entirety. Any additional arguments follow in source order.
 
 ```text
-囚人 |> 解放済み() |> 観察者()      # 観察者(解放済み(囚人))
-火 + 人形 |> 投影の仕掛け() -> 影  # 投影の仕掛け(火 + 人形) -> 影
-拘束された囚人 ==> [足の鎖, 首の鎖] |> 拘束解除(囚人) ==> 解放された囚人
+prisoner |> freed() |> observer()  # observer(freed(prisoner))
+fire + puppet |> projection() -> shadow  # projection(fire + puppet) -> shadow
+"bound prisoner" ==> ["ankle chains", "neck chain"] |> release(prisoner) ==> "freed prisoner"
 ```
 
-`+` が先に組み合わせを作り、`|>` が左から順にその項を適用し、関係演算子ができた項を結ぶ。最後の例で、連鎖の中間項は `拘束解除([足の鎖, 首の鎖], 囚人)` である。パイプで書いた適用も、`define` 宣言との照合では通常の適用と同じ形で扱う。
+`+` forms combinations first. Pipes then apply from left to right, and relation operators connect the resulting terms. In the last example, the middle term of the chain is `release(["ankle chains", "neck chain"], prisoner)`. A piped application matches a `define` declaration in exactly the same way as an ordinary call.
 
-### 3.4 強調
+### 3.4 Emphasis
 
-連続する星印 `*` で囲むと強調になる。片側の本数が強調の段階を表し、1本から5本まで使える。強調の範囲は囲んだ部分で、同じ名前の別の出現には引き継がない。
+Enclose an expression in matching runs of asterisks (`*`). The number of asterisks on each side gives the level of emphasis, from one to five. Emphasis applies only to the enclosed occurrence. Other occurrences of the same name are independent.
 
 ```text
-*火* + 人形 -> 影
-**火 + 人形** -> 影
-北風 -> [**強風**, *力強さ*?]
-洞窟 : *****[岩壁, 入口]*****
+*fire* + puppet -> shadow
+**fire + puppet** -> shadow
+"North Wind" -> [**gale**, *strength*?]
+cave : *****["rock wall", entrance]*****
 ```
 
-一行目は火だけ、二行目は組み合わせ全体、四行目はリスト全体を強調する。三行目のように強調した名前に `?` を付けるときは、閉じる星印の外に密着させる。開始と終了には同じ本数の星印を使う。たとえば `***火***` は3段階目の強調である。名前に星印を含めるには `"火*人形"` と書く。定義文の説明、Doc コメント、注釈の星印は文章の一部である。
+The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, doc comments, and annotations are literal text.
 
-### 3.5 不明な項
+### 3.5 Unknown terms
 
-対象を特定できないときは、項の位置に不明を表す定数 `??` を置く。
+Use the constant `??` in a term position when the identity of the referent is unknown.
 
 ```text
-囚人 -[拘束を解いた者]-> 人形を運ぶ者?  # 人形を運ぶ者が解放したかは未確定
-囚人 -[拘束を解いた者]-> ??            # 解放した者はいるが、誰かは不明
+prisoner -["freed by"]-> "puppet carrier"?  # It is uncertain whether the puppet carrier freed the prisoner.
+prisoner -["freed by"]-> ??                 # Someone freed the prisoner. Their identity is unknown.
 ```
 
-`??` は関係の成立状態を変えない。出現ごとに不明の項として保持する。拘束を解いた者と洞窟の外へ連れ出した者をそれぞれ `??` と書いても、その二人が同一人物か別人かは決まらない。
+`??` leaves the status of the relation intact. Each occurrence represents an unknown term in its own right. If `??` stands for the person who freed the prisoner and another `??` stands for the person who led the prisoner outside, the two people may or may not be the same.
 
-`??` は左右の項やリストの一項目に置ける。適用の直接の引数、矢印のラベルなど名前を必要とする位置、`+` の要素には置けない。引用符の外では連続する二つの疑問符を一つの記号として読む。`解放者??` や `???` は無効である。`"??"` は二文字の名前で、説明や注釈の `??` は文章の一部である。
+`??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component of a `+` combination, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
 
-## 4. 定義文と関係文
+## 4. Definitions and relations
 
-### 4.1 同義関係と説明
+### 4.1 Synonymy and descriptions
 
-`=` は同義関係（synonymy）と説明の両方に使う。右辺に文脈上同じ意味の語や語句を置けば同義関係を表し、意味や内容を述べる文章を置けば左辺の項の説明になる。解析時はどちらも定義文として右辺をテキストで保持し、同義か説明かは文脈から読む。
+`=` expresses either synonymy or a description. A word or phrase on the right can have the same meaning in context as the term on the left. A longer explanation can describe what the term means or refers to. The parser treats both as definitions and stores the right-hand side as text. Context determines which reading applies.
 
 ```text
-外套 = マント
-影 = 火に照らされた人形が壁に落とす像
-勝利条件 = "旅人が""外套""を脱ぐように働きかけること"
-洞窟の比喩 = "鎖につながれた囚人たちは、壁の影を現実だと思っている。
-一人が洞窟の外に出て、それまで見えていたものを捉え直す。"
+cloak = mantle
+shadow = the image a puppet casts on the wall in the firelight
+"winning condition" = "get the traveler to take off his ""cloak"""
+"Allegory of the Cave" = "The chained prisoners take the shadows on the wall for reality.
+One of them leaves the cave and reconsiders what he has seen."
 ```
 
-- 引用符なしの右辺は、改行・入力終端・最初の `#` の手前までを読む。前後の水平空白を除き、途中の空白やコンマ、括弧、演算子、`not`、`?` は本文として保持する。
-- `=` の後の水平空白を除いて先頭がダブルクォートなら、閉じる引用符までを読む。途中の改行、空白、`#` も本文に含まれる。引用内に `"` を書くには二つ重ねる。
+- An unquoted right-hand side ends at the first line break, end of input, or `#`, whichever comes first. Leading and trailing horizontal whitespace is trimmed. Internal whitespace, commas, parentheses, operators, `not`, and `?` are part of the text.
+- If the first character after `=` and any horizontal whitespace is a double quote, the description runs to the closing quote. It can include line breaks, whitespace, and `#`. Double a `"` to include it in the text.
 
-どちらの書き方でも右辺は非空とし、`項 = ""` は無効である。`=` の文に成立状態を指定することはできない。
+Both forms require nonempty text. `term = ""` is invalid. A definition with `=` cannot carry a relation status (Section 4.5).
 
-同じファイルで、同じ所属先（トップレベルとセクション）・同じ視点にある同じ項の説明を複数書くと、その項の説明には後のものを用いる。所属先や視点が異なる説明はそれぞれ有効である。解析結果は説明を記述順に保持する。同義関係は、その文脈で語や語句の意味が一致するという記述として保持する。
+Within a file, if several descriptions apply to the same term at the same top level, in the same section, and under the same view, the last description takes effect. Descriptions in different locations or views apply independently. The parser retains all descriptions in source order. A statement of synonymy records that the words or phrases have the same meaning in that context.
 
-### 4.2 関係演算子
+### 4.2 Relation operators
 
-関係文は `左辺の項 演算子 右辺の項` の順で書く。演算子の一覧には、定義文で使う `=`（第 4.1 節）も含める。
+Write a relation as `left_term operator right_term`. The table also includes the definition operator `=` (Section 4.1).
 
-| 演算子 | 左辺と右辺の関係 | 例 |
-| :----- | :------------------ | :--------- |
-| `=` | 同義関係（synonymy）を表す、または左辺の項を説明する | `外套 = マント`、`影 = 人形が壁に落とす像` |
-| `:` | 部分・全体関係（meronymy）。右辺が左辺の構成要素である | `洞窟 : [岩壁, 入口]` |
-| `>` | 上位・下位関係（hyponymy）。左辺が上位語で、右辺が下位語 | `衣服 > 外套` |
-| `<>` | 反意関係（antonymy）。二つの項の意味が対立する | `光 <> 闇` |
-| `\|\|` | 同等下位語（co-hyponyms）を、共通の上位語を明示せずに並べる | `強制 \|\| 説得` |
-| `->` | 換喩（metonymy）、連想、属性などの意味連関 | `北風 -> 冷気` |
-| `=>` | 暗喩（metaphor）や象徴。左辺を右辺の意味を表すものとして読む | `北風 => 強制`、`太陽 => 善のイデア` |
-| `:=` | 述定（predication）。左辺の対象に、右辺の属性や機能を付与する | `囚人 := 拘束状態(鎖)` |
-| `-->`、`-[内容]->` | 関係図で項どうしを結ぶ | `北風 -[強風を吹きつける]-> 旅人` |
-| `==>`、`=[内容]=>` | 左辺が右辺に変化する | `外套を着た旅人 =[日光]=> 外套を脱いだ旅人` |
+| Operator | Meaning | Example |
+|---|---|---|
+| `=` | Express synonymy or describe the term on the left. | `cloak = mantle`, `shadow = the image a puppet casts on the wall` |
+| `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : ["rock wall", entrance]` |
+| `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
+| `<>` | Antonymy. The two terms have opposite meanings. | `light <> darkness` |
+| `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
+| `->` | Link terms through metonymy, association, an attribute, or another connection in meaning. | `"North Wind" -> cold` |
+| `=>` | Express a metaphor or symbol. The term on the left stands for the meaning on the right. | `"North Wind" => coercion`, `Sun => "Form of the Good"` |
+| `:=` | Predication. Assign an attribute or capability to the term on the left. | `prisoner := bound(chains)` |
+| `-->`, `-[label]->` | Connect two terms in a relationship diagram. | `"North Wind" -["blows at"]-> traveler` |
+| `==>`, `=[label]=>` | The term on the left becomes the term on the right. | `"cloaked traveler" =[sunlight]=> "traveler without a cloak"` |
 
-`働きかけの手段 > [強制, 説得]` は、共通の上位語のもとに同等下位語を列挙する。`強制 || 説得` は上位語を明示せずに二つを同列に並べる。すべて成立として書いた `||` の連鎖では、列全体が同じ分類の一組を表す。`光 <> 闇` のように二項の意味の対立を明示するときは `<>` を使う。`||` の前後の空白は省略できる。
+`"means of influence" > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. `A|B|>F()` means `A | F(B)`. Quote a name containing `|`, as in `"A|B"`.
 
-`->` は意味のつながりを示し、時間的な順序は指定しない。たとえば `鎖 -> 拘束` は、道具の名前でそれによる拘束を指す換喩として読める。
+`->` links meanings without specifying a time order. For example, `chains -> confinement` can be read as metonymy, with the instrument standing for the confinement it imposes.
 
-`洞窟 : [岩壁, 入口]` は、岩壁と入口がそれぞれ洞窟の構成要素であることを表す。ほかの構成要素があるかどうかは、この列挙だけでは決まらない。`洞窟 : "影が映る壁"` では、引用内を構成要素の名前として読む。
+`cave : ["rock wall", entrance]` identifies the rock wall and the entrance as parts of the cave. The list leaves open whether the cave has other parts. In `cave : "wall with shadows"`, the quoted text names a part of the cave.
 
-`対象 := 属性や機能` は、記述された文脈で対象がその属性や機能を持つことを表す。右辺には、名前を適用した項やリストも置ける。同じ対象への複数の付与は記述ごとに保持する。`view` 内の付与については第 5.2 節を参照。
+`subject := attribute` says that the subject has the given attribute or capability in the stated context. The right-hand side can also be an application or a list. Each assignment to the same subject is retained separately. Section 5.2 covers assignments inside a `view`.
 
-### 4.3 関係の列挙
+### 4.3 Enumerating relations
 
-左右にリストがあれば、左右の要素の全組を列挙する。`[A, B] -> [C, D]` が表すのは A と C、A と D、B と C、B と D の四組である。組み合わせ全体への関係から、各要素への関係は導出しない。
+When both sides are lists, the relation covers every pairing of a left element with a right element. `[A, B] -> [C, D]` gives four pairs, A with C, A with D, B with C, and B with D. A relation involving a combination as a whole does not imply the same relation for each component.
 
-右辺に限り、`A -> B, C` も `A -> [B, C]` と同じ列挙として読める。関係の右辺に置く角括弧付きのリストは、要素の間で改行できる。要素はコンマで区切り、最後の要素の後は角括弧を閉じる。リスト内の注釈の置き方は第 7.3 節に従う。
+Only the right-hand side allows the shorthand `A -> B, C` for `A -> [B, C]`. A bracketed list on the right can span multiple lines, with line breaks between elements. Separate elements with commas and close the list after the last element. Section 7.3 describes where annotations can appear.
 
 ```text
-[火, 人形] -> 影  # 火と人形はそれぞれ影に関係する
-火 + 人形 -> 影   # 火と人形がそろって影を作る
-影 -> 火 + 人形   # 右辺も一つの取り合わせとして読む
+[fire, puppet] -> shadow  # Fire and the puppet each relate to the shadow.
+fire + puppet -> shadow   # Fire and the puppet together produce the shadow.
+shadow -> fire + puppet   # The right-hand side is one combination.
 ```
 
-### 4.4 矢印のラベルと連鎖
+### 4.4 Arrow labels and chains
 
-関係図の矢印には関係の内容を、変化の矢印には変化をもたらす出来事や過程を、一つの名前で書ける。空のラベル `-[]->` と `=[]=>` は、それぞれ `-->` と `==>` と同じ意味である。始端と終端の組は `-[` と `]->`、または `=[` と `]=>` で、左右の項との間の空白は省略できる。
+A diagram arrow can carry a name describing the relationship. A transformation arrow can carry a name identifying the event or process that brings about the change. The empty labels `-[]->` and `=[]=>` are equivalent to `-->` and `==>`, respectively. Pair `-[` with `]->` and `=[` with `]=>`. Spaces between an arrow and the terms on either side are optional.
 
-変化の矢印のラベルには、`囚人 =[鎖を外す(囚人)]=> 解放された囚人` のように名前の適用も書ける。引数は第 3.2 節と同じ書き方で指定し、引数がなければ `鎖を外す()` と書く。丸括弧を付けない `鎖を外す` は名前として読む。ラベルの適用も `define` 宣言と照合できる（第 6 節）。
+A transformation label can also be an application, as in `prisoner =[unchain(prisoner)]=> "freed prisoner"`. Arguments follow Section 3.2. Write `unchain()` for a call with no arguments. Without parentheses, `unchain` is a name. A call in a label can match a `define` declaration (Section 6).
 
 ```text
-囚人 =[拘束の解除]=> 解放された囚人 =[戸外の光に慣れる]=> 太陽を見る囚人
-衣服 > 外衣 > 外套
+prisoner =[release]=> "freed prisoner" =["adjusting to daylight"]=> "prisoner who sees the Sun"
+clothing > outerwear > cloak
 ```
 
-連鎖は通常、隣り合う項どうしの関係を表す。一行目では、囚人が解放される変化と、解放された囚人が太陽を見られるようになる変化を表す。`||` で同等下位語を並べたときの読み方は第 4.2 節に従う。連鎖内の演算子は同じ種類にそろえる。関係図の矢印は一種類、変化の矢印は一種類と数え、それぞれラベルは矢印ごとに指定または省略できる。各辺の右辺には一項を置き、右辺の列挙を連鎖に混ぜることはできない。
+A chain normally relates adjacent terms. The first line describes the prisoner gaining freedom and then becoming able to see the Sun. For chains of co-hyponyms linked by `|`, see Section 4.2.
 
-### 4.5 成立・不成立・未確定
+All links in a chain must use the same kind of operator. All diagram arrows count as one kind, and all transformation arrows count as another. Each arrow can have its own label or omit it. Each link must have a single item on its right. A chain cannot include a right-hand enumeration.
 
-関係は通常、成立として記述する。不成立は演算子の直前に小文字の独立した語 `not` を置く。関係が成立するか判断を保留するときは、右辺の名前に空白を挟まず `?` を付ける。適用・組み合わせ・リスト全体には `?` を付けられない。
+### 4.5 Affirmed, negated, and uncertain relations
 
-| 記述 | 読み方 |
+A relation is affirmed by default. To negate it, put the lowercase word `not` immediately before the operator as a separate word. To leave the relation uncertain, append `?` directly to the name on the right. An application, a combination, or an entire list cannot take `?`.
+
+| Statement | Reading |
 |---|---|
-| `影 -> 不完全性` | 影を不完全な像として読む |
-| `影 not -> 不完全性` | 影を不完全な像とは読まない |
-| `影 -> 不完全性?`、`影 not -> 不完全性?` | 影を不完全な像として読むかは未確定 |
-| `影 not -> [色彩, 奥行き]` | 色彩・奥行きそれぞれへの関係が不成立 |
-| `影 not -> [色彩?, 奥行き]` | 色彩への関係は未確定、奥行きへの関係は不成立 |
+| `shadow -> imperfection` | The shadow is interpreted as an imperfect image. |
+| `shadow not -> imperfection` | The interpretation of the shadow as an imperfect image is rejected. |
+| `shadow -> imperfection?`, `shadow not -> imperfection?` | Whether to interpret the shadow as an imperfect image remains uncertain. |
+| `shadow not -> [color, depth]` | The relations to color and depth are both negated. |
+| `shadow not -> [color?, depth]` | The relation to color is uncertain and the relation to depth is negated. |
 
-`not` は直後の演算子に効き、列挙ではその演算子に対応する各項目に適用する。`?` を付けた項目は `not` の有無にかかわらず未確定となる。たとえば `外套を着た旅人 =[強風]=> 外套を押さえた旅人 not =[強風]=> 外套を脱いだ旅人` では最初の変化が成立し、次の変化が不成立となる。単独の適用文を否定する場合は `not 解放済み(囚人)` と書く。
+`not` applies to the next operator and, for an enumeration, to every item governed by that operator. An item marked `?` remains uncertain whether or not `not` is present. In `"cloaked traveler" =["strong wind"]=> "traveler clutching the cloak" not =["strong wind"]=> "traveler without a cloak"`, the first change is affirmed and the second is negated. To negate a standalone application, write `not freed(prisoner)`.
 
-関係の記述がなければ未定義である。`?` による明示的な未確定は区別して保持する。同じ関係を複数回書いた場合は、同じ視点で成立と不成立を両方書いた場合も含め、記述ごとに保持する。
+An unstated relation is undefined. The parser distinguishes this from explicit uncertainty marked by `?`. It retains each occurrence of a relation, even if the same view both affirms and negates it.
 
-## 5. 対応と視点
+## 5. Mappings and views
 
-### 5.1 項と関係の対応
+### 5.1 Mapping terms and relations
 
-小文字の独立した語 `map` は、左を対応元、右を対応先として、二つの項または二つの関係式を結ぶ。
-
-```text
-洞窟からの上昇 map 魂の知的な上昇 {
-  洞窟 -> 感覚的世界
-  洞窟の外 -> 知性的世界
-  太陽 -> 善のイデア
-}
-
-囚人 -[現実だと思う]-> 影 map 感覚に頼る人 -[実在だと思う]-> 仮象
-```
-
-項どうしの対応では、波括弧の内側の `->` が、外側の組に属するサブ項目の対応を表す。この例では洞窟での出来事を認識の変化に重ね、洞窟と感覚的世界、洞窟の外と知性的世界、太陽と善のイデアをそれぞれ対応させる。内訳を省く場合は `洞窟からの上昇 map 魂の知的な上昇` の一行で書ける。
-
-関係式どうしを対応させる場合は、ブロックを伴わない独立した文とし、左右の関係式の間に一度だけ `map` を置く。最後の行では、囚人が影を現実だと思うことを、感覚に頼る人が仮象を実在だと思うことに重ねている。
-
-### 5.2 視点ごとの記述
-
-`view 名前 { ... }` は、名前を付けた視点から見える記述を囲む。トップレベル直下またはセクションで開き、内側には定義文、関係文、単独の適用文、`map` 文を書ける。
+The lowercase word `map` stands between two terms or two relation expressions. The source is on the left and the target on the right.
 
 ```text
-[[洞窟の比喩]]
-[認識]
-影 -[投影元]-> 人形
-洞窟の外 -> 実物
+"ascent from the cave" map "intellectual ascent of the soul" {
+  cave -> "visible world"
+  "outside the cave" -> "intelligible world"
+  Sun -> "Form of the Good"
+}
 
-view 囚人 {
-  影 = 現実そのもの
-  影 not -> 不完全性
-}
-view 解放されたばかりの囚人 {
-  影 -[投影元]-> 人形
-  洞窟の外 -> 実物?
-}
+prisoner -["takes for reality"]-> shadow map "person guided by the senses" -["takes for reality"]-> appearance
 ```
 
-各視点が持つのは、その内側に書いた記述である。同じ対象への `:=` による属性や機能の付与も、その視点に属する。外側にある影と人形の関係は、囚人の視点では未定義となる。解放されたばかりの囚人にとっては、洞窟の外で見えるものが実物かどうかは明示的に未確定である。`}` で視点が終わり、元の所属先で記述が続く。
+In a mapping between terms, each `->` inside the braces records a correspondence within the outer pair. The example maps the journey out of the cave to a change in understanding. The cave corresponds to the visible world, the world outside to the intelligible world, and the Sun to the Form of the Good. To omit the details, write `"ascent from the cave" map "intellectual ascent of the soul"` on one line.
 
-## 6. 適用の宣言
+A mapping between relations is a standalone statement with a single `map` between the two expressions and no block. The last line draws a parallel between the prisoner taking a shadow for reality and a person guided by the senses taking an appearance for reality.
 
-### 6.1 `define` の見出しと本文
+### 5.2 Statements within a view
 
-`define 名前(仮引数) { ... }` は、その名前を適用したときに引数がどんな役割を持つかを記述する。トップレベル直下またはセクションに置く。本文には、視点ブロックと同じ種類の文・注釈・メタデータと、宣言に属する Doc コメント（第 7.1 節）を書ける。
+`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, relations, standalone applications, and `map` statements.
 
 ```text
-define 拘束解除(道具, 人物) {
-  外すもの = 道具
-  解放される人物 = 人物
+[["Allegory of the Cave"]]
+[Perception]
+shadow -["cast by"]-> puppet
+"outside the cave" -> "real things"
+
+view prisoner {
+  shadow = reality itself
+  shadow not -> imperfection
 }
-拘束された囚人 =[拘束解除([足の鎖, 首の鎖], 囚人)]=> 解放された囚人
+view "newly freed prisoner" {
+  shadow -["cast by"]-> puppet
+  "outside the cave" -> "real things"?
+}
 ```
 
-矢印のラベルにある `拘束解除` の呼び出しでは、`道具` にリスト `[足の鎖, 首の鎖]` 全体、`人物` に `囚人` が入る。本文の二行は、この変化をもたらす一回の拘束解除を説明する。仮引数名はその宣言の本文で有効で、項に現れたときは呼び出しで渡した値を参照する。定義文では、引用していない右辺全体が仮引数名である場合に値を参照する。たとえば `外すもの = 道具` は第一引数を指し、`外すもの = "道具"` は「道具」という説明を記録する。
+Each view contains only the statements written inside it. This also applies to attributes and capabilities assigned with `:=` to the same subject in different views. The relation between the shadow and the puppet appears outside the views and is undefined in the prisoner's view. The newly freed prisoner is explicitly uncertain whether the things seen outside the cave are real. The closing `}` ends the view and returns to the enclosing top level or section.
 
-仮引数がない宣言は `define 鎖を外す() {` のように始める。`鎖を外す()` は単独の文にも項にも使える。
+## 6. Declaring applications
 
-### 6.2 引数の照合
+### 6.1 The signature and body of `define`
 
-見出しでは、仮引数名を重複させず、名前、関係式、または引用した説明を持つ定義式の形で指定する。
+`define name(parameters) { ... }` describes the role of each argument when the name is applied. A declaration can appear directly under a top level or within a section. Its body accepts the same statements, annotations, and metadata as a view, as well as doc comments belonging to the declaration (Section 7.1).
 
-| 見出しの例 | 呼び出しとの照合 |
+```text
+define release(restraints, person) {
+  "things removed" = restraints
+  "person freed" = person
+}
+"bound prisoner" =[release(["ankle chains", "neck chain"], prisoner)]=> "freed prisoner"
+```
+
+In the call to `release` on the arrow, `restraints` receives the entire list `["ankle chains", "neck chain"]` and `person` receives `prisoner`. The two lines of the body describe a single act of release that brings about this change.
+
+Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `"things removed" = restraints` refers to the first argument. `"things removed" = "restraints"` records the literal description `restraints`.
+
+A declaration with no parameters begins with a signature such as `define unchain() {`. The call `unchain()` can stand alone as a statement or serve as a term.
+
+### 6.2 Matching arguments
+
+Each parameter in a signature takes the form of a name, a relation expression, or a definition expression with a quoted description. Parameter names must be unique throughout the signature.
+
+| Signature | How a call matches |
 |---|---|
-| `define 見立て(X => Y, Z)` | `見立て(洞窟 => 感覚的世界, 影)` では X に洞窟、Y に感覚的世界、Z に影が入る。関係式は辺の順・演算子・ラベル・否定を照合する。ラベルが適用なら引数も照合する |
-| `define 現実と見なす(X = "現実そのもの")` | `現実と見なす(影 = "現実そのもの")` では説明文の値を照合し、左辺の影が X に入る |
+| `define interpret(X => Y, Z)` | In `interpret(cave => "visible world", shadow)`, X receives `cave`, Y receives `"visible world"`, and Z receives `shadow`. A relation must match the order of the links, their operators, labels, and negation. If a label is an application, its arguments must also match. |
+| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the description matches by value and X receives the left-hand term `shadow`. |
 
-## 7. コメント・注釈・メタデータ
+## 7. Doc comments, annotations, and metadata
 
-### 7.1 Doc コメント
+### 7.1 Doc comments
 
-Doc コメントは、`"""説明"""` のように一行で書ける。複数行にする場合は、独立行の `"""` で始め、次の独立行の `"""` で閉じる。区切りの内側は、空白や改行を含めてそのまま保持する。
+Write a single-line doc comment as `"""description"""`. To write a multiline comment, start with `"""` on a line of its own and close with the next `"""` on a line of its own. The text between the delimiters is preserved verbatim, including whitespace and line breaks.
 
-| 置き場所 | コメントが属する対象 |
+| Placement | What the comment documents |
 |---|---|
-| `===` の直下 | その区切りから始まる文書。ファイル全体を一つの文書として書く場合はそのファイル |
-| `[[名前]]` の直下 | そのトップレベル |
-| `[名前]` の直下 | そのセクション |
-| `define` の本文 | その `define` 宣言 |
+| Immediately after `===` | The document starting at that delimiter, which can be the entire file |
+| Immediately after `[[name]]` | That top level |
+| Immediately after `[name]` | That section |
+| Inside the body of `define` | The enclosing declaration |
 
-文書区切りと見出しでは、空行や注釈を挟まずに置く。複数の Doc コメントが連続する場合は、すべて同じ対象に付く。`define` の本文では、引数の意味や適用の内容を Doc コメントで説明できる。関係文や定義文と併記しても、Doc コメントだけで本文を書いてもよい。
+For a document or heading, place the doc comments immediately after the delimiter or heading, with no intervening blank lines or annotations. Consecutive doc comments attach to the same target. Inside `define`, doc comments can explain the parameters or the application. They can appear alongside relations and definitions or form the entire body.
 
 ```text
-define 拘束解除(道具, 人物) {
+define release(restraints, person) {
 """
-  道具は、人物を拘束しているもの。
-  人物は、拘束を解かれて自由になる者。
+  restraints are the objects holding the person captive.
+  person is the individual who goes free.
 """
 }
 ```
 
-Doc コメント内の「道具」や「人物」は文章の一部で、呼び出し時も原文どおりに読む。
+The words `restraints` and `person` in the comment remain literal text when `release` is called.
 
-### 7.2 注釈の本文とタグ
+### 7.2 Annotation text and tags
 
-本文の引用識別子・説明文字列の外では、最初の `#` から行末までが注釈である。最初の `#` の後ろを注釈本文として保持する。`## メモ` の本文は `# メモ` になる。
+In a statement, the first `#` outside quoted identifiers and quoted descriptions starts an annotation that extends to the end of the line. The text following the first `#` is preserved. For example, `## Note` has the annotation text `# Note`.
 
-タグを抽出するときは、開始記号を含む注釈全体を半角スペースとタブで区切る。それぞれの語の先頭に `#` が一つあり、その直後に一文字以上続く場合、残りがタグ名となる。
+To extract tags, split the entire annotation, including the opening `#`, on spaces and tabs. If a word starts with exactly one `#` followed by at least one character, the rest of that word is the tag name.
 
 ```text
-北風 => 強制  #寓話 太陽との対照は #教訓 を参照
-火 + 人形 -> 影  # 火#影 の関係を記す
+"North Wind" => coercion  #fable See #moral for the contrast with the Sun.
+fire + puppet -> shadow  # Record the fire#shadow connection.
 ```
 
-一行目のタグは `寓話` と `教訓` である。`#教訓を参照` と続ければ `教訓を参照` 全体がタグ名になる。`#` 単独、`火#影`、`## メモ` の `##` はタグにならない。タグは注釈と同じ対象に属し、重複も含めて出現順に保持する。タグの抽出後も注釈本文はそのまま保持する。Doc コメントの文章にはタグ規則を適用しない。
+The tags on the first line are `fable` and `moral`. Writing `#moralOfTheStory` makes the entire string `moralOfTheStory` the tag name. A lone `#`, `fire#shadow`, and the `##` in `## Note` yield no tags. Tags belong to the same target as their annotation and retain their source order, including duplicates. Extracting tags leaves the annotation text intact. Tag extraction does not apply to doc comments.
 
-### 7.3 注釈が付く対象
+### 7.3 Annotation placement
 
-行末の注釈は同じ行の対象に付く。独立行の注釈は直下の対象に付き、連続する注釈行はまとめてその対象に付く。空行や文書末で対象がない場合も、注釈の内容と位置を保持する。メタデータ行の直上の注釈はそのメタデータに付く。
+An end-of-line annotation attaches to the target on that line. An annotation on a line of its own attaches to the target immediately below it. Consecutive annotation lines attach to that target as a group. If a blank line or the end of the document leaves an annotation unattached, its text and position are still preserved. An annotation immediately above a metadata line attaches to the metadata.
 
 ```text
-北風 -> [
-  強風,   # 旅人に吹きつける風
-  # 旅人が寒さを感じたかは判断を保留する
-  冷気?
-] # 列挙全体に付く
+"North Wind" -> [
+  gale,   # The wind blowing at the traveler
+  # It is uncertain whether the traveler felt cold.
+  cold?
+] # Applies to the entire enumeration.
 ```
 
-右辺リストでは、項目の直上や、項目またはその区切りコンマの後ろに注釈を置ける。右辺リストの開始 `[` と、`view`・`map`・`define` の開始 `{` の直後には、行末注釈を書けない。閉じる `]` や `}` の直前、または右辺リストの区切りコンマの直前に独立した注釈行を置くこともできない。閉じ記号で文を終えた行の末尾注釈は、そこで完結する文全体に付く。
+In a right-hand list, an annotation can go immediately above an item, after the item, or after its separating comma. An end-of-line annotation cannot immediately follow the opening `[` of a right-hand list or the opening `{` of a `view`, `map`, or `define` block. A standalone annotation line cannot appear immediately before a closing `]` or `}` or immediately before a separating comma in a right-hand list. An annotation at the end of a line where a closing delimiter completes a statement attaches to the whole statement.
 
-### 7.4 メタデータ
+### 7.4 Metadata
 
-`@名前(値)` は対象の直前に一行に一つ書く。字下げの後、`@`、名前、`(` は空白を挟まずに続ける。名前と値にはそれぞれ識別子を一つ使う。複数付ける場合はメタデータ行を続けて書き、出現順を保持する。途中に空行や独立した注釈を挟むことはできず、対象を伴わないメタデータ行は無効である。
+Place `@name(value)` immediately above its target, one entry per line. After any indentation, write `@`, the name, and `(` without intervening whitespace. The name and value each consist of one identifier. Multiple metadata lines must be consecutive and retain their source order. Blank lines and standalone annotations cannot interrupt the sequence or separate it from its target. Metadata without a target is invalid.
 
 ```text
-[[北風と太陽]]
+[["The North Wind and the Sun"]]
 @id(contest)
-[競争]
+[Contest]
 @focus(goal)
 @source(aesop)
-勝利条件 = 旅人に外套を脱がせること
+"winning condition" = get the traveler to take off his cloak
 @id("north_wind")
-view 北風 {
+view "North Wind" {
   @source(aesop)
-  北風 -[強風を吹きつける]-> 旅人
+  "North Wind" -["blows at"]-> traveler
 }
 ```
 
-`@id(contest)` はセクションに、`@focus(goal)` と最初の `@source(aesop)` は勝利条件の定義に付く。`@id("north_wind")` は視点ブロックに付き、その内側の関係には内側の `@source(aesop)` が付く。所属は記述の位置と波括弧で決まり、子への継承はない。
+`@id(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. `@id("north_wind")` belongs to the view block, and the inner `@source(aesop)` belongs to the relation inside it. Placement and braces determine ownership. Child entries do not inherit metadata.
 
-メタデータを付けられるのは、トップレベル、セクション、視点ブロック、`define` 宣言、定義文、関係文、単独の適用文、`map` 文とそのサブ項目である。メタデータ名ごとの意味や値の一意性は利用者が決める。
+Metadata can attach to top levels, sections, views, `define` declarations, definitions, relations, standalone applications, `map` statements, and individual correspondences within a `map` block. Users determine the meaning of each metadata name and whether its values must be unique.
 
 ## 8. EBNF
 
-各規則は `名前 ::= 定義 ;` と書く。引用符内は入力に現れる文字列を表す。
+Each rule has the form `name ::= definition ;`. Quoted strings represent literal input.
 
-| 記法 | 意味 |
+| Notation | Meaning |
 |---|---|
-| `A B` | A に続いて B |
-| `A \| B` | A または B |
-| `[ A ]` | A を省略可能 |
-| `{ A }` | A を0回以上繰り返す |
-| `( A )` | 規則をまとめる |
+| `A B` | A followed by B |
+| `A \| B` | A or B |
+| `[ A ]` | Optional A |
+| `{ A }` | Zero or more occurrences of A |
+| `( A )` | Grouping |
 
-水平空白と行継続は第 2.2・2.3 節に従う。以下の規則は論理行を単位とし、各行の終わりを `NL` で表す。最終行に改行がなくても、その行を終えたものとして読む。
+Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The grammar operates on logical lines. `NL` marks the end of each logical line, including the final line when the input ends without a line break.
 
-| 要素 | 意味 |
+| Token | Meaning |
 |---|---|
-| `IDENT` | 引用符なしの名前。階層の区切り `.` は含まない |
-| `QUOTED_IDENT` | ダブルクォートで囲む非空の一行の名前（第 2.1 節） |
-| `STRING` | ダブルクォートで囲む非空の説明。改行を含められる（第 4.1 節） |
-| `DEFINITION_TEXT` | 文の `=` の後で読む、引用符なしの非空の説明。行継続を処理し、注釈または行末の手前までを読む |
-| `ANNOTATION` | `#` から行末の手前までの注釈 |
-| `DELIMITER` | 前後の水平空白を除いて `===` だけの行の内容 |
-| `DOC_COMMENT` | 第 7.1 節の一行または複数行の Doc コメント。閉じた行の末尾の改行は次の `NL` で表す |
-| `NL` | 論理行の終わり。`STRING` や複数行の `DOC_COMMENT` の内部の改行はその内容に含む |
-| `EOF` | 入力終端 |
+| `IDENT` | An unquoted name, excluding the path separator `.` |
+| `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
+| `STRING` | A nonempty description in double quotes, possibly spanning lines (Section 4.1) |
+| `DEFINITION_TEXT` | A nonempty unquoted description after `=` in a definition statement. Process line continuations and stop before an annotation or the end of the line. |
+| `ANNOTATION` | An annotation from `#` up to the end of the line, excluding the line break |
+| `DELIMITER` | The content of a line containing only `===` after trimming horizontal whitespace |
+| `DOC_COMMENT` | A single-line or multiline doc comment (Section 7.1). The following `NL` accounts for the end of the closing line. |
+| `NL` | The end of a logical line. Line breaks within a `STRING` or multiline `DOC_COMMENT` are part of that token. |
+| `EOF` | End of input |
 
-### 8.1 文書とブロック
+### 8.1 Documents and blocks
 
 ```ebnf
 file       ::= body { DELIMITER NL { doc_line } body } EOF ;
@@ -394,9 +402,9 @@ blank         ::= [ notes ] NL ;
 metadata_line ::= "@" name "(" name ")" [ ANNOTATION ] NL ;
 ```
 
-各文書の `body` は空でもよい。文書区切りと二種類の見出しでは、直後に連続する `doc_line` がその対象に付く。`define_block` では各 `doc_line` が宣言に付く。`notes` は直下の対象に付き、空行で終わる `blank` では次の対象から切り離される。メタデータの `@`・名前・開き丸括弧は密着させる（第 7.4 節）。
+A document's `body` may be empty. Consecutive `doc_line` entries immediately following a document delimiter or either kind of heading attach to the corresponding document, top level, or section. In a `define_block`, each `doc_line` attaches to the declaration. `notes` attach to the target immediately below them. In `blank`, the empty line separates the notes from the next target. The `@`, name, and opening parenthesis of a metadata entry must be adjacent (Section 7.4).
 
-### 8.2 文と関係式
+### 8.2 Statements and relation expressions
 
 ```ebnf
 entry      ::= definition | relation | mapping | [ "not" ] call_statement ;
@@ -409,7 +417,7 @@ relation   ::= single_edge { "," right_item } | chain ;
 single_edge ::= term edge right_term ;
 chain      ::= term edge right_item edge right_item { edge right_item } ;
 edge       ::= [ "not" ] operator ;
-operator   ::= ":" | ">" | "<>" | "||" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
+operator   ::= ":" | ">" | "<>" | "|" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
 diagram_arrow        ::= "-->" | "-[" [ name ] "]->" ;
 transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 
@@ -419,11 +427,11 @@ argument       ::= value | marked_list | pipe | uncertain_name
                  | term "=" STRING | single_edge | chain ;
 ```
 
-文の `A -> B, C` ではコンマが右辺を列挙する。`F(A -> B, C)` ではコンマが引数を区切り、第一引数は `A -> B`、第二引数は `C` になる。`F(A -> [B, C])` と書けば関係式全体が一つの引数になる。
+In the statement `A -> B, C`, the comma enumerates the terms on the right. In `F(A -> B, C)`, the comma separates two arguments, `A -> B` and `C`. Write `F(A -> [B, C])` to pass the entire relation as a single argument.
 
-連鎖と仮引数の関係式では、すべての辺の演算子を同じ種類にそろえる。`diagram_arrow` 同士、`transformation_arrow` 同士はそれぞれ同じ種類と数え、ラベルや `not` は辺ごとに指定できる。一つの `define` の見出しでは仮引数名を重複させない。
+Every link in a chain or in a relation used as a parameter pattern must use the same kind of operator. All `diagram_arrow` forms count as one kind, and all `transformation_arrow` forms count as another. Labels and `not` can vary by link. Parameter names must be unique within each `define` signature.
 
-### 8.3 項とリスト
+### 8.3 Terms and lists
 
 ```ebnf
 name        ::= IDENT | QUOTED_IDENT ;
@@ -455,8 +463,8 @@ list_space  ::= NL { blank } ;
 list_item   ::= [ list_space [ notes ] ] right_item [ ANNOTATION ] [ list_space ] ;
 ```
 
-前後の `emphasis` は同じ本数とする。連続する星印は一つの記号として読み、6本以上は無効である。
+The opening and closing `emphasis` markers must contain the same number of asterisks. Each run of asterisks forms one token. Runs of six or more are invalid.
 
-`value` は名前・適用と、それらを `+` で組み合わせた項を表す。`?` は直前の名前、階層名、または強調を閉じる星印に密着させる。未確定の項を適用に直接渡すとき（パイプの第一引数を含む）は、一つの名前に限る。
+`value` covers names, applications, and combinations of these joined by `+`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, including the first argument supplied by a pipe, it must be a single name.
 
-関係の右辺では `right_list` を使う。たとえば `北風 -> [強風, 冷気?] |> 分類()` では、未確定の項を含むリスト全体が `分類` の第一引数になり、適用の結果が関係の右辺になる。リスト内の改行・注釈の置き方は第 7.3 節に従う。
+Lists on the right of a relation follow `right_list`. In `"North Wind" -> [gale, cold?] |> classify()`, the entire list, including the uncertain item, becomes the first argument of `classify`. The resulting application is the right-hand side of the relation. Section 7.3 governs line breaks and annotations within the list.

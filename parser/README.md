@@ -16,7 +16,7 @@ associated nodes and in `File.Annotations`, which includes unattached annotation
 Doc comments are stored in `DocComments` on their document, top level, section,
 or enclosing `define` entry. `Document.Header` exposes the text of the first
 document Doc comment.
-For `<>` (antonymy) and `||` (co-hyponymy), `Relation` preserves the operator
+For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
 and the full sequence of terms. A definition with `=` can express synonymy or
 give a description in context. In both cases `Entry.Description` holds its
 right-hand text.
