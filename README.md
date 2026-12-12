@@ -6,7 +6,7 @@
   <img src="mitema.png" alt="Mitema emblem with interwoven warp and weft threads" width="120">
 </p>
 
-Mitema is a plain-text language for describing relationships between concepts. You can use it to record who did what in a story, what a symbol brings to mind, or how a relationship in one setting corresponds to a relationship in another.
+Mitema is a plain-text language for describing relationships between concepts concisely. It is designed to help you derive knowledge from those relationships and define motifs for use in your designs.
 
 The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic unit of a myth.
 
@@ -42,6 +42,8 @@ Sun => persuasion
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> "the traveler’s cloak"` |
 | `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
+| `~` | Similarity. The two terms resemble each other. | `father ~ son` |
+| `~>` | Mapping. Map the left side to the right side. | `"blue line on a map" ~> river` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Link terms through metonymy, association, or an attribute. | `"North Wind" -> cold` |
 | `=>` | Express a metaphor or symbolism. | `Sun => persuasion` |

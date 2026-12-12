@@ -304,21 +304,21 @@ func (p *parser) next() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
-	for _, op := range []string{"|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
+	for _, op := range []string{"~>", "|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,+?:=@\">|", rune(c)) {
+	if strings.ContainsRune("[](){}.,+?:=@\">|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
 	}
 	for p.off < len(p.src) {
 		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-|", r) {
+		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-|~", r) {
 			break
 		}
 		p.advance(n)
@@ -666,7 +666,7 @@ func (p *parser) op() (Operator, bool, error) {
 		}
 	}
 	switch p.tok.syntax() {
-	case ">", ":>", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
+	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
 		o.Kind = p.tok.text
 		return o, true, p.next()
 	case "-[", "=[":
@@ -840,7 +840,7 @@ func (p *parser) entry() (Entry, error) {
 		}
 		return e, err
 	}
-	if p.tok.syntax() == "map" {
+	if p.tok.syntax() == "~>" {
 		if e.Negated {
 			return e, p.errorf("対応文を否定できません")
 		}
@@ -862,7 +862,7 @@ func (p *parser) entry() (Entry, error) {
 		}
 		e.Kind = "relation"
 		e.Relation = &r
-		if p.tok.syntax() == "map" {
+		if p.tok.syntax() == "~>" {
 			e.Kind = "mapping"
 			if err = p.next(); err != nil {
 				return e, err
@@ -905,7 +905,7 @@ func (p *parser) mapChild() (Entry, error) {
 }
 func isOp(s string) bool {
 	switch s {
-	case ">", ":>", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
+	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
 		return true
 	}
 	return false

@@ -122,7 +122,7 @@ func TestInvalidDocCommentPlacement(t *testing.T) {
 		"[[X]]\n# 別の行\n" + `"""本文"""`,
 		"[[X]]\n[S]\nA -> B\n" + `"""本文"""`,
 		"[[X]]\nview V {\n" + `"""本文"""` + "\n}",
-		"[[X]]\nA map B {\n" + `"""本文"""` + "\n}",
+		"[[X]]\nA ~> B {\n" + `"""本文"""` + "\n}",
 	} {
 		if _, err := Parse(source); err == nil || !strings.Contains(err.Error(), "この位置に Doc コメントは置けません") {
 			t.Errorf("Parse(%q) = %v", source, err)
@@ -176,7 +176,7 @@ func TestUnknownItem(t *testing.T) {
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\nview V {\nA map B {\n# source\n@src(x)\nC -> D\n} # map\n} # view\nE -> [\n# detached\n\n# first\nF, # comma\nG # last\n] # list\n# eof"
+	body := "[[X]]\nview V {\nA ~> B {\n# source\n@src(x)\nC -> D\n} # map\n} # view\nE -> [\n# detached\n\n# first\nF, # comma\nG # last\n] # list\n# eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
@@ -207,9 +207,9 @@ func TestAnnotationOwnership(t *testing.T) {
 
 func TestAmbiguousAnnotations(t *testing.T) {
 	for _, body := range []string{
-		"A -> [ # open\nB]", "view V { # open\n}", "A map B { # open\n}",
+		"A -> [ # open\nB]", "view V { # open\n}", "A ~> B { # open\n}",
 		"A -> [\n# before close\n]", "A -> [B\n# before close\n]",
-		"A -> [B\n# before comma\n, C]", "view V {\n# before close\n}", "A map B {\n# before close\n}",
+		"A -> [B\n# before comma\n, C]", "view V {\n# before close\n}", "A ~> B {\n# before close\n}",
 		"@src(x)\n\nA -> B", "@src(x)\n# gap\nA -> B", "@src(x)\n\nview V {\n}",
 	} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
@@ -246,7 +246,7 @@ func TestExample(t *testing.T) {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\nview 船医 {\n A -[相談]-> B?\n}\n航海 map 統治 {\n 船 -> 国\n}\nA ==> B not =[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" # 注\n"
+	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\nview 船医 {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B not =[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" # 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -321,6 +321,39 @@ func TestAttributeAttachment(t *testing.T) {
 	}
 }
 
+func TestSimilarityAndMapping(t *testing.T) {
+	f, err := Parse("[[X]]\n父~息子~孫\nA not ~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Documents[0].Tops[0].Entries
+	chain := entries[0].Relation
+	if len(chain.Operators) != 2 || chain.Operators[0].Kind != "~" || chain.Operators[1].Kind != "~" {
+		t.Fatalf("unexpected similarity chain: %+v", chain)
+	}
+	list := entries[1].Relation
+	if !list.Operators[0].Negated || !list.Terms[1].Items[1].Uncertain {
+		t.Fatalf("unexpected similarity list: %+v", list)
+	}
+	m := entries[2]
+	if m.Kind != "mapping" || plainName(m.Left) != "map" || plainName(m.Right) != "地図" {
+		t.Fatalf("unexpected term mapping: %+v", m)
+	}
+	m = entries[3]
+	if m.Kind != "mapping" || m.Relation.Operators[0].Kind != "~" || m.RightRelation.Operators[0].Kind != "~" {
+		t.Fatalf("unexpected relation mapping: %+v", m)
+	}
+	quoted := entries[4].Relation
+	if plainName(quoted.Terms[0]) != "A~B" || plainName(quoted.Terms[1]) != "C~>D" {
+		t.Fatalf("unexpected quoted terms: %+v", quoted)
+	}
+	for _, invalid := range []string{"A map B", "A -> B map C -> D", "A ~ > B", "A ~> B ~> C", "A ~ B ~> C", "A ~ B ~> C ~ D {\n}"} {
+		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+			t.Errorf("accepted %q", invalid)
+		}
+	}
+}
+
 func TestExemplification(t *testing.T) {
 	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 not :> [帽子, 靴?]")
 	if err != nil {
@@ -356,7 +389,7 @@ func TestInvalid(t *testing.T) {
 }
 
 func TestReviewedGrammar(t *testing.T) {
-	source := "[[X]]\n\"view\" = text\n[A]->B #->\nview V {\nA map B {\nC -> D\n}\nE -> [F\n, G]\n}\nH -> I"
+	source := "[[X]]\n\"view\" = text\n[A]->B #->\nview V {\nA ~> B {\nC -> D\n}\nE -> [F\n, G]\n}\nH -> I"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -371,8 +404,8 @@ func TestReviewedGrammar(t *testing.T) {
 		len(view[1].Relation.Terms[1].Items) != 2 {
 		t.Fatalf("unexpected view entries: %+v", view)
 	}
-	for _, body := range []string{"A -> [B,\n]", "not A map B", "@ x(y)\nA -> B", "@x (y)\nA -> B",
-		"A map B {\nC -> D?\n}", "A map B {\nC -> D, E\n}", "A-[x] ->B"} {
+	for _, body := range []string{"A -> [B,\n]", "not A ~> B", "@ x(y)\nA -> B", "@x (y)\nA -> B",
+		"A ~> B {\nC -> D?\n}", "A ~> B {\nC -> D, E\n}", "A-[x] ->B"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}

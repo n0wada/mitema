@@ -34,7 +34,7 @@ On a line of its own, `[[name]]` opens a top level and `[name]` opens a section 
 
 A section stays open until the next section, top level, or document begins. Reopening a section under the same top level appends to that section. Reopening `[[name]]` returns to the body of that top level, outside any section. When files are read together as a single sequence, top levels with the same name also accumulate entries.
 
-`[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part of a path separately, as in `["Cave"."Ascent"]`. To use a path as a term, omit the brackets, as in `Cave.Ascent map Perception.Change`. Individual concept names are shared across sections, documents, and concatenated files.
+`[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part of a path separately, as in `["Cave"."Ascent"]`. To use a path as a term, omit the brackets, as in `Cave.Ascent ~> Perception.Change`. Individual concept names are shared across sections, documents, and concatenated files.
 
 ## 2. Lexical rules and lines
 
@@ -151,6 +151,8 @@ Write a relation as `left_term operator right_term`. The table also includes the
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> "the traveler’s cloak"` |
 | `<>` | Antonymy. The two terms have opposite meanings. | `light <> darkness` |
+| `~` | Similarity. The two terms resemble each other. | `father ~ son` |
+| `~>` | Mapping. Map the left side to the right side (Section 5.1). | `"blue line on a map" ~> river` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Link terms through metonymy, association, an attribute, or another connection in meaning. | `"North Wind" -> cold` |
 | `=>` | Express a metaphor or symbol. The term on the left stands for the meaning on the right. | `"North Wind" => coercion`, `Sun => "Form of the Good"` |
@@ -161,6 +163,8 @@ Write a relation as `left_term operator right_term`. The table also includes the
 `"means of influence" > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. `A|B|>F()` means `A | F(B)`. Quote a name containing `|`, as in `"A|B"`.
 
 `clothing > cloak` classifies a cloak as a kind of clothing. `clothing :> cloak` gives a cloak as an example of clothing. An example can also be an individual item, as in `cloak :> "the traveler’s cloak"`. A list such as `clothing :> [cloak, shirt]` gives examples without claiming to cover every possibility.
+
+`father ~ son` and `son ~ father` express the same similarity. A chain such as `A ~ B ~ C` relates adjacent pairs only. It leaves the similarity of A and C open. The mapping operator `~>` specifies a direction and is read as a single symbol even without spaces, as in `A~>B`. Quote a name containing `~`, as in `"A~B"`.
 
 `->` links meanings without specifying a time order. For example, `chains -> confinement` can be read as metonymy, with the instrument standing for the confinement it imposes.
 
@@ -215,25 +219,25 @@ An unstated relation is undefined. The parser distinguishes this from explicit u
 
 ### 5.1 Mapping terms and relations
 
-The lowercase word `map` stands between two terms or two relation expressions. The source is on the left and the target on the right.
+The mapping operator `~>` stands between two terms or two relation expressions. The source is on the left and the target on the right.
 
 ```text
-"ascent from the cave" map "intellectual ascent of the soul" {
+"ascent from the cave" ~> "intellectual ascent of the soul" {
   cave -> "visible world"
   "outside the cave" -> "intelligible world"
   Sun -> "Form of the Good"
 }
 
-prisoner -["takes for reality"]-> shadow map "person guided by the senses" -["takes for reality"]-> appearance
+prisoner -["takes for reality"]-> shadow ~> "person guided by the senses" -["takes for reality"]-> appearance
 ```
 
-In a mapping between terms, each `->` inside the braces records a correspondence within the outer pair. The example maps the journey out of the cave to a change in understanding. The cave corresponds to the visible world, the world outside to the intelligible world, and the Sun to the Form of the Good. To omit the details, write `"ascent from the cave" map "intellectual ascent of the soul"` on one line.
+In a mapping between terms, each `->` inside the braces records a correspondence within the outer pair. The example maps the journey out of the cave to a change in understanding. The cave corresponds to the visible world, the world outside to the intelligible world, and the Sun to the Form of the Good. To omit the details, write `"ascent from the cave" ~> "intellectual ascent of the soul"` on one line.
 
-A mapping between relations is a standalone statement with a single `map` between the two expressions and no block. The last line draws a parallel between the prisoner taking a shadow for reality and a person guided by the senses taking an appearance for reality.
+A mapping between relations is a standalone statement with a single `~>` between the two expressions and no block. The last line draws a parallel between the prisoner taking a shadow for reality and a person guided by the senses taking an appearance for reality.
 
 ### 5.2 Statements within a view
 
-`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, relations, standalone applications, and `map` statements.
+`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, relations, standalone applications, and `~>` statements.
 
 ```text
 [["Allegory of the Cave"]]
@@ -349,7 +353,7 @@ An end-of-line annotation attaches to the target on that line. An annotation on 
 ] # Applies to the entire enumeration.
 ```
 
-In a right-hand list, an annotation can go immediately above an item, after the item, or after its separating comma. An end-of-line annotation cannot immediately follow the opening `[` of a right-hand list or the opening `{` of a `view`, `map`, or `define` block. A standalone annotation line cannot appear immediately before a closing `]` or `}` or immediately before a separating comma in a right-hand list. An annotation at the end of a line where a closing delimiter completes a statement attaches to the whole statement.
+In a right-hand list, an annotation can go immediately above an item, after the item, or after its separating comma. An end-of-line annotation cannot immediately follow the opening `[` of a right-hand list or the opening `{` of a `view`, `~>`, or `define` block. A standalone annotation line cannot appear immediately before a closing `]` or `}` or immediately before a separating comma in a right-hand list. An annotation at the end of a line where a closing delimiter completes a statement attaches to the whole statement.
 
 ### 7.4 Metadata
 
@@ -371,7 +375,7 @@ view "North Wind" {
 
 `@id(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. `@id("north_wind")` belongs to the view block, and the inner `@source(aesop)` belongs to the relation inside it. Placement and braces determine ownership. Child entries do not inherit metadata.
 
-Metadata can attach to top levels, sections, views, `define` declarations, definitions, relations, standalone applications, `map` statements, and individual correspondences within a `map` block. Users determine the meaning of each metadata name and whether its values must be unique.
+Metadata can attach to top levels, sections, views, `define` declarations, definitions, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
 
 ## 8. EBNF
 
@@ -430,7 +434,7 @@ A document's `body` may be empty. Consecutive `doc_line` entries immediately fol
 ```ebnf
 entry      ::= definition | relation | mapping | [ "not" ] call_statement ;
 definition ::= term "=" ( STRING | DEFINITION_TEXT ) ;
-mapping    ::= term "map" term [ map_block ] | relation "map" relation ;
+mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { blank | [ notes ] map_line } "}" ;
 map_line   ::= { metadata_line } term "->" term [ ANNOTATION ] NL ;
 
@@ -438,7 +442,7 @@ relation   ::= single_edge { "," right_item } | chain ;
 single_edge ::= term edge right_term ;
 chain      ::= term edge right_item edge right_item { edge right_item } ;
 edge       ::= [ "not" ] operator ;
-operator   ::= ":" | ">" | ":>" | "<>" | "|" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
+operator   ::= ":" | ">" | ":>" | "~" | "<>" | "|" | "=>" | "->" | ":=" | diagram_arrow | transformation_arrow ;
 diagram_arrow        ::= "-->" | "-[" [ name ] "]->" ;
 transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 
