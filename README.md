@@ -52,5 +52,5 @@ Sun => persuasion
 
 The definition file format is under development. The first version focuses on recording relationships. Search and extraction are left to separate tools.
 
-- [Syntax specification](SPEC.en.md) ([日本語](SPEC.md)) — operators, annotations, and EBNF.
+- [Syntax specification](SPEC.md) ([日本語](SPEC.ja.md)) — operators, annotations, and EBNF.
 - [MIT License](LICENSE)
