@@ -33,51 +33,24 @@ Sun => persuasion
 
 `-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
 
-## Points of view in the Allegory of the Cave
-
-In Plato’s allegory, the prisoners take the shadows on the wall for reality. A freed prisoner discovers the objects casting those shadows and sees things outside the cave that he has never seen before. Use `view` to record how each person understands the same scene. [Plato, *Republic*, Book VII](https://pressbooks.ulib.csuohio.edu/republic/chapter/book-7/)
-
-```text
-[["Allegory of the Cave"]]
-
-[Perception]
-view prisoner {
-  shadow = reality itself
-  shadow not -> imperfection
-}
-view "newly freed prisoner" {
-  shadow -["cast by"]-> puppet
-  "outside the cave" -> "real things"?
-}
-
-[Correspondences]
-"ascent from the cave" map "ascent of the soul" {
-  cave -> "visible world"
-  "outside the cave" -> "intelligible world"
-  Sun -> "Form of the Good"
-}
-```
-
-The trailing `?` marks the newly freed prisoner’s uncertainty about what he sees outside. Inside the `map` block, each line records one correspondence. Together they connect the ascent from the cave with the soul’s journey toward understanding.
-
 ## Basic operators
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle`, `shadow = an image cast by a puppet on the wall` |
-| `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : [wall, entrance]` |
+| `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle` |
+| `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
-| `<>` | Antonymy. The terms have opposite meanings. | `light <> darkness` |
+| `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
 | `\|\|` | List co-hyponyms without naming their common category. | `coercion \|\| persuasion` |
 | `->` | Link terms through metonymy, association, or an attribute. | `"North Wind" -> cold` |
-| `=>` | Express a metaphor or symbolism. | `Sun => "Form of the Good"` |
-| `:=` | Predication. Attach an attribute or capability to the term on the left. | `prisoner := bound(chains)` |
-| `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `shadow -["cast by"]-> puppet` |
-| `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `prisoner =[release]=> "freed prisoner"` |
+| `=>` | Express a metaphor or symbolism. | `Sun => persuasion` |
+| `:=` | Predication. Attach an attribute or capability to the term on the left. | `traveler := wearing(cloak)` |
+| `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
+| `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `"cloaked traveler" =[sunlight]=> "traveler without a cloak"` |
 
 ## Specification and license
 
 The definition file format is under development. The first version focuses on recording relationships. Search and extraction are left to separate tools.
 
-- [Syntax specification (Japanese)](SPEC.md) — operators, annotations, EBNF, and fuller examples of both stories.
+- [Syntax specification (Japanese)](SPEC.md) — operators, annotations, and EBNF.
 - [MIT License](LICENSE)
