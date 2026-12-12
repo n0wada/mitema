@@ -67,7 +67,7 @@ The same rule applies to unquoted descriptions. Line continuation is disabled in
 
 ### 3.1 Lists, combinations, and privation
 
-`[A, B]` lists A and B individually. `A + B` combines them into a single term. In both forms, reordering the elements preserves the meaning, and the parser retains the source order. In a combination, the number of occurrences of each element matters. For example, `A + A + B` and `A + B` are distinct terms.
+`+` expresses combination. `[house, garden]` lists the house and garden individually. `house + garden` combines them into a single term. In both forms, reordering the elements preserves the meaning, and the parser retains the source order. In a combination, the number of occurrences of each element matters. For example, `A + A + B` and `A + B` are distinct terms.
 
 `-` expresses privation. The single term `clock - hands + sand` describes a clock with sand and no hands. The operators `+` and `-` have equal precedence. Each applies to the name or application immediately following it. The first component is always positive. Unary `-` is invalid.
 
@@ -148,10 +148,12 @@ Within a file, if several descriptions apply to the same term at the same top le
 
 ### 4.2 Relation operators
 
-Write a relation as `left_term operator right_term`. The table also includes the definition operator `=` (Section 4.1).
+Write a relation as `left_term operator right_term`. The table also includes `+` and `-` for building terms (Section 3.1) and `=` for definitions (Section 4.1). In `clock - hands + sand => eternity`, the entire combination `clock - hands + sand` forms the left side of `=>`.
 
 | Operator | Meaning | Example |
 |---|---|---|
+| `+` | Combination. Add a component to form a single term. | `house + garden` |
+| `-` | Privation. Form a term that lacks the specified component. | `clock - hands` |
 | `=` | Express synonymy or describe the term on the left. | `cloak = mantle`, `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : ["rock wall", entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
