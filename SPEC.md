@@ -152,8 +152,6 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `+` | Combination. Add a component to form a single term. | `house + garden` |
-| `-` | Privation. Form a term that lacks the specified component. | `clock - hands` |
 | `=` | Express synonymy or describe the term on the left. | `cloak = mantle`, `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : ["rock wall", entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
@@ -167,6 +165,8 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 | `:=` | Predication. Assign an attribute or capability to the term on the left. | `prisoner := bound(chains)` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. | `"North Wind" -["blows at"]-> traveler` |
 | `==>`, `=[label]=>` | The term on the left becomes the term on the right. | `"cloaked traveler" =[sunlight]=> "traveler without a cloak"` |
+| `+` | Combination. Add a component to form a single term. | `house + garden` |
+| `-` | Privation. Form a term that lacks the specified component. | `clock - hands` |
 
 `"means of influence" > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. `A|B|>F()` means `A | F(B)`. Quote a name containing `|`, as in `"A|B"`.
 
