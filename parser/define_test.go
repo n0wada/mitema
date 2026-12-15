@@ -145,7 +145,7 @@ define メンバーいれかえ(A, B) {
 	if leaving == nil || !leaving.List || len(leaving.Items) != 2 || leaving.Items[0].Atoms[0].Name.Parts[0] != "B" || leaving.Items[1].Atoms[0].Name.Parts[0] != "C" || joining.Name != "D" {
 		t.Fatalf("unexpected bindings: %+v", bindings)
 	}
-	if decl.Children[2].Description != "A" || decl.Children[2].ParameterRef != "" || len(decl.Children[3].Children) != 1 || entries[2].Description != "A" || entries[2].ParameterRef != "" {
+	if !decl.Children[2].Synonym || decl.Children[2].Description != "A" || decl.Children[2].ParameterRef != "" || len(decl.Children[3].Children) != 1 || entries[2].Description != "A" || entries[2].ParameterRef != "" {
 		t.Fatal("incorrect body scope")
 	}
 }

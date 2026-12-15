@@ -10,15 +10,16 @@ house + garden =[renovation]=> house + garden - fence  # After the renovation, t
 motif :> [angel - wings, crown - jewels]  # A wingless angel and a crown without jewels are two motifs built around absence.
 
 ["= Synonymy and description"]
-cloak = mantle  # In this story, the traveler’s cloak is also called a mantle.
+cloak = "mantle"  # In this story, the traveler’s cloak is also called a mantle.
+rainwear = "cloak" or a similar garment  # The text after the quote makes the entire line’s right-hand side a description.
 sunrise = the moment the Sun appears above the horizon  # We call it sunrise when the Sun peeks over the horizon.
-hometown = home  # The traveler calls the town where he grew up “home.”
+hometown = "home"  # The traveler calls the town where he grew up “home.”
 steam whistle = a whistle that a ship or train sounds as a signal  # Ships and trains use steam whistles to send signals.
 first train = the first train to leave that station each day  # On this timetable, the first train is the day’s earliest departure.
 meeting place = in front of the clock tower at the east exit of the station  # We agreed to meet by the clock tower at the station’s east exit.
-end of the show = final curtain  # Both expressions refer to the end of the play.
-signpost = guidepost  # The signpost at the fork in the road is also called a guidepost.
-passphrase = "On the bridge when the moon rises"  # The group chose “On the bridge when the moon rises” as their passphrase.
+end of the show = "final curtain"  # Both expressions refer to the end of the play.
+signpost = "guidepost"  # The signpost at the fork in the road is also called a guidepost.
+passphrase = On the bridge when the moon rises  # The group chose “On the bridge when the moon rises” as their passphrase.
 winning condition = get the traveler to take off his cloak  # Whoever gets the traveler to take off his cloak wins.
 
 [": Parts and wholes"]
@@ -162,6 +163,15 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 
 [[Syntax examples]]
 
+[Nominalization and binding]
+"""Parentheses turn a relation into a term. Whether a theft occurred remains open."""
+(Taro -[steals]-> jewel) -[denied by]-> Taro
+allegation = (Taro -[steals]-> jewel)
+police -[investigate]-> allegation  # Here the allegation concerns Taro.
+allegation = (Jiro -[steals]-> jewel)  # Rebind the same name.
+detective -[investigates]-> allegation  # Here the allegation concerns Jiro.
+(Taro -[steals]-> jewel) ~ (Jiro -[steals]-> jewel)  # Compare the two allegations directly.
+
 [define Declaring applications]
 define switchOn() {
   streetlamp := lit
@@ -200,16 +210,16 @@ define interpretSymbol(subject => meaning, interpreter) {
 }
 interpretSymbol(dawn => a fresh start, reader)  # The reader interprets dawn as a symbol of a fresh start.
 
-define meetingPoint(place = "where everyone gathers") {
+define meetingPoint(place = "meeting spot") {
   destination = place
 }
-meetingPoint(in front of the clock tower = "where everyone gathers")  # The descriptions match, so place takes the value “in front of the clock tower.”
+meetingPoint(rendezvous point = "meeting spot")  # The synonym matches, so place receives “rendezvous point.”
 
 define gift(item) {
   present = item
-  field label = "item"
+  article = "item"
 }
-gift(poetry collection)  # The present is a poetry collection. The field label remains the literal word “item.”
+gift(poetry collection)  # The present is a poetry collection. Quoted “item” is a synonym for “article” and does not refer to the parameter.
 
 define release(restraints, person) {
   what to remove = restraints
@@ -318,7 +328,7 @@ show starts = 1:30 p.m.
 
 [Seating]
 """The # in a seat number is part of the number."""
-seat number = "Row A #12"  # The # is literal in both the doc comment and the quoted seat number.
+twelfth seat = "Row A #12"  # The # inside the quoted synonym is literal.
 
 [Running the show]
 """Record how the stage manager cues the start of the show and how the curtain rises."""
@@ -339,3 +349,141 @@ raiseCurtain(main curtain, opening bell)  # A doc comment alone describes how to
 [Final curtain]
 """Record what happens between the fall of the curtain and the audience’s departure."""
 audience -[applauds]-> performers
+
+===
+[[Metadata examples]]
+"""These examples use @id for an identifier, @source for a source, and @property for the attribute being compared. Users choose the names and their meanings."""
+
+@id(contest)
+[The contest between the North Wind and the Sun]
+"""@id(contest) belongs to this section. The statements inside it do not inherit the identifier."""
+@id(winning_condition)
+@source(aesop)
+winning condition = get the traveler to take off his cloak  # Both the identifier and the source above belong to this definition.
+
+@id(north_wind)
+view North Wind {
+  @source(aesop)
+  North Wind -[blows at]-> traveler  # The source applies to this relation.
+  strong wind -> hope of winning  # This relation has no source of its own.
+}  # north_wind identifies the view block.
+
+[Metadata without a value]
+"""Here @prototype marks a typical example."""
+@prototype
+bird :> sparrow  # The sparrow is presented as a typical example of a bird.
+bird :> penguin  # The penguin is another example. Its typicality is unspecified.
+
+[Scales of opposition]
+@property(temperature)
+hot <> cold  # Hot and cold are opposites on the temperature scale.
+@property(brightness)
+bright <> dark  # Bright and dark are opposites on the brightness scale.
+
+[Comparing the same two toy blocks]
+"""Use predication to describe each block and @property to select the attribute to compare."""
+block A := [color(red), shape(cube)]
+block B := [color(red), shape(cylinder)]
+
+@property(color)
+block A ~ block B  # The blocks are alike in color. Both are red.
+@property(shape)
+block A not ~ block B  # The blocks differ in shape. One is a cube and the other is a cylinder.
+
+=== Shadow theater production notes
+"""These examples compare ways to describe a single shadow theater production."""
+[[Production notes]]
+title = The Little Bird and the Star
+
+[Stage.Opening scene]
+screen -> night sky  # Record this association in the Opening scene section under Stage.
+
+[Stage.Closing scene]
+screen -> dawn sky
+
+[Stage.Opening scene]
+lamp -> star  # Reopen the same section to add another note about the opening scene.
+
+[[Production notes]]
+running time = ten minutes  # Reopening the top level returns us to the space outside its sections.
+Stage.Opening scene ~> Story.Departure  # Use paths as terms to map a scene to a part of the story.
+Stage.Closing scene ~> Story.Homecoming
+
+[Story.Departure]
+little bird -[flies from]-> nest
+
+[Story.Homecoming]
+little bird -[returns to]-> nest
+
+[Line continuation and multiline synonyms]
+"""A space and a backslash at the end of a line continue it on the next line. A quoted synonym preserves its line breaks."""
+night sky =[dawn]=> dawn sky \
+  =[sunrise]=> blue sky  # A single chain of transformations spans two lines.
+aim = use the contrast between light and shadow \
+  to convey the little bird’s loneliness  # One space remains between the two parts.
+The Little Bird and the Star = "Little Bird and
+First Star"  # Preserve the line break in the alternate title on the poster.
+
+[Quotation marks in names and synonyms]
+"the word ""Star"" in the title" -> guidepost  # Double each quotation mark inside the name.
+first star = "the night sky’s ""guide"""  # Double quotation marks inside a synonym too.
+
+[Nested applications and empty lists]
+color(roof(birdhouse)) = red  # Describe the color of the roof of the birdhouse.
+props(first act, [lamp, screen])  # The second argument lists the props.
+props(intermission, [])  # No props are used during intermission. The empty list still counts as one argument.
+
+[Enumeration and combination]
+[lamp, puppet] -> shadow  # The lamp and the puppet each bring a shadow to mind.
+lamp + puppet -> shadow  # The lamp and puppet together bring a shadow to mind.
+shadow -> lamp + puppet  # The shadow brings the combination to mind.
+shadow -> [lamp, puppet]  # List the lamp and the puppet separately.
+shadow -> lamp, puppet  # Omitting the brackets on the right gives the same two relations.
+[father, mother] -[watches over]-> [older brother, younger sister]  # Each parent watches over both children, giving four pairs.
+
+[Empty labels]
+dressing room -[]-> stage  # Leave the relationship label empty.
+dressing room --> stage  # This expresses the same relationship.
+night sky =[]=> dawn sky  # Leave the process of change unspecified.
+night sky ==> dawn sky  # This expresses the same transformation.
+
+[Scope and levels of emphasis]
+*lamp* + puppet -> shadow  # Level one emphasizes only the lamp.
+**lamp + puppet** -> shadow  # Level two emphasizes the whole combination.
+night sky -> [moon, ***star***]  # Level three emphasizes only the star in the list.
+night sky -> ****[moon, star]****  # Level four emphasizes the whole list.
+little bird -[heads for]-> *****nest*****?  # Level five emphasizes the nest. The destination remains uncertain.
+
+["Affirmed, negated, and uncertain relations"]
+"""Compare accounts of the same scene. Each line illustrates a separate reading."""
+little bird -[found]-> nest  # The bird found the nest.
+little bird not -[found]-> nest  # The bird did not find the nest.
+little bird -[found]-> nest?  # Whether the bird found the nest is uncertain.
+little bird not -[found]-> nest?  # The negated claim is also uncertain.
+little bird -[found]-> ??  # The bird definitely found something. What it found is unknown.
+?? -[called out to]-> little bird  # The caller’s identity is unknown.
+little bird not -[found]-> [nest, flock?]  # The bird did not find the nest. Whether it found the flock is uncertain.
+little bird := owner(nest)?  # Whether the little bird owns the nest is uncertain.
+nest -> twigs + feathers?  # The association with the whole combination is uncertain.
+possible nesting materials(twigs + feathers?, things found by(little bird)?)  # Each argument marks an uncertain combination or application.
+night sky =[dawn]=> dawn sky not =[sunrise]=> blue sky  # Only the second transformation is negated.
+
+[Negating a standalone application]
+seated(father)  # The father has taken his seat.
+not seated(mother)  # The mother has yet to take her seat.
+
+[Annotation placement]  # This annotation belongs to the heading.
+"""Compare annotation placement and tagging in this section."""
+# The bird returns to its nest at the end of the fable.
+#fable Notice what the nest represents.
+nest => safety  #symbol The two preceding lines and this note all belong to the same relation.
+lamp => hope  #staging See #lighting for the use of light on stage.
+night sky -> star  ## Note This annotation has no tags.
+
+[Annotations in a list]
+night sky -> [
+  moon,  #light This note belongs to the moon.
+  # Emphasize only the star.
+  **star**,
+  stillness?  # The association with stillness is uncertain.
+]  # This note belongs to the entire enumeration.

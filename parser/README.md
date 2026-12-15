@@ -9,6 +9,8 @@ if err != nil { /* handle syntax error */ }
 _ = file
 ```
 
+`Metadata.Value` is empty for entries such as `@prototype` that omit the value.
+
 `Atom.Absent` marks a component introduced by `-`. In `A + B - B`, `Item.Atoms`
 retains all three components in order. Only the last has `Absent` set.
 
@@ -21,9 +23,14 @@ or enclosing `define` entry. `Document.Header` exposes the text of the first
 document Doc comment. `Document.Title` holds the title from a line such as
 `=== The Social Construction of Reality` or the empty string for an untitled document.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
-and the full sequence of terms. A definition with `=` can express synonymy or
-give a description in context. In both cases `Entry.Description` holds its
-right-hand text.
+and the full sequence of terms. For a definition, `Entry.Synonym` is true when
+one quoted string fills the entire right-hand side, ignoring surrounding whitespace
+and a trailing annotation. `Entry.Description` holds the decoded synonym
+or the description with any quotation marks preserved. A parameter reference uses `Entry.ParameterRef`.
+An `ArgumentDefinition` always matches a quoted synonym.
+`Item.Uncertain` applies to the whole item, including applications and
+combinations. A direct argument such as `F(G()?)` preserves the application
+in `Argument.Term` and sets `Argument.Uncertain`.
 `Annotation.Tags` holds tag names in source order. For example, the annotation
 `#寓話 太陽との対照は #教訓 を参照` has tags `寓話` and `教訓`. Its `Text` is
 `寓話 太陽との対照は #教訓 を参照`.
@@ -34,6 +41,14 @@ for a name or application, the item for a whole combination or unknown,
 the term for a whole list, and the argument for a simple name in a call.
 Definitions and repeated top-level and section markers remain in source order;
 consumers can build merged or last-definition-wins views from the tree.
+
+A nominalized relation such as `(A -> B)` is an `Atom.Nominal`. The parser
+keeps it inside the term without asserting it. In `X = (A -> B)`, the entry
+has kind `"binding"` and stores the relation in `RightRelation`.
+Call `entry.LookupBinding("X")` to get the most recent relation bound before
+that statement in its top level, section, and view, or nil if none exists.
+Rebinding changes later lookups only. Each `define` body has its own scope.
+The parser retains names as written and does not expand them recursively.
 
 A `define` entry holds its signature in `Signature` and its ordered body in
 `Children`. To interpret a call, select its declaration and call

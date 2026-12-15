@@ -29,7 +29,7 @@ F(**"A*B"**?)
 	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != " *注釈*" {
 		t.Fatal("changed literal asterisks")
 	}
-	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B**?", "**[A]*", "**", "**A -> B**"} {
+	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B** ?", "**[A]*", "**", "**A -> B**"} {
 		if _, err := Parse("[[X]]\nX -> " + rhs); err == nil {
 			t.Errorf("accepted %q", rhs)
 		}

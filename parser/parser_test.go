@@ -264,6 +264,32 @@ func TestSyntax(t *testing.T) {
 	}
 }
 
+func TestValuelessMetadata(t *testing.T) {
+	f, err := Parse("[[典型例]]\n@prototype\n鳥 :> スズメ\n@id(bird)\n@typical # flag\nBird :> House sparrow # example\n鳥 > ハト")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Documents[0].Tops[0].Entries
+	first, second, third := entries[0], entries[1], entries[2]
+	if first.Kind != "relation" || first.Relation.Operators[0].Kind != ":>" || len(first.Metadata) != 1 ||
+		first.Metadata[0].Name != "prototype" || first.Metadata[0].Value != "" {
+		t.Fatalf("unexpected prototype: %+v", first)
+	}
+	if len(second.Metadata) != 2 || second.Metadata[1].Name != "typical" || second.Metadata[1].Value != "" ||
+		second.Metadata[0].Value != "bird" || second.Metadata[1].Annotations[0].Text != " flag" ||
+		second.Annotations[0].Text != " example" || len(third.Metadata) != 0 {
+		t.Fatalf("unexpected entries: %+v", entries)
+	}
+	for _, src := range []string{
+		"スズメ", "@prototype\nスズメ", "@id(bird)\nスズメ", "@prototype",
+		"@prototype\n\n鳥 :> スズメ", "@prototype()\n鳥 :> スズメ", "@ prototype\n鳥 :> スズメ",
+	} {
+		if _, err := Parse("[[X]]\n" + src); err == nil {
+			t.Errorf("accepted %q", src)
+		}
+	}
+}
+
 func TestRejectPipeOperator(t *testing.T) {
 	for _, src := range []string{
 		"A |> F()", "A|>F()|>G()", "A|B|>F()", "X -> [A,B] |> F(C)",
@@ -335,6 +361,78 @@ func TestAttributeAttachment(t *testing.T) {
 	}
 }
 
+func TestWholeSynonym(t *testing.T) {
+	for _, tc := range []struct {
+		rhs, text string
+		synonym   bool
+	}{
+		{`"マント"`, "マント", true},
+		{"\"マント\" \t# 別名", "マント", true},
+		{`"マント" のようなもの`, `"マント" のようなもの`, false},
+		{`"マント"のようなもの # 注`, `"マント"のようなもの`, false},
+		{`"マント" または "ケープ"`, `"マント" または "ケープ"`, false},
+		{`いわゆる "マント"`, `いわゆる "マント"`, false},
+		{`"A#""B" の例 # 注`, `"A#""B" の例`, false},
+		{`"A#""B" # 注`, `A#"B`, true},
+		{"\"マント\" \\\n  のようなもの", `"マント" のようなもの`, false},
+	} {
+		f, err := Parse("[[衣服]]\n外套 = " + tc.rhs)
+		if err != nil {
+			t.Fatalf("%q: %v", tc.rhs, err)
+		}
+		e := f.Documents[0].Tops[0].Entries[0]
+		if e.Synonym != tc.synonym || e.Description != tc.text {
+			t.Errorf("%q: synonym=%v text=%q", tc.rhs, e.Synonym, e.Description)
+		}
+	}
+	for _, s := range []string{`X = ""`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
+		if _, err := Parse("[[例]]\n" + s); err == nil {
+			t.Errorf("accepted %s", s)
+		}
+	}
+}
+
+func TestSynonymAndDescription(t *testing.T) {
+	f, err := Parse("[[衣服]]\n外套 = \"マント\" # 別名\n外套 = マント\n外套 = \"ケープ\"")
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Documents[0].Tops[0].Entries
+	if !es[0].Synonym || es[1].Synonym || !es[2].Synonym ||
+		es[0].Description != "マント" || es[1].Description != "マント" || es[2].Description != "ケープ" {
+		t.Fatalf("definitions: %+v", es)
+	}
+}
+
+func TestUncertainValues(t *testing.T) {
+	f, err := Parse(`[[例]]
+人物 := 所有者(鍵)?
+影 not -> [火 + 人形?, **時計 - 針**?, 壁]
+F(雨()?, 火 + 人形?, 所有者(鍵?))`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Documents[0].Tops[0].Entries
+	call := es[0].Relation.Terms[1].Items[0]
+	items := es[1].Relation.Terms[1].Items
+	if !call.Uncertain || call.Atoms[0].Arguments[0].Uncertain ||
+		!items[0].Uncertain || len(items[0].Atoms) != 2 || !items[1].Uncertain ||
+		!items[1].Atoms[1].Absent || items[2].Uncertain {
+		t.Fatalf("uncertain items: %+v %+v", call, items)
+	}
+	args := es[2].Left.Items[0].Atoms[0].Arguments
+	if !args[0].Uncertain || args[0].Term.Items[0].Atoms[0].Arguments == nil ||
+		!args[1].Uncertain || len(args[1].Term.Items[0].Atoms) != 2 ||
+		args[2].Uncertain || !args[2].Term.Items[0].Atoms[0].Arguments[0].Uncertain {
+		t.Fatalf("arguments: %+v", args)
+	}
+	for _, s := range []string{"A -> B? + C", "A -> F() ?", "A -> [B, C]?", "A -> ?? ?", "F()? -> B", "A -> B + C ?"} {
+		if _, err := Parse("[[例]]\n" + s); err == nil {
+			t.Errorf("accepted %s", s)
+		}
+	}
+}
+
 func TestPrivation(t *testing.T) {
 	f, err := Parse(`[[モチーフ]]
 時計 + 針 - 針 + 砂 => 永遠
@@ -372,7 +470,7 @@ func TestPrivation(t *testing.T) {
 	if entries[5].Relation.Operators[0].Negated || !entries[6].Relation.Operators[0].Negated {
 		t.Fatal("privation and relation negation must remain distinct")
 	}
-	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B - C?"} {
+	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B? - C"} {
 		if _, err := Parse("[[X]]\n" + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}

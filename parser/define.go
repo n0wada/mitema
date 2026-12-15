@@ -42,16 +42,25 @@ func (p *parser) argument() (Argument, error) {
 			return Argument{}, err
 		}
 		if !strings.HasPrefix(p.src[p.off:], "\"") {
-			return Argument{}, p.errorf("引数の定義文には引用した説明が必要です")
+			return Argument{}, p.errorf("引数の定義式には引用した同義語が必要です")
 		}
-		desc, err := p.description()
-		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc}}, err
+		desc, err := p.quotedDefinition()
+		if err != nil {
+			return Argument{}, err
+		}
+		if desc == "" {
+			return Argument{}, p.errorf("定義の右辺を空にはできません")
+		}
+		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc}}, p.next()
 	}
 	return p.directArgument(left)
 }
 
 func (p *parser) directArgument(left Term) (Argument, error) {
 	if !left.List && left.Items[0].Uncertain {
+		if len(left.Items[0].Atoms) > 1 || left.Items[0].Atoms[0].Arguments != nil || left.Items[0].Atoms[0].Nominal != nil {
+			return Argument{Term: &left, Uncertain: true}, nil
+		}
 		atom := left.Items[0].Atoms[0]
 		if len(atom.Name.Parts) != 1 {
 			return Argument{}, p.errorf("引数の ? は名前に付けてください")

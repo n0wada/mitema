@@ -65,7 +65,7 @@ prisoner ==> freed prisoner \
 
 The backslash must be followed immediately by LF or CRLF and then by a continuation line. Whitespace and annotations cannot follow the backslash on the same line. The parser keeps the preceding space and skips the backslash, the line break, and the indentation on the next line. The example is equivalent to `prisoner ==> freed prisoner ==> prisoner who sees the Sun`.
 
-The same rule applies to unquoted descriptions. Line continuation is disabled inside quoted identifiers, quoted descriptions, annotations, and doc comments.
+The same rule applies to unquoted descriptions. Line continuation is disabled inside quoted identifiers, quoted synonyms, annotations, and doc comments.
 
 ## 3. Terms
 
@@ -73,7 +73,7 @@ The same rule applies to unquoted descriptions. Line continuation is disabled in
 
 `+` expresses combination. `[house, garden]` lists the house and garden individually. `house + garden` combines them into a single term. In both forms, reordering the elements preserves the meaning, and the parser retains the source order. In a combination, the number of occurrences of each element matters. For example, `A + A + B` and `A + B` are distinct terms.
 
-`-` expresses privation. The single term `clock - hands + sand` describes a clock with sand and no hands. The operators `+` and `-` have equal precedence. Each applies to the name or application immediately following it. The first component is always positive. Unary `-` is invalid.
+`-` expresses privation. The single term `clock - hands + sand` describes a clock with sand and no hands. The operators `+` and `-` have equal precedence. Each applies to the name, application, or nominalized relation immediately following it. The first component is always positive. Unary `-` is invalid.
 
 Keep each sign with its component when reordering. For example, `clock - hands + sand` and `clock + sand - hands` mean the same thing. In `clock + hands - hands`, the presence and absence of hands are both recorded without cancellation. In `clock - hands => time standing still`, the clock without hands is a symbol. In `clock not -> hands`, `not` negates the relation.
 
@@ -87,7 +87,7 @@ Enclose a list in square brackets and separate its elements with commas. An empt
 
 An application can stand alone as a statement, as in `prisoner(Alex)`, or serve as a term in a relation, as in `prisoner(Alex) -[sees]-> shadow`. Both forms work without a declaration. Use `A()` for a call with no arguments. An unnamed argument list such as `(A, B)` and a call written with square brackets such as `A[...]` are invalid.
 
-Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted descriptions. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. Only a single name can carry `?` when passed directly as an argument.
+Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted synonyms. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. A direct argument can carry `?` on a single name, an application, a nominalized relation, or a combination.
 
 Commas at the outermost level inside the parentheses separate arguments. To list several terms on the right of a relation within one argument, use brackets, as in `interpret(cave => [visible world, ignorance], shadow)`. The relation remains part of the call.
 
@@ -117,26 +117,46 @@ prisoner -[freed by]-> ??                 # Someone freed the prisoner. Their id
 
 `??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component joined by `+` or `-`, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
 
-## 4. Definitions and relations
+### 3.5 Nominalization
 
-### 4.1 Synonymy and descriptions
-
-`=` expresses either synonymy or a description. A word or phrase on the right can have the same meaning in context as the term on the left. A longer explanation can describe what the term means or refers to. The parser treats both as definitions and stores the right-hand side as text. Context determines which reading applies.
+Enclose a relation in parentheses to use it as a single term without asserting that the relation holds. The following statement records Taro’s denial. It leaves open whether Taro stole the jewel.
 
 ```text
-cloak = mantle
-shadow = the image a puppet casts on the wall in the firelight
-winning condition = "get the traveler to take off his ""cloak"""
-Allegory of the Cave = "The chained prisoners take the shadows on the wall for reality.
-One of them leaves the cave and reconsiders what he has seen."
+Taro -[denies]-> (Taro -[steals]-> jewel)
 ```
 
-- An unquoted right-hand side ends at the first line break, end of input, or `#`, whichever comes first. Leading and trailing horizontal whitespace is trimmed. Internal whitespace, commas, parentheses, operators, `not`, and `?` are part of the text.
-- If the first character after `=` and any horizontal whitespace is a double quote, the description runs to the closing quote. It can include line breaks, whitespace, and `#`. Double a `"` to include it in the text.
+A nominalized relation can appear on either side of a relation, in a list, as an argument, or within a combination. Nominalizations can nest. `F(A -> B)` passes a relation expression, while `F((A -> B))` passes a nominalized term. A bare `(A -> B)` cannot stand alone as a statement.
 
-Both forms require nonempty text. `term = ""` is invalid. A definition with `=` cannot carry a relation status (Section 4.5).
+## 4. Definitions and relations
 
-Within a file, if several descriptions apply to the same term at the same top level, in the same section, and under the same view, the last description takes effect. Descriptions in different locations or views apply independently. The parser retains all descriptions in source order. A statement of synonymy records that the words or phrases have the same meaning in that context.
+### 4.1 Synonymy, descriptions, and binding
+
+Only a single double-quoted string covering the entire right-hand side of `=` gives a synonym for the term on the left. An opening `(` at the start of the right-hand side introduces a binding. Other text describes the term.
+
+```text
+cloak = "mantle"  # Synonym
+cloak = "mantle" or a similar garment  # Description
+cloak = a loose outer garment
+shadow = the image a puppet casts on the wall
+```
+
+- Outside an initial quoted string, a description ends at the first line break, end of input, or `#`, whichever comes first. Leading and trailing horizontal whitespace is trimmed. Internal whitespace, commas, parentheses, operators, `not`, and `?` are part of the text.
+- If the right-hand side begins with `"`, only horizontal whitespace and an optional trailing annotation may follow the closing quote for the string to count as a synonym. If more text follows, the description includes the entire right-hand side with its quotation marks. The initial quoted string can contain line breaks, whitespace, and `#`. Double a `"` inside it. A closing quote is required.
+
+All forms require a nonempty right-hand side. `term = ""` is invalid. A definition with `=` cannot carry a relation status (Section 4.5).
+
+Within a file, if several descriptions apply to the same term at the same top level, in the same section, and under the same view, the last description takes effect. Descriptions in different locations or views apply independently. The parser retains all descriptions in source order. All synonyms are retained independently of descriptions.
+
+`name = (relation)` binds a single identifier to a nominalized relation. The closing parenthesis ends the binding and may be followed by an annotation. Parentheses can occur within a description. `X = (note)` is invalid because it lacks a relation.
+
+```text
+allegation = (Taro -[steals]-> jewel)
+police -[investigate]-> allegation
+allegation = (Jiro -[steals]-> jewel)
+detective -[investigates]-> allegation
+```
+
+Rebinding the same name in the same file, top level, section, and view replaces its binding for subsequent references. The police investigate the allegation about Taro and the detective investigates the one about Jiro. Reopening the same location and view resumes its latest bindings. Each `define` body has its own scope. Descriptions and synonyms leave bindings intact. The parser preserves all bindings in source order.
 
 ### 4.2 Relation operators
 
@@ -144,7 +164,7 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Express synonymy or describe the term on the left. | `cloak = mantle`, `shadow = the image a puppet casts on the wall` |
+| `=` | Give a synonym or description, or bind a name to a relation. | `cloak = "mantle"`, `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : [rock wall, entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |
@@ -203,7 +223,7 @@ All links in a chain must use the same kind of operator. All diagram arrows coun
 
 ### 4.5 Affirmed, negated, and uncertain relations
 
-A relation is affirmed by default. To negate it, put the lowercase word `not` immediately before the operator as a separate word. To leave the relation uncertain, append `?` directly to the name on the right. An application, a combination, or an entire list cannot take `?`.
+A relation is affirmed by default. To negate it, put the lowercase word `not` immediately before the operator as a separate word. To leave the relation uncertain, append `?` directly to the name, path, application, nominalized relation, or combination on the right. For `+` and `-`, the uncertainty applies to the relation with the entire combination. Within a list, mark individual items. Neither a whole list nor `??` can take `?`.
 
 | Statement | Reading |
 |---|---|
@@ -212,6 +232,8 @@ A relation is affirmed by default. To negate it, put the lowercase word `not` im
 | `shadow -> imperfection?`, `shadow not -> imperfection?` | Whether to interpret the shadow as an imperfect image remains uncertain. |
 | `shadow not -> [color, depth]` | The relations to color and depth are both negated. |
 | `shadow not -> [color?, depth]` | The relation to color is uncertain and the relation to depth is negated. |
+| `person := owner(key)?` | Whether the person owns the key is uncertain. |
+| `shadow -> fire + puppet?` | The association with the combination of fire and puppet is uncertain. |
 
 `not` applies to the next operator and, for an enumeration, to every item governed by that operator. An item marked `?` remains uncertain whether or not `not` is present. In `cloaked traveler =[strong wind]=> traveler clutching the cloak not =[strong wind]=> traveler without a cloak`, the first change is affirmed and the second is negated. To negate a standalone application, write `not freed(prisoner)`.
 
@@ -239,7 +261,7 @@ A mapping between relations is a standalone statement with a single `~>` between
 
 ### 5.2 Statements within a view
 
-`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, relations, standalone applications, and `~>` statements.
+`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, bindings, relations, standalone applications, and `~>` statements.
 
 ```text
 [[Allegory of the Cave]]
@@ -275,18 +297,18 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 
 In the call to `release` on the arrow, `restraints` receives the entire list `[ankle chains, neck chain]` and `person` receives `prisoner`. The two lines of the body describe a single act of release that brings about this change.
 
-Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `things removed = restraints` refers to the first argument. `things removed = "restraints"` records the literal description `restraints`.
+Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `things removed = restraints` refers to the first argument. `things removed = "restraints"` records `restraints` as a synonym for `things removed`.
 
 A declaration with no parameters begins with a signature such as `define unchain() {`. The call `unchain()` can stand alone as a statement or serve as a term.
 
 ### 6.2 Matching arguments
 
-Each parameter in a signature takes the form of a name, a relation expression, or a definition expression with a quoted description. Parameter names must be unique throughout the signature.
+Each parameter in a signature takes the form of a name, a relation expression, or a definition expression with a quoted synonym. Parameter names must be unique throughout the signature.
 
 | Signature | How a call matches |
 |---|---|
 | `define interpret(X => Y, Z)` | In `interpret(cave => visible world, shadow)`, X receives `cave`, Y receives `visible world`, and Z receives `shadow`. A relation must match the order of the links, their operators, labels, and negation. If a label is an application, its arguments must also match. |
-| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the description matches by value and X receives the left-hand term `shadow`. |
+| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the synonym matches by value and X receives the left-hand term `shadow`. |
 
 ## 7. Doc comments, annotations, and metadata
 
@@ -330,7 +352,7 @@ The words `restraints` and `person` in the comment remain literal text when `rel
 
 ### 7.2 Annotation text and tags
 
-In a statement, the first `#` outside quoted identifiers and quoted descriptions starts an annotation that extends to the end of the line. The text following the first `#` is preserved. For example, `## Note` has the annotation text `# Note`.
+In a statement, the first `#` outside quoted identifiers and initial quoted strings in definitions starts an annotation that extends to the end of the line. The text following the first `#` is preserved. For example, `## Note` has the annotation text `# Note`.
 
 To extract tags, split the entire annotation, including the opening `#`, on spaces and tabs. If a word starts with exactly one `#` followed by at least one character, the rest of that word is the tag name.
 
@@ -359,7 +381,17 @@ In a right-hand list, an annotation can go immediately above an item, after the 
 
 ### 7.4 Metadata
 
-Place `@name(value)` immediately above its target, one entry per line. After any indentation, write `@`, the name, and `(` without intervening whitespace. The name and value each consist of one identifier. Multiple metadata lines must be consecutive and retain their source order. Blank lines and standalone annotations cannot interrupt the sequence or separate it from its target. Metadata without a target is invalid.
+Place `@name` or `@name(value)` immediately above its target, one entry per line. The name must immediately follow `@`. If a value is present, `(` must immediately follow the name. The name and value each consist of one identifier. Omit the parentheses when there is no value. Empty parentheses as in `@name()` are invalid.
+
+Multiple metadata lines must be consecutive and retain their source order. Blank lines and standalone annotations cannot interrupt the sequence or separate it from its target. Metadata without a target is invalid. A bare name cannot stand alone as a statement, even when preceded by metadata.
+
+```text
+[[Typical examples]]
+@prototype
+bird :> sparrow
+```
+
+Here `@prototype` marks the right side as a typical example of the left side. The metadata attaches to the entire exemplification statement.
 
 ```text
 [[The North Wind and the Sun]]
@@ -377,7 +409,7 @@ view North Wind {
 
 `@id(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. `@id(north_wind)` belongs to the view block, and the inner `@source(aesop)` belongs to the relation inside it. Placement and braces determine ownership. Child entries do not inherit metadata.
 
-Metadata can attach to top levels, sections, views, `define` declarations, definitions, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
+Metadata can attach to top levels, sections, views, `define` declarations, definitions, bindings, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
 
 ## 8. EBNF
 
@@ -397,8 +429,8 @@ Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The gra
 |---|---|
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separator `.` |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
-| `STRING` | A nonempty description in double quotes, possibly spanning lines (Section 4.1) |
-| `DEFINITION_TEXT` | A nonempty unquoted description after `=` in a definition statement. Process line continuations and stop before an annotation or the end of the line. |
+| `STRING` | A nonempty synonym in double quotes, possibly spanning lines (Section 4.1) |
+| `DEFINITION_TEXT` | A nonempty description after `=`, including an initial quoted string if followed by further text. It cannot start with `(`. Process line continuations and stop before an annotation or the end of the line. |
 | `ANNOTATION` | An annotation from `#` up to the end of the line, excluding the line break |
 | `DELIMITER` | The content of a line with `===` and an optional document title (Section 1.1) |
 | `DOC_COMMENT` | A single-line or multiline doc comment (Section 7.1). The following `NL` accounts for the end of the closing line. |
@@ -426,16 +458,17 @@ doc_line     ::= DOC_COMMENT NL ;
 spacer        ::= [ ANNOTATION ] NL ;
 notes         ::= ANNOTATION NL { ANNOTATION NL } ;
 blank         ::= [ notes ] NL ;
-metadata_line ::= "@" name "(" name ")" [ ANNOTATION ] NL ;
+metadata_line ::= "@" name [ "(" name ")" ] [ ANNOTATION ] NL ;
 ```
 
-A document's `body` may be empty. Consecutive `doc_line` entries immediately following a document delimiter or either kind of heading attach to the corresponding document, top level, or section. In a `define_block`, each `doc_line` attaches to the declaration. `notes` attach to the target immediately below them. In `blank`, the empty line separates the notes from the next target. The `@`, name, and opening parenthesis of a metadata entry must be adjacent (Section 7.4).
+A document's `body` may be empty. Consecutive `doc_line` entries immediately following a document delimiter or either kind of heading attach to the corresponding document, top level, or section. In a `define_block`, each `doc_line` attaches to the declaration. `notes` attach to the target immediately below them. In `blank`, the empty line separates the notes from the next target. See Section 7.4 for whitespace rules in metadata.
 
 ### 8.2 Statements and relation expressions
 
 ```ebnf
-entry      ::= definition | relation | mapping | [ "not" ] call_statement ;
+entry      ::= definition | binding | relation | mapping | [ "not" ] call_statement ;
 definition ::= term "=" ( STRING | DEFINITION_TEXT ) ;
+binding    ::= name "=" nominal ;
 mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { blank | [ notes ] map_line } "}" ;
 map_line   ::= { metadata_line } term "->" term [ ANNOTATION ] NL ;
@@ -450,7 +483,7 @@ transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 
 call_statement ::= application | emphasis application emphasis ;
 application    ::= name "(" [ argument { "," argument } ] ")" ;
-argument       ::= value | marked_list | uncertain_name
+argument       ::= value | marked_list | uncertain_argument
                  | term "=" STRING | single_edge | chain ;
 ```
 
@@ -463,7 +496,8 @@ Every link in a chain or in a relation used as a parameter pattern must use the 
 ```ebnf
 name        ::= IDENT | QUOTED_IDENT ;
 path        ::= name { "." name } ;
-atom        ::= path | application ;
+atom        ::= path | application | nominal ;
+nominal     ::= "(" relation ")" ;
 emphasis    ::= "*" | "**" | "***" | "****" | "*****" ;
 factor      ::= atom | emphasis atom emphasis ;
 join        ::= "+" | "-" ;
@@ -472,8 +506,9 @@ value       ::= factor { join factor } | emphasis plain_sum emphasis ;
 unknown     ::= "??" | emphasis "??" emphasis ;
 
 marked_name    ::= name | emphasis name emphasis ;
-uncertain_name ::= marked_name "?" ;
-uncertain_path ::= ( path | emphasis path emphasis ) "?" ;
+uncertain_argument ::= ( marked_name | application | emphasis application emphasis
+                         | nominal | emphasis nominal emphasis
+                         | factor join factor { join factor } | emphasis plain_sum emphasis ) "?" ;
 
 term        ::= item | marked_list ;
 item        ::= value | unknown ;
@@ -481,7 +516,7 @@ marked_list ::= list | emphasis list emphasis ;
 list        ::= "[" [ item { "," item } ] "]" ;
 
 right_term  ::= right_item | marked_right_list ;
-right_item  ::= value | unknown | uncertain_path ;
+right_item  ::= value [ "?" ] | unknown ;
 marked_right_list ::= right_list | emphasis right_list emphasis ;
 right_list  ::= "[" ( [ list_space ] | list_item { "," [ ANNOTATION ] list_item } ) "]" ;
 list_space  ::= NL { blank } ;
@@ -490,6 +525,6 @@ list_item   ::= [ list_space [ notes ] ] right_item [ ANNOTATION ] [ list_space 
 
 The opening and closing `emphasis` markers must contain the same number of asterisks. Each run of asterisks forms one token. Runs of six or more are invalid.
 
-`value` covers names, applications, and combinations of these joined by `+` or `-`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, it must be a single name.
+`value` covers names, applications, nominalized relations, and combinations of these joined by `+` or `-`. A `?` must immediately follow the item. A path on its own cannot take `?` when passed directly as an argument.
 
 Lists on the right of a relation follow `right_list`. Section 7.3 governs line breaks and annotations within the list.

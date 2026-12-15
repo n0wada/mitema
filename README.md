@@ -41,7 +41,7 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle` |
+| `=` | Write a description, quote the entire right-hand side for a synonym, or bind a name to a parenthesized relation. | `cloak = a loose outer garment`, `cloak = "mantle"`, `rule = (king -[rules]-> people)` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |

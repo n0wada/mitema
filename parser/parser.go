@@ -42,6 +42,7 @@ type Argument struct {
 	Uncertain  bool
 }
 type Atom struct {
+	Nominal   *Relation // A parenthesized relation used as a term, without asserting it.
 	Emphasis  Emphasis
 	Absent    bool // Preceded by - in a combination.
 	Name      Name
@@ -88,6 +89,7 @@ const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	bindings      *binding
 	DocComments   []DocComment
 	Signature     *Atom
 	ParameterRef  string
@@ -96,6 +98,7 @@ type Entry struct {
 	Annotations   []Annotation
 	Left          Term
 	Description   string
+	Synonym       bool // A quoted definition records a synonym in Description.
 	Relation      *Relation
 	Right         Term
 	RightRelation *Relation
@@ -403,6 +406,10 @@ func (p *parser) path() (Name, error) {
 func (p *parser) atom() (Atom, error) {
 	var a Atom
 	var e error
+	if p.tok.syntax() == "(" {
+		a.Nominal, e = p.nominal()
+		return a, e
+	}
 	a.Name, e = p.path()
 	if e != nil {
 		return a, e
@@ -414,6 +421,21 @@ func (p *parser) atom() (Atom, error) {
 		a.Arguments, e = p.callArguments()
 	}
 	return a, e
+}
+
+func (p *parser) nominal() (*Relation, error) {
+	if err := p.expect("("); err != nil {
+		return nil, err
+	}
+	left, err := p.term(false)
+	if err != nil {
+		return nil, err
+	}
+	r, err := p.relation(left, true)
+	if err != nil {
+		return nil, err
+	}
+	return &r, p.expect(")")
 }
 
 func (p *parser) callArguments() ([]Argument, error) {
@@ -504,7 +526,7 @@ func (p *parser) item(right bool) (Item, error) {
 	for p.tok.joinsComponents() {
 		op := p.tok.text
 		if i.Unknown || i.Emphasis != NoEmphasis {
-			return i, p.errorf("%s の要素には名前または適用が必要です", op)
+			return i, p.errorf("%s の要素には名前・適用・名詞化した関係式が必要です", op)
 		}
 		if e = p.next(); e != nil {
 			return i, e
@@ -514,16 +536,16 @@ func (p *parser) item(right bool) (Item, error) {
 			return i, err
 		}
 		if len(part.Atoms) != 1 {
-			return i, p.errorf("%s の要素には名前または適用が必要です", op)
+			return i, p.errorf("%s の要素には名前・適用・名詞化した関係式が必要です", op)
 		}
 		part.Atoms[0].Absent = op == "-"
 		i.Atoms = append(i.Atoms, part.Atoms[0])
 	}
 	if p.tok.syntax() == "?" {
 		if !p.adjacent() {
-			return i, p.errorf("? は名前に密着させてください")
+			return i, p.errorf("? は項の末尾に密着させてください")
 		}
-		if len(i.Atoms) != 1 || i.Atoms[0].Arguments != nil {
+		if i.Unknown {
 			return i, p.errorf("この項に ? は付けられません")
 		}
 		if !right {
@@ -750,64 +772,82 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 	}
 	return r, nil
 }
-func (p *parser) description() (string, error) { // Current token is '='; read raw text before lexing it.
-	if p.off == len(p.src) {
-		return "", p.errorf("説明が必要です")
-	}
-	var s string
-	if p.src[p.off] == '\'' {
-		return "", p.errorf("説明を囲むにはダブルクォートを使ってください")
-	}
-	if p.src[p.off] == '"' {
-		q := p.src[p.off]
-		p.advance(1)
-		var b strings.Builder
-		closed := false
-		for p.off < len(p.src) {
-			if p.src[p.off] == q {
+
+// quotedDefinition reads one quoted string, leaving the following text unlexed.
+func (p *parser) quotedDefinition() (string, error) {
+	q := p.src[p.off]
+	p.advance(1)
+	var b strings.Builder
+	closed := false
+	for p.off < len(p.src) {
+		if p.src[p.off] == q {
+			p.advance(1)
+			if p.off < len(p.src) && p.src[p.off] == q {
+				b.WriteByte(q)
 				p.advance(1)
-				if p.off < len(p.src) && p.src[p.off] == q {
-					b.WriteByte(q)
-					p.advance(1)
-					continue
-				}
-				closed = true
-				break
+				continue
 			}
-			_, n := utf8.DecodeRuneInString(p.src[p.off:])
-			b.WriteString(p.src[p.off : p.off+n])
-			p.advance(n)
+			closed = true
+			break
 		}
-		if !closed {
-			return "", p.errorf("説明の引用符が閉じられていません")
-		}
-		s = b.String()
-	} else {
-		var b strings.Builder
-		start := p.off
-		for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' {
-			if p.src[p.off] == continuationMarker {
-				end := p.off
-				joined, err := p.continuation()
-				if err != nil {
-					return "", err
-				}
-				if joined {
-					b.WriteString(p.src[start:end])
-					start = p.off
-					continue
-				}
-			}
-			_, n := utf8.DecodeRuneInString(p.src[p.off:])
-			p.advance(n)
-		}
-		b.WriteString(p.src[start:p.off])
-		s = strings.Trim(b.String(), " \t")
+		_, n := utf8.DecodeRuneInString(p.src[p.off:])
+		b.WriteString(p.src[p.off : p.off+n])
+		p.advance(n)
 	}
+	if !closed {
+		return "", p.errorf("定義の引用符が閉じられていません")
+	}
+	return b.String(), nil
+}
+
+func (p *parser) definitionText() (string, bool, error) {
+	if p.off == len(p.src) {
+		return "", false, p.errorf("説明が必要です")
+	}
+	start := p.off
+	if p.src[start] == '\'' {
+		return "", false, p.errorf("同義語を囲むにはダブルクォートを使ってください")
+	}
+	if p.src[start] == '"' {
+		value, err := p.quotedDefinition()
+		if err != nil {
+			return "", false, err
+		}
+		// Keep the original spelling if more text follows the closing quote.
+		look := *p
+		if err := look.skipSpace(); err != nil {
+			return "", false, err
+		}
+		if look.off == len(p.src) || strings.ContainsRune("#\r\n", rune(p.src[look.off])) {
+			if value == "" {
+				return "", false, p.errorf("定義の右辺を空にはできません")
+			}
+			return value, true, p.next()
+		}
+	}
+	var b strings.Builder
+	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' {
+		if p.src[p.off] == continuationMarker {
+			end := p.off
+			joined, err := p.continuation()
+			if err != nil {
+				return "", false, err
+			}
+			if joined {
+				b.WriteString(p.src[start:end])
+				start = p.off
+				continue
+			}
+		}
+		_, n := utf8.DecodeRuneInString(p.src[p.off:])
+		p.advance(n)
+	}
+	b.WriteString(p.src[start:p.off])
+	s := strings.Trim(b.String(), " \t")
 	if s == "" {
-		return "", p.errorf("空の説明は使えません")
+		return "", false, p.errorf("定義の右辺を空にはできません")
 	}
-	return s, p.next()
+	return s, false, p.next()
 }
 func (p *parser) entry() (Entry, error) {
 	e := Entry{Position: p.tok.pos}
@@ -830,9 +870,19 @@ func (p *parser) entry() (Entry, error) {
 		if err = p.skipSpace(); err != nil {
 			return e, err
 		}
-		quoted := strings.HasPrefix(p.src[p.off:], "\"")
-		e.Description, err = p.description()
-		if err == nil && !quoted && p.parameters[e.Description] {
+		if strings.HasPrefix(p.src[p.off:], "(") {
+			if plainName(e.Left) == "" || e.Left.Items[0].Atoms[0].Emphasis != NoEmphasis {
+				return e, p.errorf("束縛の左辺には一つの名前が必要です")
+			}
+			if err = p.next(); err != nil {
+				return e, err
+			}
+			e.Kind = "binding"
+			e.RightRelation, err = p.nominal()
+			return e, err
+		}
+		e.Description, e.Synonym, err = p.definitionText()
+		if err == nil && !e.Synonym && p.parameters[e.Description] {
 			e.ParameterRef = e.Description
 			e.Description = ""
 		}
@@ -921,6 +971,9 @@ func (p *parser) metadata() (Metadata, error) {
 	m.Name, e = p.name()
 	if e != nil {
 		return m, e
+	}
+	if p.tok.kind == "nl" || p.tok.kind == "comment" || p.tok.kind == "eof" {
+		return m, nil
 	}
 	if !p.adjacent() {
 		return m, p.errorf("名前の直後に ( が必要です")
@@ -1275,5 +1328,6 @@ func Parse(src string) (*File, error) {
 		return nil, p.errorf("メタデータの対象がありません")
 	}
 	f.Annotations = p.comments
+	f.linkBindings()
 	return f, nil
 }
