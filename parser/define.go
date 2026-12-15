@@ -70,10 +70,11 @@ func (p *parser) defineStart() bool {
 		return false
 	}
 	look := *p
-	if look.next() != nil || (look.tok.kind != "name" && look.tok.kind != "quoted") {
+	if look.next() != nil {
 		return false
 	}
-	return look.next() == nil && look.tok.syntax() == "("
+	_, err := look.name()
+	return err == nil && look.tok.syntax() == "("
 }
 
 func (p *parser) declaration() (Entry, error) {

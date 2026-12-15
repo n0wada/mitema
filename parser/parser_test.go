@@ -391,7 +391,16 @@ func TestSimilarityAndMapping(t *testing.T) {
 	if plainName(quoted.Terms[0]) != "A~B" || plainName(quoted.Terms[1]) != "C~>D" {
 		t.Fatalf("unexpected quoted terms: %+v", quoted)
 	}
-	for _, invalid := range []string{"A map B", "A -> B map C -> D", "A ~ > B", "A ~> B ~> C", "A ~ B ~> C", "A ~ B ~> C ~ D {\n}"} {
+	// With multiword identifiers, "B map C" is one name, never a mapping.
+	f, err = Parse("[[X]]\nA -> B map C -> D")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := f.Documents[0].Tops[0].Entries[0]
+	if entry.Kind != "relation" || plainName(entry.Relation.Terms[1]) != "B map C" {
+		t.Fatalf("unexpected relation: %+v", entry)
+	}
+	for _, invalid := range []string{"A map B", "A ~ > B", "A ~> B ~> C", "A ~ B ~> C", "A ~ B ~> C ~ D {\n}"} {
 		if _, err := Parse("[[X]]\n" + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}

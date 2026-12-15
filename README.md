@@ -15,25 +15,27 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Start the body of a text file with `[[name]]`, then use `[section name]` to group what happens and how you read it. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
 
 ```text
-[["The North Wind and the Sun"]]
+[[The North Wind and the Sun]]
 
 [Contest]
-"winning condition" = get the traveler to take off his cloak
-"North Wind" -["blows at"]-> traveler
+winning condition = get the traveler to take off his cloak
+North Wind -[blows at]-> traveler
 Sun -[warms]-> traveler
 
 [Changes]
-"cloaked traveler" =["strong wind"]=> "traveler clutching the cloak"
-"traveler clutching the cloak" =[sunlight]=> "traveler without a cloak"
+cloaked traveler =[strong wind]=> traveler clutching the cloak
+traveler clutching the cloak =[sunlight]=> traveler without a cloak
 
 [Moral]
-"North Wind" => coercion
+North Wind => coercion
 Sun => persuasion
 ```
 
 `-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
 
 ## Basic operators
+
+Write multiword names directly, as in `North Wind`. Use double quotes for names containing syntax symbols, such as `"well-being"`, or to preserve repeated spaces.
 
 Use `+` (combination) and `-` (privation) to build a single term. In `clock - hands + sand => eternity`, a clock with sand and no hands symbolizes eternity.
 
@@ -42,16 +44,16 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `=` | Record synonymy or give a description of the term on the left. | `cloak = mantle` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
-| `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> "the traveler’s cloak"` |
+| `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |
 | `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
 | `~` | Similarity. The two terms resemble each other. | `father ~ son` |
-| `~>` | Mapping. Map the left side to the right side. | `"blue line on a map" ~> river` |
+| `~>` | Mapping. Map the left side to the right side. | `blue line on a map ~> river` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
-| `->` | Link terms through metonymy, association, or an attribute. | `"North Wind" -> cold` |
+| `->` | Link terms through metonymy, association, or an attribute. | `North Wind -> cold` |
 | `=>` | Express a metaphor or symbolism. | `Sun => persuasion` |
 | `:=` | Predication. Attach an attribute or capability to the term on the left. | `traveler := wearing(cloak)` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
-| `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `"cloaked traveler" =[sunlight]=> "traveler without a cloak"` |
+| `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
 
 ## Specification and license
 

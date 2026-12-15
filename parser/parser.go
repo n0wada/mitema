@@ -349,11 +349,37 @@ func (p *parser) expect(s string) error {
 	return p.next()
 }
 func (p *parser) name() (string, error) {
-	if p.tok.kind != "name" && p.tok.kind != "quoted" {
+	if p.tok.kind == "quoted" {
+		s := p.tok.text
+		return s, p.next()
+	}
+	if p.tok.kind != "name" {
 		return "", p.errorf("名前が必要です")
 	}
 	s := p.tok.text
-	return s, p.next()
+	if err := p.next(); err != nil {
+		return "", err
+	}
+	if p.tok.kind != "name" {
+		return s, nil
+	}
+	var b strings.Builder
+	b.WriteString(s)
+	for p.tok.kind == "name" {
+		// Leave "not" for the relation parser only when it introduces an operator.
+		if p.tok.syntax() == "not" {
+			look := *p
+			if look.next() == nil && isOp(look.tok.syntax()) {
+				break
+			}
+		}
+		b.WriteByte(' ')
+		b.WriteString(p.tok.text)
+		if err := p.next(); err != nil {
+			return "", err
+		}
+	}
+	return b.String(), nil
 }
 func (p *parser) path() (Name, error) {
 	var n Name
