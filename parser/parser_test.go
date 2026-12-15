@@ -1,6 +1,7 @@
 package mitema
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -358,6 +359,55 @@ func TestAttributeAttachment(t *testing.T) {
 	if entries[1].Relation == nil || entries[1].Relation.Operators[0].Kind != ":" ||
 		entries[2].Kind != "definition" || entries[2].Description != "板で作った容器" {
 		t.Fatalf("unexpected composition or definition: %+v", entries[1:])
+	}
+}
+
+func TestQuotedSynonymPath(t *testing.T) {
+	for _, tc := range []struct {
+		rhs   string
+		parts []string
+	}{
+		{`"服装"."マント"`, []string{"服装", "マント"}},
+		{`"服装.マント"`, []string{"服装.マント"}},
+		{`"Outer wear" . "A.B"."C#""D" # note`, []string{"Outer wear", "A.B", `C#"D`}},
+		{`服装.マント`, nil},
+		{`"服装".マント`, nil},
+		{`服装."マント"`, nil},
+		{`"服装"."マント" のようなもの`, nil},
+		{`"服装"."マント".別名`, nil},
+	} {
+		f, err := Parse("[[例]]\n外套 = " + tc.rhs)
+		if err != nil {
+			t.Fatalf("%q: %v", tc.rhs, err)
+		}
+		e := f.Documents[0].Tops[0].Entries[0]
+		if e.Synonym != (tc.parts != nil) || !slices.Equal(e.SynonymPath.Parts, tc.parts) ||
+			(!e.Synonym && e.Description != tc.rhs) {
+			t.Errorf("%q: %+v", tc.rhs, e)
+		}
+	}
+	for _, rhs := range []string{`"服装".""`, `"服装"."未完`, "\"a\nb\".\"c\""} {
+		if _, err := Parse("[[例]]\n外套 = " + rhs); err == nil {
+			t.Errorf("accepted %s", rhs)
+		}
+	}
+}
+
+func TestSynonymPathBinding(t *testing.T) {
+	f, err := Parse(`[[例]]
+define F(X = "服装"."マント") {
+}
+F(外套 = "服装"."マント")
+F(外套 = "服装.マント")`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Documents[0].Tops[0].Entries
+	if _, err := es[0].Bind(es[1].Left.Items[0].Atoms[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := es[0].Bind(es[2].Left.Items[0].Atoms[0]); err == nil {
+		t.Fatal("a literal dot must not match a path separator")
 	}
 }
 

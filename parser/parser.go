@@ -74,6 +74,7 @@ type Relation struct {
 type ArgumentDefinition struct {
 	Left        Term
 	Description string
+	SynonymPath Name
 }
 
 // DocComment documents a document, top level, section, or define.
@@ -89,7 +90,6 @@ const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
-	bindings      *binding
 	DocComments   []DocComment
 	Signature     *Atom
 	ParameterRef  string
@@ -98,7 +98,8 @@ type Entry struct {
 	Annotations   []Annotation
 	Left          Term
 	Description   string
-	Synonym       bool // A quoted definition records a synonym in Description.
+	Synonym       bool
+	SynonymPath   Name // Preserves the distinction between "A.B" and "A"."B".
 	Relation      *Relation
 	Right         Term
 	RightRelation *Relation
@@ -800,29 +801,64 @@ func (p *parser) quotedDefinition() (string, error) {
 	return b.String(), nil
 }
 
-func (p *parser) definitionText() (string, bool, error) {
+// Read only fully quoted components. Leave a dot followed by prose untouched.
+func (p *parser) quotedPath() (Name, error) {
+	var path Name
+	for {
+		part, err := p.quotedDefinition()
+		if err != nil {
+			return Name{}, err
+		}
+		path.Parts = append(path.Parts, part)
+		rest := strings.TrimLeft(p.src[p.off:], " \t")
+		if !strings.HasPrefix(rest, ".") {
+			break
+		}
+		rest = strings.TrimLeft(rest[1:], " \t")
+		if !strings.HasPrefix(rest, "\"") {
+			break
+		}
+		p.advance(len(p.src) - len(rest) - p.off)
+	}
+	return path, nil
+}
+
+func (p *parser) synonymText(path Name) (string, error) {
+	for _, part := range path.Parts {
+		if part == "" {
+			return "", p.errorf("同義語の名前を空にはできません")
+		}
+		if len(path.Parts) > 1 && strings.ContainsAny(part, "\r\n") {
+			return "", p.errorf("同義語の階層名に改行は使えません")
+		}
+	}
+	return strings.Join(path.Parts, "."), nil
+}
+
+func (p *parser) definitionText() (string, Name, error) {
 	if p.off == len(p.src) {
-		return "", false, p.errorf("説明が必要です")
+		return "", Name{}, p.errorf("説明が必要です")
 	}
 	start := p.off
 	if p.src[start] == '\'' {
-		return "", false, p.errorf("同義語を囲むにはダブルクォートを使ってください")
+		return "", Name{}, p.errorf("同義語を囲むにはダブルクォートを使ってください")
 	}
 	if p.src[start] == '"' {
-		value, err := p.quotedDefinition()
+		path, err := p.quotedPath()
 		if err != nil {
-			return "", false, err
+			return "", Name{}, err
 		}
 		// Keep the original spelling if more text follows the closing quote.
 		look := *p
 		if err := look.skipSpace(); err != nil {
-			return "", false, err
+			return "", Name{}, err
 		}
 		if look.off == len(p.src) || strings.ContainsRune("#\r\n", rune(p.src[look.off])) {
-			if value == "" {
-				return "", false, p.errorf("定義の右辺を空にはできません")
+			value, err := p.synonymText(path)
+			if err != nil {
+				return "", Name{}, err
 			}
-			return value, true, p.next()
+			return value, path, p.next()
 		}
 	}
 	var b strings.Builder
@@ -831,7 +867,7 @@ func (p *parser) definitionText() (string, bool, error) {
 			end := p.off
 			joined, err := p.continuation()
 			if err != nil {
-				return "", false, err
+				return "", Name{}, err
 			}
 			if joined {
 				b.WriteString(p.src[start:end])
@@ -845,9 +881,9 @@ func (p *parser) definitionText() (string, bool, error) {
 	b.WriteString(p.src[start:p.off])
 	s := strings.Trim(b.String(), " \t")
 	if s == "" {
-		return "", false, p.errorf("定義の右辺を空にはできません")
+		return "", Name{}, p.errorf("定義の右辺を空にはできません")
 	}
-	return s, false, p.next()
+	return s, Name{}, p.next()
 }
 func (p *parser) entry() (Entry, error) {
 	e := Entry{Position: p.tok.pos}
@@ -870,18 +906,8 @@ func (p *parser) entry() (Entry, error) {
 		if err = p.skipSpace(); err != nil {
 			return e, err
 		}
-		if strings.HasPrefix(p.src[p.off:], "(") {
-			if plainName(e.Left) == "" || e.Left.Items[0].Atoms[0].Emphasis != NoEmphasis {
-				return e, p.errorf("束縛の左辺には一つの名前が必要です")
-			}
-			if err = p.next(); err != nil {
-				return e, err
-			}
-			e.Kind = "binding"
-			e.RightRelation, err = p.nominal()
-			return e, err
-		}
-		e.Description, e.Synonym, err = p.definitionText()
+		e.Description, e.SynonymPath, err = p.definitionText()
+		e.Synonym = len(e.SynonymPath.Parts) != 0
 		if err == nil && !e.Synonym && p.parameters[e.Description] {
 			e.ParameterRef = e.Description
 			e.Description = ""
@@ -1328,6 +1354,5 @@ func Parse(src string) (*File, error) {
 		return nil, p.errorf("メタデータの対象がありません")
 	}
 	f.Annotations = p.comments
-	f.linkBindings()
 	return f, nil
 }

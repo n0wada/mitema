@@ -6,7 +6,7 @@
   <img src="mitema.png" alt="Mitema emblem with interwoven warp and weft threads" width="120">
 </p>
 
-Mitema is a plain-text language for describing relationships between concepts concisely. It is designed to help you derive knowledge from those relationships and define motifs for use in your designs.
+Mitema is a language for describing concepts through their relationships. It is designed to help you derive knowledge from those relationships and define motifs for use in your designs.
 
 The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic unit of a myth.
 
@@ -41,7 +41,7 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Write a description, quote the entire right-hand side for a synonym, or bind a name to a parenthesized relation. | `cloak = a loose outer garment`, `cloak = "mantle"`, `rule = (king -[rules]-> people)` |
+| `=` | Write a description or quote a synonym (each component for a path). | `cloak = a loose outer garment`, `cloak = "mantle"` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
 | `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |

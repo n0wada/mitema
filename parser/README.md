@@ -24,10 +24,13 @@ document Doc comment. `Document.Title` holds the title from a line such as
 `=== The Social Construction of Reality` or the empty string for an untitled document.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
 and the full sequence of terms. For a definition, `Entry.Synonym` is true when
-one quoted string fills the entire right-hand side, ignoring surrounding whitespace
-and a trailing annotation. `Entry.Description` holds the decoded synonym
-or the description with any quotation marks preserved. A parameter reference uses `Entry.ParameterRef`.
-An `ArgumentDefinition` always matches a quoted synonym.
+the entire right-hand side is a quoted string or a fully quoted path, ignoring
+surrounding whitespace and a trailing annotation. `Entry.SynonymPath.Parts`
+distinguishes `"A"."B"` (two components) from `"A.B"` (one component).
+`Entry.Description` holds the decoded components joined with dots or the
+description with quotation marks preserved. A parameter reference uses
+`Entry.ParameterRef`. An `ArgumentDefinition` matches a quoted synonym
+by comparing its `SynonymPath.Parts` component by component.
 `Item.Uncertain` applies to the whole item, including applications and
 combinations. A direct argument such as `F(G()?)` preserves the application
 in `Argument.Term` and sets `Argument.Uncertain`.
@@ -43,12 +46,8 @@ Definitions and repeated top-level and section markers remain in source order;
 consumers can build merged or last-definition-wins views from the tree.
 
 A nominalized relation such as `(A -> B)` is an `Atom.Nominal`. The parser
-keeps it inside the term without asserting it. In `X = (A -> B)`, the entry
-has kind `"binding"` and stores the relation in `RightRelation`.
-Call `entry.LookupBinding("X")` to get the most recent relation bound before
-that statement in its top level, section, and view, or nil if none exists.
-Rebinding changes later lookups only. Each `define` body has its own scope.
-The parser retains names as written and does not expand them recursively.
+keeps it inside the term without asserting it. In `X = (A -> B)`, the parser
+stores the literal text `(A -> B)` in the definition’s `Description` field.
 
 A `define` entry holds its signature in `Signature` and its ordered body in
 `Children`. To interpret a call, select its declaration and call

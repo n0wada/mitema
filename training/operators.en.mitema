@@ -11,6 +11,10 @@ motif :> [angel - wings, crown - jewels]  # A wingless angel and a crown without
 
 ["= Synonymy and description"]
 cloak = "mantle"  # In this story, the traveler’s cloak is also called a mantle.
+cloak = "clothing"."mantle"  # A synonym for mantle under clothing.
+cloak = "clothing.mantle"  # A synonym for one name containing a dot.
+cloak = "clothing".mantle  # A partially quoted path is a description.
+cloak = "clothing"."mantle" or a similar garment  # Further text makes this a description.
 rainwear = "cloak" or a similar garment  # The text after the quote makes the entire line’s right-hand side a description.
 sunrise = the moment the Sun appears above the horizon  # We call it sunrise when the Sun peeks over the horizon.
 hometown = "home"  # The traveler calls the town where he grew up “home.”
@@ -163,13 +167,11 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 
 [[Syntax examples]]
 
-[Nominalization and binding]
+[Nominalization]
 """Parentheses turn a relation into a term. Whether a theft occurred remains open."""
 (Taro -[steals]-> jewel) -[denied by]-> Taro
-allegation = (Taro -[steals]-> jewel)
-police -[investigate]-> allegation  # Here the allegation concerns Taro.
-allegation = (Jiro -[steals]-> jewel)  # Rebind the same name.
-detective -[investigates]-> allegation  # Here the allegation concerns Jiro.
+police -[investigate]-> (Taro -[steals]-> jewel)
+detective -[investigates]-> (Jiro -[steals]-> jewel)
 (Taro -[steals]-> jewel) ~ (Jiro -[steals]-> jewel)  # Compare the two allegations directly.
 
 [define Declaring applications]

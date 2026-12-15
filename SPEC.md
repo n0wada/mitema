@@ -129,34 +129,31 @@ A nominalized relation can appear on either side of a relation, in a list, as an
 
 ## 4. Definitions and relations
 
-### 4.1 Synonymy, descriptions, and binding
+### 4.1 Synonymy and descriptions
 
-Only a single double-quoted string covering the entire right-hand side of `=` gives a synonym for the term on the left. An opening `(` at the start of the right-hand side introduces a binding. Other text describes the term.
+The entire right-hand side of `=` must be a double-quoted string or a path with every component individually double-quoted to express synonymy. Other text describes the term.
 
 ```text
 cloak = "mantle"  # Synonym
+cloak = "clothing"."mantle"  # Two path components
+cloak = "clothing.mantle"  # One name containing a dot
+cloak = "clothing".mantle  # Description
+cloak = clothing."mantle"  # Description
+cloak = "clothing"."mantle" or a similar garment  # Description
 cloak = "mantle" or a similar garment  # Description
 cloak = a loose outer garment
 shadow = the image a puppet casts on the wall
 ```
 
 - Outside an initial quoted string, a description ends at the first line break, end of input, or `#`, whichever comes first. Leading and trailing horizontal whitespace is trimmed. Internal whitespace, commas, parentheses, operators, `not`, and `?` are part of the text.
-- If the right-hand side begins with `"`, only horizontal whitespace and an optional trailing annotation may follow the closing quote for the string to count as a synonym. If more text follows, the description includes the entire right-hand side with its quotation marks. The initial quoted string can contain line breaks, whitespace, and `#`. Double a `"` inside it. A closing quote is required.
+- Each path component must be a nonempty, single-line name. Horizontal whitespace may surround the separating `.`. A dot inside quotes belongs to the name. A single quoted synonym can span lines.
+- Only horizontal whitespace and an optional annotation may follow the final quote of a synonym. Further text makes the entire right-hand side a description, including its quotation marks. Inside quotes, `#` is literal. Double a `"` to include it. Each opening quote requires a closing quote.
 
 All forms require a nonempty right-hand side. `term = ""` is invalid. A definition with `=` cannot carry a relation status (Section 4.5).
 
 Within a file, if several descriptions apply to the same term at the same top level, in the same section, and under the same view, the last description takes effect. Descriptions in different locations or views apply independently. The parser retains all descriptions in source order. All synonyms are retained independently of descriptions.
 
-`name = (relation)` binds a single identifier to a nominalized relation. The closing parenthesis ends the binding and may be followed by an annotation. Parentheses can occur within a description. `X = (note)` is invalid because it lacks a relation.
-
-```text
-allegation = (Taro -[steals]-> jewel)
-police -[investigate]-> allegation
-allegation = (Jiro -[steals]-> jewel)
-detective -[investigates]-> allegation
-```
-
-Rebinding the same name in the same file, top level, section, and view replaces its binding for subsequent references. The police investigate the allegation about Taro and the detective investigates the one about Jiro. Reopening the same location and view resumes its latest bindings. Each `define` body has its own scope. Descriptions and synonyms leave bindings intact. The parser preserves all bindings in source order.
+For example, in `X = (A -> B)`, the description is the literal text `(A -> B)`, including the parentheses.
 
 ### 4.2 Relation operators
 
@@ -164,7 +161,7 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Give a synonym or description, or bind a name to a relation. | `cloak = "mantle"`, `shadow = the image a puppet casts on the wall` |
+| `=` | Give a synonym or description. | `cloak = "mantle"`, `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : [rock wall, entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |
@@ -261,7 +258,7 @@ A mapping between relations is a standalone statement with a single `~>` between
 
 ### 5.2 Statements within a view
 
-`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, bindings, relations, standalone applications, and `~>` statements.
+`view name { ... }` groups statements from a named point of view. Open a view directly under a top level or within a section. Its body can contain definitions, relations, standalone applications, and `~>` statements.
 
 ```text
 [[Allegory of the Cave]]
@@ -308,7 +305,7 @@ Each parameter in a signature takes the form of a name, a relation expression, o
 | Signature | How a call matches |
 |---|---|
 | `define interpret(X => Y, Z)` | In `interpret(cave => visible world, shadow)`, X receives `cave`, Y receives `visible world`, and Z receives `shadow`. A relation must match the order of the links, their operators, labels, and negation. If a label is an application, its arguments must also match. |
-| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the synonym matches by value and X receives the left-hand term `shadow`. |
+| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the synonym matches component by component and X receives the left-hand term `shadow`. |
 
 ## 7. Doc comments, annotations, and metadata
 
@@ -409,7 +406,7 @@ view North Wind {
 
 `@id(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. `@id(north_wind)` belongs to the view block, and the inner `@source(aesop)` belongs to the relation inside it. Placement and braces determine ownership. Child entries do not inherit metadata.
 
-Metadata can attach to top levels, sections, views, `define` declarations, definitions, bindings, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
+Metadata can attach to top levels, sections, views, `define` declarations, definitions, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
 
 ## 8. EBNF
 
@@ -451,7 +448,7 @@ body_line  ::= spacer | { metadata_line } ( view_block | define_block | entry ) 
 view_block   ::= "view" name "{" NL { blank | [ notes ] entry_line } "}" ;
 define_block ::= "define" name "(" [ parameter { "," parameter } ] ")" "{" NL
                  { blank | [ notes ] ( entry_line | doc_line ) } "}" ;
-parameter    ::= marked_name [ "=" STRING | edge marked_name { edge marked_name } ] ;
+parameter    ::= marked_name [ "=" synonym | edge marked_name { edge marked_name } ] ;
 entry_line   ::= { metadata_line } entry [ ANNOTATION ] NL ;
 doc_line     ::= DOC_COMMENT NL ;
 
@@ -466,9 +463,9 @@ A document's `body` may be empty. Consecutive `doc_line` entries immediately fol
 ### 8.2 Statements and relation expressions
 
 ```ebnf
-entry      ::= definition | binding | relation | mapping | [ "not" ] call_statement ;
-definition ::= term "=" ( STRING | DEFINITION_TEXT ) ;
-binding    ::= name "=" nominal ;
+entry      ::= definition | relation | mapping | [ "not" ] call_statement ;
+definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
+synonym    ::= STRING | QUOTED_IDENT "." QUOTED_IDENT { "." QUOTED_IDENT } ;
 mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { blank | [ notes ] map_line } "}" ;
 map_line   ::= { metadata_line } term "->" term [ ANNOTATION ] NL ;
@@ -484,7 +481,7 @@ transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 call_statement ::= application | emphasis application emphasis ;
 application    ::= name "(" [ argument { "," argument } ] ")" ;
 argument       ::= value | marked_list | uncertain_argument
-                 | term "=" STRING | single_edge | chain ;
+                 | term "=" synonym | single_edge | chain ;
 ```
 
 In the statement `A -> B, C`, the comma enumerates the terms on the right. In `F(A -> B, C)`, the comma separates two arguments, `A -> B` and `C`. Write `F(A -> [B, C])` to pass the entire relation as a single argument.
