@@ -15,7 +15,7 @@ func TestMultiwordNames(t *testing.T) {
 		{"**red apple** ~ [green apple, red pear?]", `**"red apple"** ~ ["green apple", "red pear"?]`},
 		{"do not enter -> warning sign", `"do not enter" -> "warning sign"`},
 		{"not take off(blue cloak)", `not "take off"("blue cloak")`},
-		{"first person |> call by(last name)", `"first person" |> "call by"("last name")`},
+		{"call by(first person, last name)", `"call by"("first person", "last name")`},
 		{"first name = keep  the\tspacing", `"first name" = keep  the` + "\tspacing"},
 	} {
 		var trees [2]*File

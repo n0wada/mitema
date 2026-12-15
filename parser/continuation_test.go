@@ -10,7 +10,7 @@ func TestLineContinuation(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		join := " \\" + nl + "\t"
 		for _, pair := range [][2]string{
-			{"序盤 ==> 中盤" + join + "==> [B,C]" + join + "|> いれかえ(D) ==> 終盤", "序盤 ==> 中盤 ==> [B,C] |> いれかえ(D) ==> 終盤"},
+			{"序盤 ==> 中盤" + join + "==> いれかえ([B,C]," + join + "D) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
 			{"説明 =" + join + "前半" + join + "後半", "説明 = 前半 後半"},
 			{"F(A =" + join + "\"説明\")", "F(A = \"説明\")"},
 		} {

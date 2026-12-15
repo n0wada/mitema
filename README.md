@@ -49,8 +49,8 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `~` | Similarity. The two terms resemble each other. | `father ~ son` |
 | `~>` | Mapping. Map the left side to the right side. | `blue line on a map ~> river` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
-| `->` | Link terms through metonymy, association, or an attribute. | `North Wind -> cold` |
-| `=>` | Express a metaphor or symbolism. | `Sun => persuasion` |
+| `->` | Association. The term on the left brings the term on the right to mind. | `North Wind -> cold` |
+| `=>` | Symbolic relation. The term on the left symbolizes the concept on the right. | `Sun => persuasion` |
 | `:=` | Predication. Attach an attribute or capability to the term on the left. | `traveler := wearing(cloak)` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |

@@ -3,7 +3,7 @@ package mitema
 import "testing"
 
 func TestZeroArgumentDefine(t *testing.T) {
-	f, err := Parse("[[X]]\ndefine 変化() {\n}\n変化()\nF(変化())\nA=[変化()]=>A'=[変化]=>B\nA |> 変化()")
+	f, err := Parse("[[X]]\ndefine 変化() {\n}\n変化()\nF(変化())\nA=[変化()]=>A'=[変化]=>B\n変化(A)")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,11 +30,11 @@ func TestZeroArgumentDefine(t *testing.T) {
 	if bindings, err := decl.Bind(*ops[0].LabelApplication); err != nil || len(bindings) != 0 {
 		t.Fatalf("zero-argument label: bindings=%v, err=%v", bindings, err)
 	}
-	piped := entries[4].Left.Items[0].Atoms[0]
-	if len(piped.Arguments) != 1 || piped.Arguments[0].Name != "A" {
-		t.Fatalf("unexpected pipe arguments: %+v", piped)
+	withArg := entries[4].Left.Items[0].Atoms[0]
+	if len(withArg.Arguments) != 1 || withArg.Arguments[0].Name != "A" {
+		t.Fatalf("unexpected arguments: %+v", withArg)
 	}
-	for _, a := range []Atom{piped, {Name: call.Name}} {
+	for _, a := range []Atom{withArg, {Name: call.Name}} {
 		if _, err := decl.Bind(a); err == nil {
 			t.Fatalf("unexpected match: %+v", a)
 		}

@@ -1,7 +1,8 @@
 [[Basic operator examples]]
 
 ["+ Combination and - privation"]
-clock - hands => time standing still  # A clock without hands suggests that time has stopped.
+house + garden -> summer vacation  # Picturing the house and garden together reminds me of summer vacation.
+clock - hands => time standing still  # In this painting, a clock without hands symbolizes time standing still.
 bird - wings => loss of freedom  # The wingless bird symbolizes the loss of freedom.
 clock - hands + sand => eternity  # A clock with sand and no hands symbolizes eternity.
 book - text - illustrations -> blank pages  # A book without text or illustrations brings blank pages to mind.
@@ -92,31 +93,38 @@ triangle | quadrilateral | pentagon  # Triangles, quadrilaterals, and pentagons 
 spring | summer | autumn | winter  # Spring, summer, autumn, and winter are each a season.
 coercion | persuasion  # Coercion and persuasion are two ways of influencing someone.
 
-["-> Associations and metonymy"]
+["-> Association"]
+"""Record what the term on the left brings to mind. Compare the dove and the broken clock with the same examples in the next section."""
+dove -> peace  # Seeing a dove brings peace to mind.
+broken clock -> attachment to the past  # A broken clock makes me think of holding on to the past.
 North Wind -> cold  # The words “North Wind” bring cold air to mind.
 Sun -> [light, warmth]  # The Sun makes me think of light and warmth.
 steam whistle -> harbor  # The sound of a steam whistle brings the harbor to mind.
-freshly baked bread -> toasty aroma  # Freshly baked bread has a toasty aroma.
+freshly baked bread -> toasty aroma  # The words “freshly baked bread” bring back that warm, toasty smell.
 sound of wind chimes -> summer  # Wind chimes remind me of summer.
 scent of the sea -> hometown  # The smell of the sea reminds the traveler of home.
-white coat -> doctor  # In this passage, “white coat” refers to the doctor wearing it.
-auditorium -> audience  # In “the auditorium erupted in laughter,” the auditorium stands for the people in it.
-applause -> [praise, welcome]  # Applause can convey both praise and welcome.
+white coat -> doctor  # Seeing a white coat makes me think of a doctor.
+auditorium -> audience  # The empty auditorium reminds me of the audience that filled it last night.
+applause -> [praise, welcome]  # The sound of applause brings praise and welcome to mind.
 old photograph -> nostalgia  # An old photograph stirs up feelings of nostalgia.
 
-["=> Metaphor and symbolism"]
+["=> Symbolic relation"]
+"""Record what the motif on the left symbolizes in a particular work or design."""
+dove => peace  # In this poster, the dove symbolizes peace.
+broken clock => attachment to the past  # The set designer puts a broken clock on stage to symbolize the protagonist’s attachment to the past.
 North Wind => coercion  # In the fable, the North Wind symbolizes the use of force to make someone comply.
 Sun => persuasion  # The Sun symbolizes persuasion that encourages someone to act willingly.
 dawn => a fresh start  # The dawn at the end of the story represents a fresh start.
 fork in the road => a choice in life  # The fork in the road in the poem represents a life choice.
 bridge linking two banks => reconciliation  # The bridge between the two banks symbolizes reconciliation in the painting.
 empty birdcage => freedom  # The cage left empty after the bird flies away suggests freedom.
-stopped clock => attachment to the past  # In this novel, a stopped clock represents a fixation on the past.
+faded photograph => attachment to the past  # In this novel, the faded photograph the protagonist keeps symbolizes an attachment to the past.
 bud that survived the winter => hope  # The bud that survived a harsh winter symbolizes hope.
 maze => inner conflict  # The maze in the play represents the protagonist’s inner conflict.
-flickering light => fading memory  # The dying light evokes a memory slowly fading away.
+dying light => fading memory  # The dying light in this poem symbolizes a memory slowly fading away.
 
 [":= Predication"]
+freshly baked bread := fragrant  # This loaf has a warm, toasty smell.
 traveler := wearing(cloak)  # The traveler is wearing a cloak.
 cloak := color(navy blue)  # This cloak is navy blue.
 sailing ship := name(Asanagi Maru)  # The sailing ship is called the Asanagi Maru.
@@ -184,7 +192,7 @@ belongings(traveler, [map, water bottle, compass])  # Pass the three things the 
 define cast(actor, role) {
   actor -[plays]-> role
 }
-Haruko |> cast(Sun)  # Equivalent to cast(Haruko, Sun). Haruko plays the Sun.
+cast(Haruko, Sun)  # Haruko plays the Sun.
 
 define interpretSymbol(subject => meaning, interpreter) {
   interpreter -[interprets]-> subject
@@ -228,7 +236,7 @@ view traveler {
 view prisoner {
   shadow = reality itself
   shadow not -> imitation
-}  # To the prisoner, the shadow is real. He sees no reason to call it an imitation.
+}  # To the prisoner, the shadow is reality itself. Seeing it does not bring an imitation to mind.
 
 view freed prisoner {
   shadow = the image a puppet casts on the wall
@@ -261,6 +269,7 @@ view director {
 }  # The director casts Haruko as the Sun and uses stage lighting to represent sunlight.
 
 ["~> Mapping terms and relations"]
+"""Inside a mapping block, -> pairs elements of the source with their counterparts in the target."""
 blue line on a map ~> river  # The blue line on the map corresponds to the actual river.
 rest in a score ~> window partway down a corridor  # A pause in the music becomes a place to stop and look out the window.
 line break in a poem ~> stair landing  # Moving to the next line of a poem parallels turning on a landing as you climb the stairs.

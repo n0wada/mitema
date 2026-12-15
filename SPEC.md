@@ -87,23 +87,11 @@ Enclose a list in square brackets and separate its elements with commas. An empt
 
 An application can stand alone as a statement, as in `prisoner(Alex)`, or serve as a term in a relation, as in `prisoner(Alex) -[sees]-> shadow`. Both forms work without a declaration. Use `A()` for a call with no arguments. An unnamed argument list such as `(A, B)` and a call written with square brackets such as `A[...]` are invalid.
 
-Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted descriptions. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. Only a single name can carry `?` when passed directly as an argument. This also applies to the first argument supplied by a pipe.
+Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted descriptions. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. Only a single name can carry `?` when passed directly as an argument.
 
 Commas at the outermost level inside the parentheses separate arguments. To list several terms on the right of a relation within one argument, use brackets, as in `interpret(cave => [visible world, ignorance], shadow)`. The relation remains part of the call.
 
-### 3.3 Pipes
-
-`term |> name(arguments)` passes the term on the left as the first argument of the call on the right. Parentheses are required. Use `()` when there are no additional arguments. A list passes as a single argument in its entirety. Any additional arguments follow in source order.
-
-```text
-prisoner |> freed() |> observer()  # observer(freed(prisoner))
-fire + puppet |> projection() -> shadow  # projection(fire + puppet) -> shadow
-bound prisoner ==> [ankle chains, neck chain] |> release(prisoner) ==> freed prisoner
-```
-
-`+` and `-` form combinations first. Pipes then apply from left to right, and relation operators connect the resulting terms. In the last example, the middle term of the chain is `release([ankle chains, neck chain], prisoner)`. A piped application matches a `define` declaration in exactly the same way as an ordinary call.
-
-### 3.4 Emphasis
+### 3.3 Emphasis
 
 Enclose an expression in matching runs of asterisks (`*`). The number of asterisks on each side gives the level of emphasis, from one to five. Emphasis applies only to the enclosed occurrence. Other occurrences of the same name are independent.
 
@@ -116,7 +104,7 @@ cave : *****[rock wall, entrance]*****
 
 The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, doc comments, and annotations are literal text.
 
-### 3.5 Unknown terms
+### 3.4 Unknown terms
 
 Use the constant `??` in a term position when the identity of the referent is unknown.
 
@@ -164,21 +152,23 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 | `~` | Similarity. The two terms resemble each other. | `father ~ son` |
 | `~>` | Mapping. Map the left side to the right side (Section 5.1). | `blue line on a map ~> river` |
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
-| `->` | Link terms through metonymy, association, an attribute, or another connection in meaning. | `North Wind -> cold` |
-| `=>` | Express a metaphor or symbol. The term on the left stands for the meaning on the right. | `North Wind => coercion`, `Sun => Form of the Good` |
+| `->` | Association. The term on the left brings the term on the right to mind. | `North Wind -> cold` |
+| `=>` | Symbolic relation. The term on the left symbolizes the concept on the right. | `North Wind => coercion`, `Sun => Form of the Good` |
 | `:=` | Predication. Assign an attribute or capability to the term on the left. | `prisoner := bound(chains)` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. | `North Wind -[blows at]-> traveler` |
 | `==>`, `=[label]=>` | The term on the left becomes the term on the right. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
 | `+` | Combination. Add a component to form a single term. | `house + garden` |
 | `-` | Privation. Form a term that lacks the specified component. | `clock - hands` |
 
-`means of influence > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. `A|B|>F()` means `A | F(B)`. Quote a name containing `|`, as in `"A|B"`.
+`means of influence > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a `|` chain is affirmed, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. Quote a name containing `|`, as in `"A|B"`.
 
 `clothing > cloak` classifies a cloak as a kind of clothing. `clothing :> cloak` gives a cloak as an example of clothing. An example can also be an individual item, as in `cloak :> the traveler’s cloak`. A list such as `clothing :> [cloak, shirt]` gives examples without claiming to cover every possibility.
 
 `father ~ son` and `son ~ father` express the same similarity. A chain such as `A ~ B ~ C` relates adjacent pairs only. It leaves the similarity of A and C open. The mapping operator `~>` specifies a direction and is read as a single symbol even without spaces, as in `A~>B`. Quote a name containing `~`, as in `"A~B"`.
 
-`->` links meanings without specifying a time order. For example, `chains -> confinement` can be read as metonymy, with the instrument standing for the confinement it imposes.
+`dove -> peace` records that a dove brings peace to mind. `dove => peace` records that a dove symbolizes peace in a particular work or design. The `->` operator implies no time order.
+
+Use `broken clock => attachment to the past` to interpret what a broken clock symbolizes or to find a motif that conveys attachment to the past. In both cases, write the motif on the left and the concept it symbolizes on the right.
 
 `cave : [rock wall, entrance]` identifies the rock wall and the entrance as parts of the cave. The list leaves open whether the cave has other parts. In `cave : wall with shadows`, the words after the colon name a part of the cave.
 
@@ -458,9 +448,9 @@ operator   ::= ":" | ">" | ":>" | "~" | "<>" | "|" | "=>" | "->" | ":=" | diagra
 diagram_arrow        ::= "-->" | "-[" [ name ] "]->" ;
 transformation_arrow ::= "==>" | "=[" [ name | application ] "]=>" ;
 
-call_statement ::= application | emphasis application emphasis | pipe ;
+call_statement ::= application | emphasis application emphasis ;
 application    ::= name "(" [ argument { "," argument } ] ")" ;
-argument       ::= value | marked_list | pipe | uncertain_name
+argument       ::= value | marked_list | uncertain_name
                  | term "=" STRING | single_edge | chain ;
 ```
 
@@ -486,15 +476,12 @@ uncertain_name ::= marked_name "?" ;
 uncertain_path ::= ( path | emphasis path emphasis ) "?" ;
 
 term        ::= item | marked_list ;
-item        ::= value | unknown | pipe ;
-pipe        ::= scalar_pipe | marked_list pipe_tail ;
-scalar_pipe ::= ( value | uncertain_name ) pipe_tail ;
-pipe_tail   ::= "|>" application { "|>" application } ;
+item        ::= value | unknown ;
 marked_list ::= list | emphasis list emphasis ;
 list        ::= "[" [ item { "," item } ] "]" ;
 
 right_term  ::= right_item | marked_right_list ;
-right_item  ::= value | unknown | uncertain_path | scalar_pipe | marked_right_list pipe_tail ;
+right_item  ::= value | unknown | uncertain_path ;
 marked_right_list ::= right_list | emphasis right_list emphasis ;
 right_list  ::= "[" ( [ list_space ] | list_item { "," [ ANNOTATION ] list_item } ) "]" ;
 list_space  ::= NL { blank } ;
@@ -503,6 +490,6 @@ list_item   ::= [ list_space [ notes ] ] right_item [ ANNOTATION ] [ list_space 
 
 The opening and closing `emphasis` markers must contain the same number of asterisks. Each run of asterisks forms one token. Runs of six or more are invalid.
 
-`value` covers names, applications, and combinations of these joined by `+` or `-`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, including the first argument supplied by a pipe, it must be a single name.
+`value` covers names, applications, and combinations of these joined by `+` or `-`. A `?` must immediately follow the name, path, or closing emphasis marker. When an uncertain term is passed directly as an argument, it must be a single name.
 
-Lists on the right of a relation follow `right_list`. In `North Wind -> [gale, cold?] |> classify()`, the entire list, including the uncertain item, becomes the first argument of `classify`. The resulting application is the right-hand side of the relation. Section 7.3 governs line breaks and annotations within the list.
+Lists on the right of a relation follow `right_list`. Section 7.3 governs line breaks and annotations within the list.

@@ -305,7 +305,7 @@ func (p *parser) next() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
-	for _, op := range []string{"~>", "|>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
+	for _, op := range []string{"~>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
@@ -411,13 +411,13 @@ func (p *parser) atom() (Atom, error) {
 		if len(a.Name.Parts) != 1 {
 			return a, p.errorf("適用名に階層は使えません")
 		}
-		a.Arguments, e = p.callArguments([]Argument{})
+		a.Arguments, e = p.callArguments()
 	}
 	return a, e
 }
 
-// A pipe supplies the first argument before parsing the explicit ones.
-func (p *parser) callArguments(args []Argument) ([]Argument, error) {
+func (p *parser) callArguments() ([]Argument, error) {
+	args := []Argument{}
 	if err := p.expect("("); err != nil {
 		return nil, err
 	}
@@ -526,11 +526,11 @@ func (p *parser) item(right bool) (Item, error) {
 		if len(i.Atoms) != 1 || i.Atoms[0].Arguments != nil {
 			return i, p.errorf("この項に ? は付けられません")
 		}
+		if !right {
+			return i, p.errorf("左辺の項に ? は付けられません")
+		}
 		i.Uncertain = true
 		e = p.next()
-		if e == nil && !right && p.tok.syntax() != "|>" {
-			return i, p.errorf("左辺の ? はパイプで渡す引数にだけ付けられます")
-		}
 	}
 	return i, e
 }
@@ -546,44 +546,6 @@ func (p *parser) startsList() bool {
 }
 
 func (p *parser) term(right bool) (Term, error) {
-	left, err := p.baseTerm(right)
-	if err != nil {
-		return Term{}, err
-	}
-	for p.tok.syntax() == "|>" {
-		arg, err := p.directArgument(left)
-		if err != nil {
-			return Term{}, err
-		}
-		if err = p.next(); err != nil {
-			return Term{}, err
-		}
-		name, err := p.name()
-		if err != nil {
-			return Term{}, err
-		}
-		args, err := p.callArguments([]Argument{arg})
-		if err != nil {
-			return Term{}, err
-		}
-		call := Atom{Name: Name{Parts: []string{name}}, Arguments: args}
-		left = Term{Items: []Item{{Atoms: []Atom{call}}}}
-	}
-	return left, nil
-}
-
-// listItem requires a single item after pipes have been resolved.
-func (p *parser) listItem(right bool) (Item, error) {
-	t, err := p.term(right)
-	if err != nil {
-		return Item{}, err
-	}
-	if t.List {
-		return Item{}, p.errorf("リストの要素にリストは置けません")
-	}
-	return t.Items[0], nil
-}
-func (p *parser) baseTerm(right bool) (Term, error) {
 	if !p.startsList() {
 		i, err := p.item(right)
 		return Term{Items: []Item{i}}, err
@@ -629,7 +591,7 @@ func (p *parser) list(right bool) (Term, error) {
 			e = p.next()
 			return t, e
 		}
-		i, err := p.listItem(right)
+		i, err := p.item(right)
 		if err != nil {
 			return t, err
 		}
@@ -723,7 +685,7 @@ func (p *parser) op() (Operator, bool, error) {
 			}
 			o.Label = s
 			if start == "=[" && p.tok.syntax() == "(" {
-				args, e := p.callArguments([]Argument{})
+				args, e := p.callArguments()
 				if e != nil {
 					return o, false, e
 				}
@@ -778,7 +740,7 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 			if e := p.next(); e != nil {
 				return r, e
 			}
-			i, e := p.listItem(true)
+			i, e := p.item(true)
 			if e != nil {
 				return r, e
 			}

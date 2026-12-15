@@ -264,8 +264,22 @@ func TestSyntax(t *testing.T) {
 	}
 }
 
+func TestRejectPipeOperator(t *testing.T) {
+	for _, src := range []string{
+		"A |> F()", "A|>F()|>G()", "A|B|>F()", "X -> [A,B] |> F(C)",
+		"F(A |> G())", "A? |> F()", "A? -> B", "X -> [A |> F(), B]",
+	} {
+		if _, err := Parse("[[X]]\n" + src); err == nil {
+			t.Errorf("accepted %q", src)
+		}
+	}
+	if _, err := Parse("[[X]]\nA|F(B)\nA>B\nG(F(A))\n\"A|>B\" = A |> B"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestAntonymyAndCoHyponymy(t *testing.T) {
-	source := "[[天候]]\n凪|嵐|>象徴()|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not <> 横ばい?"
+	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not <> 横ばい?"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -326,7 +340,7 @@ func TestPrivation(t *testing.T) {
 時計 + 針 - 針 + 砂 => 永遠
 **鳥-翼+車輪**-->絵
 時計-*針*-[描く]->文字盤
-時計-表示(時刻) |> 描画()
+描画(時計-表示(時刻))
 図 -> [時計-針, "A-B"]
 時計-針->静止
 時計 not -> 針`)
@@ -349,7 +363,7 @@ func TestPrivation(t *testing.T) {
 	}
 	call := entries[3].Left.Items[0].Atoms[0].Arguments[0].Term.Items[0].Atoms[1]
 	if !call.Absent || call.Arguments[0].Name != "時刻" {
-		t.Fatalf("unexpected piped combination: %+v", call)
+		t.Fatalf("unexpected combination argument: %+v", call)
 	}
 	items := entries[4].Relation.Terms[1].Items
 	if !items[0].Atoms[1].Absent || items[1].Atoms[0].Name.Parts[0] != "A-B" {
