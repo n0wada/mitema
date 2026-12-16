@@ -119,7 +119,7 @@ func TestDefineMemberChange(t *testing.T) {
 define メンバーいれかえ(A, B) {
  抜けるメンバー = A
  加入メンバー = B
- 注記 = "A"
+ 注記 = [A]
  A ~> B {
   旧 -> 新
  }
@@ -154,14 +154,14 @@ func TestDefineArgumentPatterns(t *testing.T) {
 	f, err := Parse(`[[X]]
 [例]
 @id(例)
-define F(X => Y, Z = "本文, )", W) {
+define F(X => Y, Z = ["本文, )"], W) {
  X -> W
 }
-F(国 => [船, 家], 注 = "本文, )", 羅針盤)
-F(国 > 船, 注 = "本文, )", 羅針盤)
-F(国 => 船, 注 = "別", 羅針盤)
+F(国 => [船, 家], 注 = ["本文, )"], 羅針盤)
+F(国 > 船, 注 = ["本文, )"], 羅針盤)
+F(国 => 船, 注 = [別], 羅針盤)
 F(国 => 船, 羅針盤)
-G(国 => 船, 注 = "本文, )", 羅針盤)`)
+G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
 	if err != nil {
 		t.Fatal(err)
 	}

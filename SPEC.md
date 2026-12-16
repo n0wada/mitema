@@ -24,7 +24,7 @@ Sun => persuasion
 
 A line starting with `===` after optional horizontal whitespace opens a new document. For an untitled document, write `===` alone. The delimiter line is optional for an untitled document at the start of a file.
 
-To give the document a title, follow the delimiter with one or more spaces or tabs and the title, as in `=== The Social Construction of Reality`. The title is the rest of the physical line with leading and trailing horizontal whitespace removed. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. The title is independent of `[[name]]`.
+To give the document a title, follow the delimiter with one or more spaces or tabs and the title, as in `=== The North Wind and the Sun`. The title is the rest of the physical line with leading and trailing horizontal whitespace removed. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. The title is independent of `[[name]]`.
 
 Each document must open its own top level with `[[name]]` before any statements. Before the first top level, a document may contain doc comments immediately after `===` (Section 7.1), blank lines, annotations, and metadata for the top level.
 
@@ -35,6 +35,21 @@ On a line of its own, `[[name]]` opens a top level and `[name]` opens a section 
 A section stays open until the next section, top level, or document begins. Reopening a section under the same top level appends to that section. Reopening `[[name]]` returns to the body of that top level, outside any section. When files are read together as a single sequence, top levels with the same name also accumulate entries.
 
 `[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part of a path separately, as in `["Cave"."Ascent"]`. To use a path as a term, omit the brackets, as in `Cave.Ascent ~> Perception.Change`. Individual concept names are shared across sections, documents, and concatenated files.
+
+When reading multiple files together, write `A.B.C` to refer to a term `C` in section `[B]` under top level `[[A]]` in another file. For example, suppose `fable.mitema` contains this relation.
+
+```text
+[[The North Wind and the Sun]]
+[Contest]
+North Wind -[blows at]-> traveler
+```
+
+In `notes.mitema`, refer to `North Wind` in that relation as `The North Wind and the Sun.Contest.North Wind`.
+
+```text
+[[Interpretation]]
+The North Wind and the Sun.Contest.North Wind => coercion
+```
 
 ## 2. Lexical rules and lines
 
@@ -65,7 +80,7 @@ prisoner ==> freed prisoner \
 
 The backslash must be followed immediately by LF or CRLF and then by a continuation line. Whitespace and annotations cannot follow the backslash on the same line. The parser keeps the preceding space and skips the backslash, the line break, and the indentation on the next line. The example is equivalent to `prisoner ==> freed prisoner ==> prisoner who sees the Sun`.
 
-The same rule applies to unquoted descriptions. Line continuation is disabled inside quoted identifiers, quoted synonyms, annotations, and doc comments.
+The same rule applies to unquoted descriptions. Line continuation is disabled inside quoted identifiers, initial quoted passages in descriptions, annotations, and doc comments.
 
 ## 3. Terms
 
@@ -87,7 +102,7 @@ Enclose a list in square brackets and separate its elements with commas. An empt
 
 An application can stand alone as a statement, as in `prisoner(Alex)`, or serve as a term in a relation, as in `prisoner(Alex) -[sees]-> shadow`. Both forms work without a declaration. Use `A()` for a call with no arguments. An unnamed argument list such as `(A, B)` and a call written with square brackets such as `A[...]` are invalid.
 
-Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with quoted synonyms. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. A direct argument can carry `?` on a single name, an application, a nominalized relation, or a combination.
+Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with synonym lists. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. A direct argument can carry `?` on a single name, an application, a nominalized relation, or a combination.
 
 Commas at the outermost level inside the parentheses separate arguments. To list several terms on the right of a relation within one argument, use brackets, as in `interpret(cave => [visible world, ignorance], shadow)`. The relation remains part of the call.
 
@@ -131,25 +146,16 @@ A nominalized relation can appear on either side of a relation, in a list, as an
 
 ### 4.1 Synonymy and descriptions
 
-The entire right-hand side of `=` must be a double-quoted string or a path with every component individually double-quoted to express synonymy. Other text describes the term.
+A bracketed list of one or more names or paths after `=` makes each element a synonym of the left-hand term. Separate the names with commas. A quoted phrase on its own is a description, including its quotation marks.
 
 ```text
-cloak = "mantle"  # Synonym
-cloak = "clothing"."mantle"  # Two path components
-cloak = "clothing.mantle"  # One name containing a dot
-cloak = "clothing".mantle  # Description
-cloak = clothing."mantle"  # Description
-cloak = "clothing"."mantle" or a similar garment  # Description
-cloak = "mantle" or a similar garment  # Description
+cloak = [clothing.mantle]
 cloak = a loose outer garment
-shadow = the image a puppet casts on the wall
 ```
 
-- Outside an initial quoted string, a description ends at the first line break, end of input, or `#`, whichever comes first. Leading and trailing horizontal whitespace is trimmed. Internal whitespace, commas, parentheses, operators, `not`, and `?` are part of the text.
-- Each path component must be a nonempty, single-line name. Horizontal whitespace may surround the separating `.`. A dot inside quotes belongs to the name. A single quoted synonym can span lines.
-- Only horizontal whitespace and an optional annotation may follow the final quote of a synonym. Further text makes the entire right-hand side a description, including its quotation marks. Inside quotes, `#` is literal. Double a `"` to include it. Each opening quote requires a closing quote.
-
-All forms require a nonempty right-hand side. `term = ""` is invalid. A definition with `=` cannot carry a relation status (Section 4.5).
+- A right-hand side starting with `[` must consist of a nonempty synonym list. Quote names as in Section 2.1. Line breaks and annotations follow the rules for lists on the right of a relation. `=[label]=>` is a transformation arrow.
+- A description must be nonempty. Trim surrounding horizontal whitespace and preserve internal whitespace and punctuation. An initial double-quoted passage can contain `#` and line breaks and requires a closing quote. Outside it, stop at an annotation, the end of the logical line, or the end of input.
+- A definition with `=` cannot carry a relation status (Section 4.5).
 
 Within a file, if several descriptions apply to the same term at the same top level, in the same section, and under the same view, the last description takes effect. Descriptions in different locations or views apply independently. The parser retains all descriptions in source order. All synonyms are retained independently of descriptions.
 
@@ -161,7 +167,7 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Give a synonym or description. | `cloak = "mantle"`, `shadow = the image a puppet casts on the wall` |
+| `=` | Give a synonym or description. | `shadow = the image a puppet casts on the wall` |
 | `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cave : [rock wall, entrance]` |
 | `>` | Hyponymy. The general term is on the left and the more specific term on the right. | `clothing > cloak` |
 | `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |
@@ -294,18 +300,18 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 
 In the call to `release` on the arrow, `restraints` receives the entire list `[ankle chains, neck chain]` and `person` receives `prisoner`. The two lines of the body describe a single act of release that brings about this change.
 
-Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `things removed = restraints` refers to the first argument. `things removed = "restraints"` records `restraints` as a synonym for `things removed`.
+Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `things removed = restraints` refers to the first argument. `things removed = [restraints]` records `restraints` as a synonym for `things removed`.
 
 A declaration with no parameters begins with a signature such as `define unchain() {`. The call `unchain()` can stand alone as a statement or serve as a term.
 
 ### 6.2 Matching arguments
 
-Each parameter in a signature takes the form of a name, a relation expression, or a definition expression with a quoted synonym. Parameter names must be unique throughout the signature.
+Each parameter in a signature takes the form of a name, a relation expression, or a definition expression with a synonym list. Parameter names must be unique throughout the signature.
 
 | Signature | How a call matches |
 |---|---|
 | `define interpret(X => Y, Z)` | In `interpret(cave => visible world, shadow)`, X receives `cave`, Y receives `visible world`, and Z receives `shadow`. A relation must match the order of the links, their operators, labels, and negation. If a label is an application, its arguments must also match. |
-| `define takeAsReal(X = "reality itself")` | In `takeAsReal(shadow = "reality itself")`, the synonym matches component by component and X receives the left-hand term `shadow`. |
+| `define takeAsReal(X = [reality itself])` | In `takeAsReal(shadow = [reality itself])`, the lists match in order, comparing each name component by component and X receives the left-hand term `shadow`. |
 
 ## 7. Doc comments, annotations, and metadata
 
@@ -426,12 +432,11 @@ Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The gra
 |---|---|
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separator `.` |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
-| `STRING` | A nonempty synonym in double quotes, possibly spanning lines (Section 4.1) |
-| `DEFINITION_TEXT` | A nonempty description after `=`, including an initial quoted string if followed by further text. It cannot start with `(`. Process line continuations and stop before an annotation or the end of the line. |
+| `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Process line continuations and stop before an annotation or the end of the line. |
 | `ANNOTATION` | An annotation from `#` up to the end of the line, excluding the line break |
 | `DELIMITER` | The content of a line with `===` and an optional document title (Section 1.1) |
 | `DOC_COMMENT` | A single-line or multiline doc comment (Section 7.1). The following `NL` accounts for the end of the closing line. |
-| `NL` | The end of a logical line. Line breaks within a `STRING` or multiline `DOC_COMMENT` are part of that token. |
+| `NL` | The end of a logical line. Line breaks within the initial quoted part of `DEFINITION_TEXT` or multiline `DOC_COMMENT` are part of that token. |
 | `EOF` | End of input |
 
 ### 8.1 Documents and blocks
@@ -465,7 +470,8 @@ A document's `body` may be empty. Consecutive `doc_line` entries immediately fol
 ```ebnf
 entry      ::= definition | relation | mapping | [ "not" ] call_statement ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
-synonym    ::= STRING | QUOTED_IDENT "." QUOTED_IDENT { "." QUOTED_IDENT } ;
+synonym    ::= "[" synonym_item { "," [ ANNOTATION ] synonym_item } "]" ;
+synonym_item ::= [ list_space [ notes ] ] path [ ANNOTATION ] [ list_space ] ;
 mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { blank | [ notes ] map_line } "}" ;
 map_line   ::= { metadata_line } term "->" term [ ANNOTATION ] NL ;

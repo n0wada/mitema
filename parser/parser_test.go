@@ -24,7 +24,7 @@ func TestLineEndings(t *testing.T) {
 		}
 		d := f.Documents[0]
 		entries := d.Tops[0].Entries
-		if *d.Header != "原文"+nl || entries[0].Description != "a"+nl+"b" || entries[1].Position.Line != 8 {
+		if *d.Header != "原文"+nl || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 8 {
 			t.Errorf("unexpected newline handling for %q", nl)
 		}
 	}
@@ -260,7 +260,7 @@ func TestSyntax(t *testing.T) {
 	if len(r.Operators) != 2 || !r.Operators[1].Negated || r.Operators[1].Label != "儀式" {
 		t.Fatalf("relation: %+v", r)
 	}
-	if s.Entries[3].Description != "一行目\nC# と \"引用\"" {
+	if s.Entries[3].Description != "\"一行目\nC# と \"\"引用\"\"\"" {
 		t.Fatalf("description: %q", s.Entries[3].Description)
 	}
 }
@@ -362,14 +362,15 @@ func TestAttributeAttachment(t *testing.T) {
 	}
 }
 
-func TestQuotedSynonymPath(t *testing.T) {
+func TestSynonymPath(t *testing.T) {
 	for _, tc := range []struct {
 		rhs   string
 		parts []string
 	}{
-		{`"服装"."マント"`, []string{"服装", "マント"}},
-		{`"服装.マント"`, []string{"服装.マント"}},
-		{`"Outer wear" . "A.B"."C#""D" # note`, []string{"Outer wear", "A.B", `C#"D`}},
+		{`[服装.マント]`, []string{"服装", "マント"}},
+		{`["服装.マント"]`, []string{"服装.マント"}},
+		{`[Outer wear . "A.B"."C#""D"] # note`, []string{"Outer wear", "A.B", `C#"D`}},
+		{`"服装"."マント"`, nil},
 		{`服装.マント`, nil},
 		{`"服装".マント`, nil},
 		{`服装."マント"`, nil},
@@ -386,7 +387,7 @@ func TestQuotedSynonymPath(t *testing.T) {
 			t.Errorf("%q: %+v", tc.rhs, e)
 		}
 	}
-	for _, rhs := range []string{`"服装".""`, `"服装"."未完`, "\"a\nb\".\"c\""} {
+	for _, rhs := range []string{"[]", "[A,]", "[A", "[A] text", "[A+B]", "[F()]", "[??]", "[A?]", "[*A*]", "[(A -> B)]", "[[A]]", `["服装".""]`, `["服装"."未完]`, "[\"a\nb\".\"c\"]"} {
 		if _, err := Parse("[[例]]\n外套 = " + rhs); err == nil {
 			t.Errorf("accepted %s", rhs)
 		}
@@ -395,10 +396,12 @@ func TestQuotedSynonymPath(t *testing.T) {
 
 func TestSynonymPathBinding(t *testing.T) {
 	f, err := Parse(`[[例]]
-define F(X = "服装"."マント") {
+define F(X = [服装.マント, 上着]) {
 }
-F(外套 = "服装"."マント")
-F(外套 = "服装.マント")`)
+F(外套=["服装".マント, 上着])
+F(外套 = ["服装.マント", 上着])
+F(外套 = [服装.マント, 別名])
+F(外套 = [上着, 服装.マント])`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,8 +409,10 @@ F(外套 = "服装.マント")`)
 	if _, err := es[0].Bind(es[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := es[0].Bind(es[2].Left.Items[0].Atoms[0]); err == nil {
-		t.Fatal("a literal dot must not match a path separator")
+	for _, call := range es[2:] {
+		if _, err := es[0].Bind(call.Left.Items[0].Atoms[0]); err == nil {
+			t.Error("mismatched synonym list")
+		}
 	}
 }
 
@@ -416,14 +421,16 @@ func TestWholeSynonym(t *testing.T) {
 		rhs, text string
 		synonym   bool
 	}{
-		{`"マント"`, "マント", true},
-		{"\"マント\" \t# 別名", "マント", true},
+		{`"マント"`, `"マント"`, false},
+		{`"A"."B#C" # 注`, `"A"."B#C"`, false},
+		{`""`, `""`, false},
+		{"[マント] \t# 別名", "マント", true},
 		{`"マント" のようなもの`, `"マント" のようなもの`, false},
 		{`"マント"のようなもの # 注`, `"マント"のようなもの`, false},
 		{`"マント" または "ケープ"`, `"マント" または "ケープ"`, false},
 		{`いわゆる "マント"`, `いわゆる "マント"`, false},
 		{`"A#""B" の例 # 注`, `"A#""B" の例`, false},
-		{`"A#""B" # 注`, `A#"B`, true},
+		{`["A#""B"] # 注`, `A#"B`, true},
 		{"\"マント\" \\\n  のようなもの", `"マント" のようなもの`, false},
 	} {
 		f, err := Parse("[[衣服]]\n外套 = " + tc.rhs)
@@ -435,7 +442,7 @@ func TestWholeSynonym(t *testing.T) {
 			t.Errorf("%q: synonym=%v text=%q", tc.rhs, e.Synonym, e.Description)
 		}
 	}
-	for _, s := range []string{`X = ""`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
+	for _, s := range []string{`F(X = "名")`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
 		if _, err := Parse("[[例]]\n" + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
@@ -443,7 +450,7 @@ func TestWholeSynonym(t *testing.T) {
 }
 
 func TestSynonymAndDescription(t *testing.T) {
-	f, err := Parse("[[衣服]]\n外套 = \"マント\" # 別名\n外套 = マント\n外套 = \"ケープ\"")
+	f, err := Parse("[[衣服]]\n外套=[マント] # 別名\n外套 = マント\n外套 = [ケープ]")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -451,6 +458,30 @@ func TestSynonymAndDescription(t *testing.T) {
 	if !es[0].Synonym || es[1].Synonym || !es[2].Synonym ||
 		es[0].Description != "マント" || es[1].Description != "マント" || es[2].Description != "ケープ" {
 		t.Fatalf("definitions: %+v", es)
+	}
+}
+
+func TestSynonymListAndTransformation(t *testing.T) {
+	f, err := Parse(`[[例]]
+外套=[マント,
+ 北風と太陽.競争.外套, "服装.マント"] # 別名
+氷=[融解]=>水
+氷=[]=>水
+F(氷=[融解]=>水, 外套=[マント])
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Documents[0].Tops[0].Entries
+	paths := es[0].SynonymPaths
+	if !es[0].Synonym || len(paths) != 3 || !slices.Equal(paths[0].Parts, []string{"マント"}) ||
+		!slices.Equal(paths[1].Parts, []string{"北風と太陽", "競争", "外套"}) ||
+		!slices.Equal(paths[2].Parts, []string{"服装.マント"}) || len(es[0].Annotations) != 1 {
+		t.Fatalf("synonyms: %+v", es[0])
+	}
+	args := es[3].Left.Items[0].Atoms[0].Arguments
+	if es[1].Relation.Operators[0].Label != "融解" || es[2].Relation.Operators[0].Kind != "==>" || args[0].Relation == nil || args[1].Definition == nil {
+		t.Fatal("unexpected transformation or synonym")
 	}
 }
 

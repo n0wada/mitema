@@ -12,7 +12,7 @@ func TestLineContinuation(t *testing.T) {
 		for _, pair := range [][2]string{
 			{"序盤 ==> 中盤" + join + "==> いれかえ([B,C]," + join + "D) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
 			{"説明 =" + join + "前半" + join + "後半", "説明 = 前半 後半"},
-			{"F(A =" + join + "\"説明\")", "F(A = \"説明\")"},
+			{"F(A =" + join + "[説明])", "F(A = [説明])"},
 		} {
 			var trees [2]*File
 			for i, s := range pair {
@@ -32,7 +32,7 @@ func TestLineContinuation(t *testing.T) {
 			t.Fatal(err)
 		}
 		entries := f.Documents[0].Tops[0].Entries
-		if len(entries) != 2 || entries[0].Description != raw || f.Annotations[0].Text != "注釈 \\" || entries[1].Position.Line != 4 {
+		if len(entries) != 2 || entries[0].Description != "\""+raw+"\"" || f.Annotations[0].Text != "注釈 \\" || entries[1].Position.Line != 4 {
 			t.Errorf("quoted text, comment or position changed: %+v", f)
 		}
 	}

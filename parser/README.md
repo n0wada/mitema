@@ -24,13 +24,13 @@ document Doc comment. `Document.Title` holds the title from a line such as
 `=== The Social Construction of Reality` or the empty string for an untitled document.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
 and the full sequence of terms. For a definition, `Entry.Synonym` is true when
-the entire right-hand side is a quoted string or a fully quoted path, ignoring
-surrounding whitespace and a trailing annotation. `Entry.SynonymPath.Parts`
-distinguishes `"A"."B"` (two components) from `"A.B"` (one component).
-`Entry.Description` holds the decoded components joined with dots or the
-description with quotation marks preserved. A parameter reference uses
-`Entry.ParameterRef`. An `ArgumentDefinition` matches a quoted synonym
-by comparing its `SynonymPath.Parts` component by component.
+the right-hand side is a nonempty list of names. `Entry.SynonymPaths` and
+`ArgumentDefinition.SynonymPaths` preserve the names in order. Each name's
+`Parts` distinguishes `[A.B]` (two components) from `["A.B"]` (one component).
+For a single synonym, `SynonymPath` also holds that name and `Description`
+holds its components joined with dots. Both fields are empty for multiple
+synonyms. A description preserves quotation marks. A parameter reference uses
+`Entry.ParameterRef`. `Bind` compares synonym lists in order, component by component.
 `Item.Uncertain` applies to the whole item, including applications and
 combinations. A direct argument such as `F(G()?)` preserves the application
 in `Argument.Term` and sets `Argument.Uncertain`.

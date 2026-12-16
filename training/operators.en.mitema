@@ -10,19 +10,17 @@ house + garden =[renovation]=> house + garden - fence  # After the renovation, t
 motif :> [angel - wings, crown - jewels]  # A wingless angel and a crown without jewels are two motifs built around absence.
 
 ["= Synonymy and description"]
-cloak = "mantle"  # In this story, the traveler’s cloak is also called a mantle.
-cloak = "clothing"."mantle"  # A synonym for mantle under clothing.
-cloak = "clothing.mantle"  # A synonym for one name containing a dot.
-cloak = "clothing".mantle  # A partially quoted path is a description.
-cloak = "clothing"."mantle" or a similar garment  # Further text makes this a description.
-rainwear = "cloak" or a similar garment  # The text after the quote makes the entire line’s right-hand side a description.
+cloak = [mantle]  # In this story, the traveler’s cloak is also called a mantle.
+cloak = [clothing.mantle]  # A synonym for mantle under clothing.
+cloak = ["clothing.mantle"]  # A synonym for one name containing a dot.
+cloak = "mantle"  # A description including the quotation marks.
 sunrise = the moment the Sun appears above the horizon  # We call it sunrise when the Sun peeks over the horizon.
-hometown = "home"  # The traveler calls the town where he grew up “home.”
+hometown = [home, home town]
 steam whistle = a whistle that a ship or train sounds as a signal  # Ships and trains use steam whistles to send signals.
 first train = the first train to leave that station each day  # On this timetable, the first train is the day’s earliest departure.
 meeting place = in front of the clock tower at the east exit of the station  # We agreed to meet by the clock tower at the station’s east exit.
-end of the show = "final curtain"  # Both expressions refer to the end of the play.
-signpost = "guidepost"  # The signpost at the fork in the road is also called a guidepost.
+end of the show = [final curtain]  # Both expressions refer to the end of the play.
+signpost = [guidepost]  # The signpost at the fork in the road is also called a guidepost.
 passphrase = On the bridge when the moon rises  # The group chose “On the bridge when the moon rises” as their passphrase.
 winning condition = get the traveler to take off his cloak  # Whoever gets the traveler to take off his cloak wins.
 
@@ -212,16 +210,16 @@ define interpretSymbol(subject => meaning, interpreter) {
 }
 interpretSymbol(dawn => a fresh start, reader)  # The reader interprets dawn as a symbol of a fresh start.
 
-define meetingPoint(place = "meeting spot") {
+define meetingPoint(place = [meeting spot]) {
   destination = place
 }
-meetingPoint(rendezvous point = "meeting spot")  # The synonym matches, so place receives “rendezvous point.”
+meetingPoint(rendezvous point = [meeting spot])  # The synonym matches, so place receives “rendezvous point.”
 
 define gift(item) {
   present = item
-  article = "item"
+  article = [item]
 }
-gift(poetry collection)  # The present is a poetry collection. Quoted “item” is a synonym for “article” and does not refer to the parameter.
+gift(poetry collection)  # The present is a poetry collection. The name “item” in the list is a synonym for “article” and does not refer to the parameter.
 
 define release(restraints, person) {
   what to remove = restraints
@@ -330,7 +328,7 @@ show starts = 1:30 p.m.
 
 [Seating]
 """The # in a seat number is part of the number."""
-twelfth seat = "Row A #12"  # The # inside the quoted synonym is literal.
+twelfth seat = ["Row A #12"]  # The # inside the quoted synonym is literal.
 
 [Running the show]
 """Record how the stage manager cues the start of the show and how the curtain rises."""
@@ -417,18 +415,18 @@ little bird -[flies from]-> nest
 [Story.Homecoming]
 little bird -[returns to]-> nest
 
-[Line continuation and multiline synonyms]
-"""A space and a backslash at the end of a line continue it on the next line. A quoted synonym preserves its line breaks."""
+[Line continuation and multiline synonym lists]
+"""A space and a backslash at the end of a line continue it on the next line. A synonym list can span lines between names."""
 night sky =[dawn]=> dawn sky \
   =[sunrise]=> blue sky  # A single chain of transformations spans two lines.
 aim = use the contrast between light and shadow \
   to convey the little bird’s loneliness  # One space remains between the two parts.
-The Little Bird and the Star = "Little Bird and
-First Star"  # Preserve the line break in the alternate title on the poster.
+The Little Bird and the Star = [Little Bird and First Star,
+  The Bird Who Chased a Star]
 
 [Quotation marks in names and synonyms]
 "the word ""Star"" in the title" -> guidepost  # Double each quotation mark inside the name.
-first star = "the night sky’s ""guide"""  # Double quotation marks inside a synonym too.
+first star = ["the night sky’s ""guide"""]  # Double quotation marks inside a synonym too.
 
 [Nested applications and empty lists]
 color(roof(birdhouse)) = red  # Describe the color of the roof of the birdhouse.

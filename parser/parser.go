@@ -72,9 +72,10 @@ type Relation struct {
 }
 
 type ArgumentDefinition struct {
-	Left        Term
-	Description string
-	SynonymPath Name
+	Left         Term
+	Description  string
+	SynonymPath  Name
+	SynonymPaths []Name
 }
 
 // DocComment documents a document, top level, section, or define.
@@ -99,7 +100,8 @@ type Entry struct {
 	Left          Term
 	Description   string
 	Synonym       bool
-	SynonymPath   Name // Preserves the distinction between "A.B" and "A"."B".
+	SynonymPath   Name // Set for a single synonym.
+	SynonymPaths  []Name
 	Relation      *Relation
 	Right         Term
 	RightRelation *Relation
@@ -774,91 +776,102 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 	return r, nil
 }
 
-// quotedDefinition reads one quoted string, leaving the following text unlexed.
-func (p *parser) quotedDefinition() (string, error) {
-	q := p.src[p.off]
-	p.advance(1)
-	var b strings.Builder
-	closed := false
-	for p.off < len(p.src) {
-		if p.src[p.off] == q {
-			p.advance(1)
-			if p.off < len(p.src) && p.src[p.off] == q {
-				b.WriteByte(q)
-				p.advance(1)
+// Skip initial quoted text without decoding it. The description retains
+// its original spelling, including doubled quotes, line breaks and '#'.
+func (p *parser) skipQuotedDescription() error {
+	for {
+		p.advance(1)
+		for {
+			if p.off == len(p.src) {
+				return p.errorf("定義の引用符が閉じられていません")
+			}
+			if p.src[p.off] != '"' {
+				_, n := utf8.DecodeRuneInString(p.src[p.off:])
+				p.advance(n)
 				continue
 			}
-			closed = true
-			break
+			p.advance(1)
+			if p.off == len(p.src) || p.src[p.off] != '"' {
+				break
+			}
+			p.advance(1)
 		}
-		_, n := utf8.DecodeRuneInString(p.src[p.off:])
-		b.WriteString(p.src[p.off : p.off+n])
-		p.advance(n)
-	}
-	if !closed {
-		return "", p.errorf("定義の引用符が閉じられていません")
-	}
-	return b.String(), nil
-}
-
-// Read only fully quoted components. Leave a dot followed by prose untouched.
-func (p *parser) quotedPath() (Name, error) {
-	var path Name
-	for {
-		part, err := p.quotedDefinition()
-		if err != nil {
-			return Name{}, err
-		}
-		path.Parts = append(path.Parts, part)
+		// Previously quoted paths are now descriptions, including any quoted '#'.
 		rest := strings.TrimLeft(p.src[p.off:], " \t")
 		if !strings.HasPrefix(rest, ".") {
-			break
+			return nil
 		}
 		rest = strings.TrimLeft(rest[1:], " \t")
 		if !strings.HasPrefix(rest, "\"") {
-			break
+			return nil
 		}
 		p.advance(len(p.src) - len(rest) - p.off)
 	}
-	return path, nil
 }
 
-func (p *parser) synonymText(path Name) (string, error) {
-	for _, part := range path.Parts {
-		if part == "" {
-			return "", p.errorf("同義語の名前を空にはできません")
+// A compact definition (x=[y]) shares its prefix with a transformation
+// (x=[y]=>z). Applications and empty labels cannot be synonyms.
+func (p *parser) startsDefinition() bool {
+	if p.tok.syntax() != "=[" {
+		return p.tok.syntax() == "="
+	}
+	look := *p
+	if look.next() != nil || look.tok.syntax() == "]" {
+		return false
+	}
+	if _, err := look.name(); err != nil {
+		return true
+	}
+	return look.tok.syntax() != "(" && !(look.tok.syntax() == "]" && strings.HasPrefix(look.src[look.off:], "=>"))
+}
+
+// synonymList accepts the opening bracket either separately or as part of "=[".
+func (p *parser) synonymList() ([]Name, error) {
+	if p.tok.syntax() == "=" {
+		if err := p.next(); err != nil {
+			return nil, err
 		}
-		if len(path.Parts) > 1 && strings.ContainsAny(part, "\r\n") {
-			return "", p.errorf("同義語の階層名に改行は使えません")
+		if p.tok.syntax() != "[" {
+			return nil, p.errorf("同義語のリストが必要です")
 		}
 	}
-	return strings.Join(path.Parts, "."), nil
+	list, err := p.list(true)
+	if err != nil {
+		return nil, err
+	}
+	if len(list.Items) == 0 {
+		return nil, p.errorf("同義語のリストを空にはできません")
+	}
+	paths := make([]Name, 0, len(list.Items))
+	for _, item := range list.Items {
+		if len(item.Atoms) != 1 || item.Uncertain || item.Atoms[0].Emphasis != NoEmphasis ||
+			item.Atoms[0].Arguments != nil || item.Atoms[0].Nominal != nil {
+			return nil, p.errorf("同義語には名前または階層名が必要です")
+		}
+		paths = append(paths, item.Atoms[0].Name)
+	}
+	return paths, nil
 }
 
-func (p *parser) definitionText() (string, Name, error) {
+// Preserve the single-name fields for callers reading one synonym.
+func singleSynonym(paths []Name) (string, Name) {
+	if len(paths) != 1 {
+		return "", Name{}
+	}
+	return strings.Join(paths[0].Parts, "."), paths[0]
+}
+
+func (p *parser) definitionText() (string, error) {
 	if p.off == len(p.src) {
-		return "", Name{}, p.errorf("説明が必要です")
+		return "", p.errorf("説明が必要です")
 	}
 	start := p.off
 	if p.src[start] == '\'' {
-		return "", Name{}, p.errorf("同義語を囲むにはダブルクォートを使ってください")
+		return "", p.errorf("説明の先頭にシングルクォートは使えません")
 	}
 	if p.src[start] == '"' {
-		path, err := p.quotedPath()
-		if err != nil {
-			return "", Name{}, err
-		}
-		// Keep the original spelling if more text follows the closing quote.
-		look := *p
-		if err := look.skipSpace(); err != nil {
-			return "", Name{}, err
-		}
-		if look.off == len(p.src) || strings.ContainsRune("#\r\n", rune(p.src[look.off])) {
-			value, err := p.synonymText(path)
-			if err != nil {
-				return "", Name{}, err
-			}
-			return value, path, p.next()
+		if err := p.skipQuotedDescription(); err != nil {
+			return "", err
 		}
 	}
 	var b strings.Builder
@@ -867,7 +880,7 @@ func (p *parser) definitionText() (string, Name, error) {
 			end := p.off
 			joined, err := p.continuation()
 			if err != nil {
-				return "", Name{}, err
+				return "", err
 			}
 			if joined {
 				b.WriteString(p.src[start:end])
@@ -881,9 +894,9 @@ func (p *parser) definitionText() (string, Name, error) {
 	b.WriteString(p.src[start:p.off])
 	s := strings.Trim(b.String(), " \t")
 	if s == "" {
-		return "", Name{}, p.errorf("定義の右辺を空にはできません")
+		return "", p.errorf("定義の右辺を空にはできません")
 	}
-	return s, Name{}, p.next()
+	return s, p.next()
 }
 func (p *parser) entry() (Entry, error) {
 	e := Entry{Position: p.tok.pos}
@@ -898,17 +911,24 @@ func (p *parser) entry() (Entry, error) {
 	if err != nil {
 		return e, err
 	}
-	if p.tok.syntax() == "=" {
+	if p.startsDefinition() {
 		if e.Negated {
 			return e, p.errorf("定義を否定できません")
 		}
 		e.Kind = "definition"
-		if err = p.skipSpace(); err != nil {
+		if p.tok.syntax() == "=" {
+			if err = p.skipSpace(); err != nil {
+				return e, err
+			}
+		}
+		if p.tok.syntax() == "=[" || strings.HasPrefix(p.src[p.off:], "[") {
+			e.SynonymPaths, err = p.synonymList()
+			e.Synonym = err == nil
+			e.Description, e.SynonymPath = singleSynonym(e.SynonymPaths)
 			return e, err
 		}
-		e.Description, e.SynonymPath, err = p.definitionText()
-		e.Synonym = len(e.SynonymPath.Parts) != 0
-		if err == nil && !e.Synonym && p.parameters[e.Description] {
+		e.Description, err = p.definitionText()
+		if err == nil && p.parameters[e.Description] {
 			e.ParameterRef = e.Description
 			e.Description = ""
 		}

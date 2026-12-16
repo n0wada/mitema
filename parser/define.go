@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strings"
 )
 
 func plainName(t Term) string {
@@ -33,26 +32,17 @@ func (p *parser) argument() (Argument, error) {
 	if !left.List && left.Items[0].Uncertain {
 		return p.directArgument(left)
 	}
+	if p.startsDefinition() {
+		paths, err := p.synonymList()
+		if err != nil {
+			return Argument{}, err
+		}
+		desc, path := singleSynonym(paths)
+		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc, SynonymPath: path, SynonymPaths: paths}}, nil
+	}
 	if isOp(p.tok.syntax()) || p.tok.syntax() == "not" {
 		r, err := p.relation(left, false)
 		return Argument{Relation: &r}, err
-	}
-	if p.tok.syntax() == "=" {
-		if err := p.skipSpace(); err != nil {
-			return Argument{}, err
-		}
-		if !strings.HasPrefix(p.src[p.off:], "\"") {
-			return Argument{}, p.errorf("引数の定義式には引用した同義語が必要です")
-		}
-		path, err := p.quotedPath()
-		if err != nil {
-			return Argument{}, err
-		}
-		desc, err := p.synonymText(path)
-		if err != nil {
-			return Argument{}, err
-		}
-		return Argument{Definition: &ArgumentDefinition{Left: left, Description: desc, SynonymPath: path}}, p.next()
 	}
 	return p.directArgument(left)
 }
@@ -153,7 +143,7 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 			}
 		case formal.Definition != nil:
 			d := actual.Definition
-			if d == nil || !slices.Equal(d.SynonymPath.Parts, formal.Definition.SynonymPath.Parts) {
+			if d == nil || !slices.EqualFunc(d.SynonymPaths, formal.Definition.SynonymPaths, func(a, b Name) bool { return slices.Equal(a.Parts, b.Parts) }) {
 				return nil, fmt.Errorf("第%d引数の定義が見出しと一致しません", i+1)
 			}
 			bindings[plainName(formal.Definition.Left)] = termArgument(d.Left)
