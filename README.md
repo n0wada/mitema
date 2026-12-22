@@ -12,9 +12,10 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 
 ## Actions and a moral in “The North Wind and the Sun”
 
-When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Start the body of a text file with `[[name]]`, then use `[section name]` to group what happens and how you read it. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
+When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Use `----` to open a space, `===` to open a realm, `[[name]]` to select a theme, and `[name]` to group statements in sections. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
 
 ```text
+=== Aesop’s Fables
 [[The North Wind and the Sun]]
 
 [Contest]
@@ -51,9 +52,15 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
 | `->` | Association. The term on the left brings the term on the right to mind. | `North Wind -> cold` |
 | `=>` | Symbolic relation. The term on the left symbolizes the concept on the right. | `Sun => persuasion` |
-| `:=` | Predication. Attach an attribute or capability to the term on the left. | `traveler := wearing(cloak)` |
+| `:=` | Predication. Tag the subject with an attribute or capability. | `traveler := wearing(cloak)`, `bird := #wing` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
+
+## Schema declarations and applications
+
+In Mitema, a schema represents meaning through elements and their relationships. The general pattern of giving connects a giver, a recipient, and a gift. Both this pattern and the specific act described by `giving(Taro, Hanako, apple)` are schemas.
+
+A definition uses `=` to give synonyms or a description. A schema declaration uses `define` to name a schema and describe its roles and their relationships. You can also start with examples without writing a declaration first.
 
 ## Specification and license
 

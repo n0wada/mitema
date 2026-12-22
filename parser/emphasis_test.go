@@ -7,11 +7,11 @@ func TestEmphasisScope(t *testing.T) {
 *剣* + **天秤** -> **剣 + 天秤**
 天秤 -> **[*公正*?, "**", *??*]**
 F(**"A*B"**?)
-説明 = **本文** # *注釈*`)
+説明 = **本文** ## *注釈*`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	atoms := r.Terms[0].Items[0].Atoms
 	group := r.Terms[1].Items[0]
@@ -26,7 +26,7 @@ F(**"A*B"**?)
 	if a.Name != "A*B" || a.Emphasis != StronglyEmphasized || !a.Uncertain {
 		t.Fatalf("wrong argument: %+v", a)
 	}
-	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != " *注釈*" {
+	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != "*注釈*" {
 		t.Fatal("changed literal asterisks")
 	}
 	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B** ?", "**[A]*", "**", "**A -> B**"} {
@@ -41,11 +41,11 @@ func TestHigherEmphasisLevels(t *testing.T) {
 ***A*** + ****B**** -> *****A + B*****
 A -> *****[****B****?, ***??***, "******"]*****
 *****F(***A***?)*****
-説明 = ******本文****** # ******注釈******`)
+説明 = ******本文****** ## ******注釈******`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	atoms := r.Terms[0].Items[0].Atoms
 	if atoms[0].Emphasis != EmphasisLevel3 || atoms[1].Emphasis != EmphasisLevel4 || r.Terms[1].Items[0].Emphasis != EmphasisLevel5 {
@@ -60,7 +60,7 @@ A -> *****[****B****?, ***??***, "******"]*****
 	if call.Emphasis != EmphasisLevel5 || arg.Emphasis != EmphasisLevel3 || !arg.Uncertain {
 		t.Fatalf("wrong call or argument emphasis: %+v", call)
 	}
-	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != " ******注釈******" {
+	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != "******注釈******" {
 		t.Fatal("changed literal asterisks")
 	}
 }

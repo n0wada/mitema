@@ -1,0 +1,95 @@
+package mitema
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+)
+
+type descriptionKey struct {
+	space, realm, theme, path, term string
+	block                           Position // Each define body has its own descriptions.
+}
+
+func isDescription(e Entry) bool {
+	return e.Kind == "definition" && !e.Synonym
+}
+
+// Use structural identity, including path boundaries and argument order.
+// Emphasis and annotations describe an occurrence, not the term.
+func termKey(t Term) string {
+	var b tableBuilder
+	e := b.term(t)
+	clearPresentation(&e)
+	data, err := json.Marshal(e)
+	if err != nil {
+		panic(err) // Elements from the parser are acyclic and contain only data.
+	}
+	return string(data)
+}
+
+func clearPresentation(e *Element) {
+	e.Emphasis, e.Notes = 0, Notes{}
+	for i := range e.Elements {
+		clearPresentation(&e.Elements[i])
+	}
+}
+
+type lineSpan struct{ first, last int }
+
+func withoutLines(src string, spans []lineSpan) string {
+	lines := strings.SplitAfter(src, "\n")
+	for _, span := range spans {
+		clear(lines[span.first-1 : span.last])
+	}
+	return strings.Join(lines, "")
+}
+
+// Add parses a fragment in the current scope. On error the file is unchanged.
+// As with Parse, treat the returned syntax tree as read-only between edits.
+func (f *File) Add(fragment string) error {
+	if fragment == "" {
+		return nil
+	}
+	src := f.source
+	if src != "" && !strings.HasSuffix(src, "\n") {
+		if strings.Contains(src, "\r\n") {
+			src += "\r"
+		}
+		src += "\n"
+	}
+	next, err := Parse(src + fragment)
+	if err != nil {
+		return err
+	}
+	*f = *next
+	return nil
+}
+
+// Save writes the normalized source from Parse and Add, preserving other text.
+func (f *File) Save(path string) error {
+	return os.WriteFile(path, []byte(f.source), 0666)
+}
+
+// Across already parsed files only the last file containing a description wins.
+func descriptionOwners(files []*File) map[descriptionKey]int {
+	if len(files) < 2 {
+		return nil
+	}
+	owners := make(map[descriptionKey]int)
+	for i, f := range files {
+		f.walkHeadings(func(h heading) error {
+			for _, e := range h.entries {
+				if isDescription(e) {
+					owners[h.descriptionKey(e)] = i
+				}
+			}
+			return nil
+		})
+	}
+	return owners
+}
+
+func (h heading) descriptionKey(e Entry) descriptionKey {
+	return descriptionKey{space: h.key.space, realm: h.key.realm, theme: h.key.theme, path: h.key.path, term: termKey(e.Left)}
+}

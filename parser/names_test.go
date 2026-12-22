@@ -5,6 +5,66 @@ import (
 	"testing"
 )
 
+func TestQualifiedPaths(t *testing.T) {
+	f, err := Parse(`[[T]]
+[A.B]
+S.R/Theme.Section.X -> R/Theme.X
+Theme.Section.X -> "A/B"
+[R/Theme] -> X
+define F(X = [S.R/Theme.X]) like "S.1"."R/2"/Theme.Model
+F(A = [S.R/Theme.X])
+F(A = [S.Q/Theme.X])
+F(A = [R/Theme.X])
+X = [S.R/Theme.X]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	if es[7].Description != "S.R/Theme.X" || es[7].SynonymPath.Realm != "R" {
+		t.Fatal(es[7])
+	}
+	for i, e := range es[4:7] {
+		_, err := es[3].Bind(e.Left.Items[0].Atoms[0])
+		if (err == nil) != (i == 0) {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	tables := f.Tables()
+	rows := tables.Statements
+	left, right := rows[0].Elements[0], rows[0].Elements[1]
+	if left.PathSpace != "S" || left.PathRealm != "R" || !reflect.DeepEqual(left.Path, []string{"Theme", "Section", "X"}) ||
+		right.PathSpace != "" || right.PathRealm != "R" || !reflect.DeepEqual(right.Path, []string{"Theme", "X"}) {
+		t.Fatal(left, right)
+	}
+	local := rows[1].Elements[0]
+	if local.PathSpace != "" || local.PathRealm != "" || !reflect.DeepEqual(local.Path, left.Path) || rows[1].Elements[1].Value != "A/B" ||
+		rows[2].Elements[0].Elements[0].Type != "path" {
+		t.Fatal(rows[1:3])
+	}
+	d := tables.Schemas[rows[3].SchemaID-1]
+	if d.LikeSpace != "S.1" || d.LikeRealm != "R/2" || !reflect.DeepEqual(d.Like, []string{"Theme", "Model"}) {
+		t.Fatal(d)
+	}
+}
+
+func TestQualifiedPathIdentity(t *testing.T) {
+	f, err := Parse("[[T]]\nF(R/A) = old\nF(S.R/A) = keep\nF(R/A) = new")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows := f.Tables().Statements; len(rows) != 2 || rows[0].Elements[1].Value != "keep" || rows[1].Elements[1].Value != "new" {
+		t.Fatal(rows)
+	}
+}
+
+func TestInvalidQualifiedPaths(t *testing.T) {
+	for _, src := range []string{"[R/T]", "/T -> X", "R/ -> X", "S.R.Q/T -> X", "R/T/X -> X", "R/T()", "F(R/T?)", "define F() like R/"} {
+		if _, err := Parse("[[T]]\n" + src); err == nil {
+			t.Errorf("accepted %q", src)
+		}
+	}
+}
+
 func TestMultiwordNames(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"North  Wind -[blows\tat]-> weary traveler", `"North Wind" -["blows at"]-> "weary traveler"`},
@@ -26,7 +86,7 @@ func TestMultiwordNames(t *testing.T) {
 				t.Fatalf("%q: %v", src, err)
 			}
 		}
-		if !reflect.DeepEqual(trees[0], trees[1]) {
+		if !reflect.DeepEqual(trees[0].Spaces, trees[1].Spaces) || !reflect.DeepEqual(trees[0].Annotations, trees[1].Annotations) {
 			t.Errorf("different parses for %q", pair)
 		}
 	}
@@ -36,10 +96,8 @@ func TestNameBoundaries(t *testing.T) {
 	f, err := Parse(`[[The North Wind and the Sun]]
 [First act.Last scene]
 @source text(English edition)
-view North Wind {
-  "view" -> "two  spaces"
-  "A+B" -> "well-being"
-}
+North Wind -> "two  spaces"
+"A+B" -> "well-being"
 define give directions(station guide, lost traveler) {
   station guide -[gives directions to]-> lost traveler
 }
@@ -47,14 +105,14 @@ give directions(station attendant, young visitor)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	top := f.Documents[0].Tops[0]
-	sec := top.Sections[0]
-	v, def, call := sec.Entries[0], sec.Entries[1], sec.Entries[2]
-	if top.Name != "The North Wind and the Sun" || !reflect.DeepEqual(sec.Path.Parts, []string{"First act", "Last scene"}) ||
+	theme := f.Spaces[0].Realms[0].Themes[0]
+	sec := theme.Sections[0]
+	v, def, call := sec.Entries[0], sec.Entries[2], sec.Entries[3]
+	if theme.Name != "The North Wind and the Sun" || !reflect.DeepEqual(sec.Path.Parts, []string{"First act", "Last scene"}) ||
 		plainName(v.Left) != "North Wind" || v.Metadata[0].Name != "source text" || v.Metadata[0].Value != "English edition" {
-		t.Fatal("incorrect heading, view or metadata")
+		t.Fatal("incorrect heading, name or metadata")
 	}
-	if plainName(v.Children[0].Relation.Terms[1]) != "two  spaces" || plainName(v.Children[1].Left) != "A+B" {
+	if plainName(v.Relation.Terms[1]) != "two  spaces" || plainName(sec.Entries[1].Left) != "A+B" {
 		t.Fatal("quoted text changed")
 	}
 	b, err := def.Bind(call.Left.Items[0].Atoms[0])

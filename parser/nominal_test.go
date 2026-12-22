@@ -12,7 +12,7 @@ X -> [(A -> B, C)?, **(A not -> B?)** + C]
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Documents[0].Tops[0].Entries
+	es := f.Spaces[0].Realms[0].Themes[0].Entries
 	r := es[0].Relation
 	if len(es) != 5 || r.Operators[0].Kind != "~" ||
 		r.Terms[0].Items[0].Atoms[0].Nominal.Operators[0].Label != "支配する" ||
@@ -34,14 +34,43 @@ X -> [(A -> B, C)?, **(A not -> B?)** + C]
 	}
 }
 
-func TestParenthesizedDescription(t *testing.T) {
+func TestNominalKeepsListAndOperandOrder(t *testing.T) {
 	f, err := Parse(`[[例]]
-容疑 = (太郎 -[盗む]-> 宝石) # 説明
-容疑 = (補足) 証言を参照`)
+太郎 -[信じる]-> (A -> [B, C])
+主張((A ~ B))
+主張((B ~ A))`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Documents[0].Tops[0].Entries
+	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	if len(es) != 3 {
+		t.Fatalf("expected three outer statements, got %d", len(es))
+	}
+	right := es[0].Relation.Terms[1]
+	if right.List || len(right.Items) != 1 || len(right.Items[0].Atoms) != 1 {
+		t.Fatal(right)
+	}
+	inner := right.Items[0].Atoms[0].Nominal
+	if inner == nil || !inner.Terms[1].List || len(inner.Terms[1].Items) != 2 {
+		t.Fatal(inner)
+	}
+	for i, want := range [][2]string{{"A", "B"}, {"B", "A"}} {
+		arg := es[i+1].Left.Items[0].Atoms[0].Arguments[0]
+		r := arg.Term.Items[0].Atoms[0].Nominal
+		if plainName(r.Terms[0]) != want[0] || plainName(r.Terms[1]) != want[1] {
+			t.Fatal(r)
+		}
+	}
+}
+
+func TestParenthesizedDescription(t *testing.T) {
+	f, err := Parse(`[[例]]
+容疑 = (太郎 -[盗む]-> 宝石) ## 説明
+証拠 = (補足) 証言を参照`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Spaces[0].Realms[0].Themes[0].Entries
 	for i, want := range []string{"(太郎 -[盗む]-> 宝石)", "(補足) 証言を参照"} {
 		e := es[i]
 		if e.Kind != "definition" || e.Description != want || e.Synonym || e.RightRelation != nil {

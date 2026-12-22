@@ -1,167 +1,173 @@
 [[Basic operator examples]]
 
 ["+ Combination and - privation"]
-house + garden -> summer vacation  # Picturing the house and garden together reminds me of summer vacation.
-clock - hands => time standing still  # In this painting, a clock without hands symbolizes time standing still.
-bird - wings => loss of freedom  # The wingless bird symbolizes the loss of freedom.
-clock - hands + sand => eternity  # A clock with sand and no hands symbolizes eternity.
-book - text - illustrations -> blank pages  # A book without text or illustrations brings blank pages to mind.
-house + garden =[renovation]=> house + garden - fence  # After the renovation, the house still has a garden, but the fence is gone.
-motif :> [angel - wings, crown - jewels]  # A wingless angel and a crown without jewels are two motifs built around absence.
+house + garden -> summer vacation  ## Picturing the house and garden together reminds me of summer vacation.
+clock - hands => time standing still  ## In this painting, a clock without hands symbolizes time standing still.
+bird - wings => loss of freedom  ## The wingless bird symbolizes the loss of freedom.
+clock - hands + sand => eternity  ## A clock with sand and no hands symbolizes eternity.
+book - text - illustrations -> blank pages  ## A book without text or illustrations brings blank pages to mind.
+house + garden =[renovation]=> house + garden - fence  ## After the renovation, the house still has a garden, but the fence is gone.
+motif :> [angel - wings, crown - jewels]  ## A wingless angel and a crown without jewels are two motifs built around absence.
 
 ["= Synonymy and description"]
-cloak = [mantle]  # In this story, the traveler’s cloak is also called a mantle.
-cloak = [clothing.mantle]  # A synonym for mantle under clothing.
-cloak = ["clothing.mantle"]  # A synonym for one name containing a dot.
-cloak = "mantle"  # A description including the quotation marks.
-sunrise = the moment the Sun appears above the horizon  # We call it sunrise when the Sun peeks over the horizon.
-hometown = [home, home town]
-steam whistle = a whistle that a ship or train sounds as a signal  # Ships and trains use steam whistles to send signals.
-first train = the first train to leave that station each day  # On this timetable, the first train is the day’s earliest departure.
-meeting place = in front of the clock tower at the east exit of the station  # We agreed to meet by the clock tower at the station’s east exit.
-end of the show = [final curtain]  # Both expressions refer to the end of the play.
-signpost = [guidepost]  # The signpost at the fork in the road is also called a guidepost.
-passphrase = On the bridge when the moon rises  # The group chose “On the bridge when the moon rises” as their passphrase.
-winning condition = get the traveler to take off his cloak  # Whoever gets the traveler to take off his cloak wins.
+cloak = [mantle]  ## In this story, the traveler’s cloak is also called a mantle.
+cloak = [clothing.mantle]  ## A synonym for mantle under clothing.
+cloak = ["clothing.mantle"]  ## A synonym for one name containing a dot.
+cloak = "mantle"  ## A description including the quotation marks.
+sunrise = the moment the Sun appears above the horizon  ## We call it sunrise when the Sun peeks over the horizon.
+hometown = [home, home town]  ## This also implies home = [home town].
+home = the place where one grew up
+home town = one’s town of origin  ## The description of home still applies independently.
+steam whistle = a whistle that a ship or train sounds as a signal  ## Ships and trains use steam whistles to send signals.
+first train = the first train to leave that station each day  ## On this timetable, the first train is the day’s earliest departure.
+meeting place = in front of the clock tower at the east exit of the station  ## We agreed to meet by the clock tower at the station’s east exit.
+end of the show = [final curtain]  ## Both expressions refer to the end of the play.
+signpost = [guidepost]  ## The signpost at the fork in the road is also called a guidepost.
+passphrase = On the bridge when the moon rises  ## The group chose “On the bridge when the moon rises” as their passphrase.
+winning condition = get the traveler to take off his cloak  ## Whoever gets the traveler to take off his cloak wins.
 
 [": Parts and wholes"]
-cloak : [collar, hem]  # The collar and hem are both parts of the cloak.
-bicycle : pedal  # A pedal is part of a bicycle.
-sailing ship : [sail, mast, hull]  # A sailing ship has a sail, a mast, and a hull.
-piano : keyboard  # The keyboard is part of the piano.
-clock tower : [clock face, minute hand, hour hand]  # The clock tower has a clock face with a minute hand and an hour hand.
-letter : [opening, body, closing]  # This letter consists of an opening, a body, and a closing.
-poetry collection : opening poem  # The opening poem is part of this collection.
-theater : [stage, auditorium, dressing rooms]  # The stage, auditorium, and dressing rooms are all parts of the theater.
-flower : petal  # A petal is part of a flower.
-story : final chapter  # The final chapter is part of the story too.
+cloak : [collar, hem]  ## The collar and hem are both parts of the cloak.
+bicycle : pedal  ## A pedal is part of a bicycle.
+sailing ship : [sail, mast, hull]  ## A sailing ship has a sail, a mast, and a hull.
+piano : keyboard  ## The keyboard is part of the piano.
+clock tower : [clock face, minute hand, hour hand]  ## The clock tower has a clock face with a minute hand and an hour hand.
+letter : [opening, body, closing]  ## This letter consists of an opening, a body, and a closing.
+poetry collection : opening poem  ## The opening poem is part of this collection.
+theater : [stage, auditorium, dressing rooms]  ## The stage, auditorium, and dressing rooms are all parts of the theater.
+flower : petal  ## A petal is part of a flower.
+story : final chapter  ## The final chapter is part of the story too.
 
 ["> Hypernyms and hyponyms"]
-clothing > cloak  # A cloak is a kind of clothing.
-ship > [sailing ship, steamship]  # Sailing ships and steamships are both kinds of ships.
-musical instrument > keyboard instrument > piano  # A piano is a kind of keyboard instrument, which in turn is a kind of musical instrument.
-bird > [swallow, sparrow, pigeon]  # Swallows, sparrows, and pigeons are all birds.
-fruit > apple  # An apple is a kind of fruit.
-story > fable  # A fable is a kind of story.
-footwear > shoe > sneaker  # A sneaker is a kind of shoe, and shoes are a type of footwear.
-beverage > [black tea, coffee]  # Black tea and coffee are both beverages.
-polygon > triangle  # A triangle is a kind of polygon.
-season > [spring, summer, autumn, winter]  # The four seasons are spring, summer, autumn, and winter.
+clothing > cloak  ## A cloak is a kind of clothing.
+ship > [sailing ship, steamship]  ## Sailing ships and steamships are both kinds of ships.
+musical instrument > keyboard instrument > piano  ## A piano is a kind of keyboard instrument, which in turn is a kind of musical instrument.
+bird > [swallow, sparrow, pigeon]  ## Swallows, sparrows, and pigeons are all birds.
+fruit > apple  ## An apple is a kind of fruit.
+story > fable  ## A fable is a kind of story.
+footwear > shoe > sneaker  ## A sneaker is a kind of shoe, and shoes are a type of footwear.
+beverage > [black tea, coffee]  ## Black tea and coffee are both beverages.
+polygon > triangle  ## A triangle is a kind of polygon.
+season > [spring, summer, autumn, winter]  ## The four seasons are spring, summer, autumn, and winter.
 
 [":> Exemplification"]
-clothing :> cloak  # A cloak is an example of clothing.
-cloak :> the traveler’s cloak  # The particular garment the traveler wears is an example of a cloak.
-fable :> The North Wind and the Sun  # One example of a fable is “The North Wind and the Sun.”
-musical instrument :> [piano, flute]  # The piano and the flute are two examples of musical instruments.
-polygon :> square  # A square is an example of a polygon.
-greeting :> Good morning  # “Good morning” is one way to greet someone.
-teamwork :> two people carrying a desk together  # Two people carrying a desk together illustrate teamwork.
-daily routine :> a walk every morning  # A morning walk is one example of a daily routine.
-habitualization :> learning to wash your hands automatically when you get home  # Washing your hands on coming home illustrates habitualization once it becomes second nature.
-simple explanation :> "the saying ‘When your cousin calls, run’"  # This saying illustrates how a maxim can explain obligations between cousins.
+clothing :> cloak  ## A cloak is an example of clothing.
+cloak :> the traveler’s cloak  ## The particular garment the traveler wears is an example of a cloak.
+fable :> The North Wind and the Sun  ## One example of a fable is “The North Wind and the Sun.”
+musical instrument :> [piano, flute]  ## The piano and the flute are two examples of musical instruments.
+polygon :> square  ## A square is an example of a polygon.
+greeting :> Good morning  ## “Good morning” is one way to greet someone.
+teamwork :> two people carrying a desk together  ## Two people carrying a desk together illustrate teamwork.
+daily routine :> a walk every morning  ## A morning walk is one example of a daily routine.
+habitualization :> learning to wash your hands automatically when you get home  ## Washing your hands on coming home illustrates habitualization once it becomes second nature.
+simple explanation :> "the saying ‘When your cousin calls, run’"  ## This saying illustrates how a maxim can explain obligations between cousins.
 
 ["<> Antonymy"]
-hot <> cold  # Hot and cold are opposites on the temperature scale.
-departure <> arrival  # Departure means setting out, and arrival means reaching the destination.
-open <> close  # Opening and closing a door are opposite actions.
-ascent <> descent  # Ascent takes you up and descent takes you down.
-bright <> dark  # Bright and dark describe opposite levels of light.
-permission <> prohibition  # To permit an action is the opposite of forbidding it.
-increase <> decrease  # An increase and a decrease are changes in opposite directions.
-victory <> defeat  # Victory and defeat are opposite outcomes of a contest.
-inside <> outside  # A boundary separates the inside from the outside.
-temporary <> permanent  # Something temporary lasts a short time, while something permanent lasts indefinitely.
+hot <> cold  ## Hot and cold are opposites on the temperature scale.
+departure <> arrival  ## Departure means setting out, and arrival means reaching the destination.
+open <> close  ## Opening and closing a door are opposite actions.
+ascent <> descent  ## Ascent takes you up and descent takes you down.
+bright <> dark  ## Bright and dark describe opposite levels of light.
+permission <> prohibition  ## To permit an action is the opposite of forbidding it.
+increase <> decrease  ## An increase and a decrease are changes in opposite directions.
+victory <> defeat  ## Victory and defeat are opposite outcomes of a contest.
+inside <> outside  ## A boundary separates the inside from the outside.
+temporary <> permanent  ## Something temporary lasts a short time, while something permanent lasts indefinitely.
 
 ["~ Similarity"]
-father ~ son  # The father and son look alike.
-my older sister’s voice ~ my mother’s voice  # My older sister sounds like my mother.
-shape of the cloud ~ a sheep’s back  # The rounded cloud resembles a sheep’s back.
-bends in the river ~ bends in the blue line on the map  # The river and the blue line curve in much the same way.
-sound of rain ~ applause  # The rain sounds like applause.
-old key ~ [shed key, gate key]  # The old key looks like both the shed key and the gate key.
-older brother’s handwriting not ~ younger brother’s handwriting  # The older brother’s handwriting looks nothing like his younger brother’s.
-distant figure ~ my friend’s silhouette?  # I can’t tell yet whether the figure in the distance looks like my friend.
-grandfather’s profile ~ father’s profile ~ son’s profile  # The father’s profile resembles both his father’s and his son’s.
-opening of the story ~ ending of the story  # The opening and closing scenes are very similar.
+father ~ son  ## The father and son look alike.
+my older sister’s voice ~ my mother’s voice  ## My older sister sounds like my mother.
+shape of the cloud ~ a sheep’s back  ## The rounded cloud resembles a sheep’s back.
+bends in the river ~ bends in the blue line on the map  ## The river and the blue line curve in much the same way.
+sound of rain ~ applause  ## The rain sounds like applause.
+old key ~ [shed key, gate key]  ## The old key looks like both the shed key and the gate key.
+older brother’s handwriting not ~ younger brother’s handwriting  ## The older brother’s handwriting looks nothing like his younger brother’s.
+distant figure ~ my friend’s silhouette?  ## I can’t tell yet whether the figure in the distance looks like my friend.
+grandfather’s profile ~ father’s profile ~ son’s profile  ## The father’s profile resembles both his father’s and his son’s.
+opening of the story ~ ending of the story  ## The opening and closing scenes are very similar.
 
 ["| Co-hyponyms"]
-sailing ship | steamship  # A sailing ship and a steamship are two kinds of ships.
-piano | organ  # Pianos and organs are both keyboard instruments.
-swallow | sparrow | pigeon  # Swallows, sparrows, and pigeons are all birds.
-apple | pear | peach  # Apples, pears, and peaches are all fruits.
-fable | legend  # Fables and legends are two kinds of stories.
-sneaker | leather shoe  # Sneakers and leather shoes are two kinds of shoes.
-black tea | coffee  # Black tea and coffee are both beverages.
-triangle | quadrilateral | pentagon  # Triangles, quadrilaterals, and pentagons are all polygons.
-spring | summer | autumn | winter  # Spring, summer, autumn, and winter are each a season.
-coercion | persuasion  # Coercion and persuasion are two ways of influencing someone.
+sailing ship | steamship  ## A sailing ship and a steamship are two kinds of ships.
+piano | organ  ## Pianos and organs are both keyboard instruments.
+swallow | sparrow | pigeon  ## Swallows, sparrows, and pigeons are all birds.
+apple | pear | peach  ## Apples, pears, and peaches are all fruits.
+fable | legend  ## Fables and legends are two kinds of stories.
+sneaker | leather shoe  ## Sneakers and leather shoes are two kinds of shoes.
+black tea | coffee  ## Black tea and coffee are both beverages.
+triangle | quadrilateral | pentagon  ## Triangles, quadrilaterals, and pentagons are all polygons.
+spring | summer | autumn | winter  ## Spring, summer, autumn, and winter are each a season.
+coercion | persuasion  ## Coercion and persuasion are two ways of influencing someone.
 
 ["-> Association"]
 """Record what the term on the left brings to mind. Compare the dove and the broken clock with the same examples in the next section."""
-dove -> peace  # Seeing a dove brings peace to mind.
-broken clock -> attachment to the past  # A broken clock makes me think of holding on to the past.
-North Wind -> cold  # The words “North Wind” bring cold air to mind.
-Sun -> [light, warmth]  # The Sun makes me think of light and warmth.
-steam whistle -> harbor  # The sound of a steam whistle brings the harbor to mind.
-freshly baked bread -> toasty aroma  # The words “freshly baked bread” bring back that warm, toasty smell.
-sound of wind chimes -> summer  # Wind chimes remind me of summer.
-scent of the sea -> hometown  # The smell of the sea reminds the traveler of home.
-white coat -> doctor  # Seeing a white coat makes me think of a doctor.
-auditorium -> audience  # The empty auditorium reminds me of the audience that filled it last night.
-applause -> [praise, welcome]  # The sound of applause brings praise and welcome to mind.
-old photograph -> nostalgia  # An old photograph stirs up feelings of nostalgia.
+dove -> peace  ## Seeing a dove brings peace to mind.
+broken clock -> attachment to the past  ## A broken clock makes me think of holding on to the past.
+North Wind -> cold  ## The words “North Wind” bring cold air to mind.
+Sun -> [light, warmth]  ## The Sun makes me think of light and warmth.
+steam whistle -> harbor  ## The sound of a steam whistle brings the harbor to mind.
+freshly baked bread -> toasty aroma  ## The words “freshly baked bread” bring back that warm, toasty smell.
+sound of wind chimes -> summer  ## Wind chimes remind me of summer.
+scent of the sea -> hometown  ## The smell of the sea reminds the traveler of home.
+white coat -> doctor  ## Seeing a white coat makes me think of a doctor.
+auditorium -> audience  ## The empty auditorium reminds me of the audience that filled it last night.
+applause -> [praise, welcome]  ## The sound of applause brings praise and welcome to mind.
+old photograph -> nostalgia  ## An old photograph stirs up feelings of nostalgia.
 
 ["=> Symbolic relation"]
 """Record what the motif on the left symbolizes in a particular work or design."""
-dove => peace  # In this poster, the dove symbolizes peace.
-broken clock => attachment to the past  # The set designer puts a broken clock on stage to symbolize the protagonist’s attachment to the past.
-North Wind => coercion  # In the fable, the North Wind symbolizes the use of force to make someone comply.
-Sun => persuasion  # The Sun symbolizes persuasion that encourages someone to act willingly.
-dawn => a fresh start  # The dawn at the end of the story represents a fresh start.
-fork in the road => a choice in life  # The fork in the road in the poem represents a life choice.
-bridge linking two banks => reconciliation  # The bridge between the two banks symbolizes reconciliation in the painting.
-empty birdcage => freedom  # The cage left empty after the bird flies away suggests freedom.
-faded photograph => attachment to the past  # In this novel, the faded photograph the protagonist keeps symbolizes an attachment to the past.
-bud that survived the winter => hope  # The bud that survived a harsh winter symbolizes hope.
-maze => inner conflict  # The maze in the play represents the protagonist’s inner conflict.
-dying light => fading memory  # The dying light in this poem symbolizes a memory slowly fading away.
+dove => peace  ## In this poster, the dove symbolizes peace.
+broken clock => attachment to the past  ## The set designer puts a broken clock on stage to symbolize the protagonist’s attachment to the past.
+North Wind => coercion  ## In the fable, the North Wind symbolizes the use of force to make someone comply.
+Sun => persuasion  ## The Sun symbolizes persuasion that encourages someone to act willingly.
+dawn => a fresh start  ## The dawn at the end of the story represents a fresh start.
+fork in the road => a choice in life  ## The fork in the road in the poem represents a life choice.
+bridge linking two banks => reconciliation  ## The bridge between the two banks symbolizes reconciliation in the painting.
+empty birdcage => freedom  ## The cage left empty after the bird flies away suggests freedom.
+faded photograph => attachment to the past  ## In this novel, the faded photograph the protagonist keeps symbolizes an attachment to the past.
+bud that survived the winter => hope  ## The bud that survived a harsh winter symbolizes hope.
+maze => inner conflict  ## The maze in the play represents the protagonist’s inner conflict.
+dying light => fading memory  ## The dying light in this poem symbolizes a memory slowly fading away.
 
 [":= Predication"]
-freshly baked bread := fragrant  # This loaf has a warm, toasty smell.
-traveler := wearing(cloak)  # The traveler is wearing a cloak.
-cloak := color(navy blue)  # This cloak is navy blue.
-sailing ship := name(Asanagi Maru)  # The sailing ship is called the Asanagi Maru.
-theater := [full house, before curtain time]  # The theater is full, and the show has yet to begin.
-east entrance door := locked  # The door at the east entrance is locked.
-library := opening time("9 a.m.")  # This library opens at nine in the morning.
-attendant := responsible for(reception, directions)  # The attendant handles reception and gives directions.
-clock tower := function(displaying the time)  # The clock tower shows the time.
-car 3 := reserved seating only  # Every seat in car 3 requires a reservation.
-letter := [sender(older sister), recipient(younger brother)]  # The older sister sent the letter to her younger brother.
+bird : wing  ## A wing is part of a bird.
+bird := #wing  ## Tag the bird.
+freshly baked bread := fragrant  ## This loaf has a warm, toasty smell.
+traveler := wearing(cloak)  ## The traveler is wearing a cloak.
+cloak := color(navy blue)  ## This cloak is navy blue.
+sailing ship := name(Asanagi Maru)  ## The sailing ship is called the Asanagi Maru.
+theater := [full house, before curtain time]  ## The theater is full, and the show has yet to begin.
+east entrance door := locked  ## The door at the east entrance is locked.
+library := opening time("9 a.m.")  ## This library opens at nine in the morning.
+attendant := responsible for(reception, directions)  ## The attendant handles reception and gives directions.
+clock tower := function(displaying the time)  ## The clock tower shows the time.
+car 3 := reserved seating only  ## Every seat in car 3 requires a reservation.
+letter := [sender(older sister), recipient(younger brother)]  ## The older sister sent the letter to her younger brother.
 
 ["--> Relationship diagrams"]
-departure station --> arrival station  # An arrow on the route map connects the departure station to the arrival station.
-reception --> waiting room --> exam room  # The arrows lead from reception to the waiting room and then to the exam room.
-North Wind -[blows at]-> traveler  # The North Wind blows hard at the traveler.
-Sun -[warms]-> traveler  # The Sun warms the traveler.
-traveler -[asks for directions]-> attendant  # The traveler asks the attendant for directions.
-older sister -[sends a letter to]-> younger brother  # The older sister sends a letter to her younger brother.
-librarian -[lends a book to]-> student  # The librarian lends a book to a student.
-[father, mother] -[welcome]-> daughter  # The father and mother each welcome their daughter home.
-captain -[signals]-> sailor -[replies to]-> captain  # The captain signals the sailor, who replies to the captain.
-audience -[applauds]-> [actors, musicians]  # The audience applauds both the actors and the musicians.
+departure station --> arrival station  ## An arrow on the route map connects the departure station to the arrival station.
+reception --> waiting room --> exam room  ## The arrows lead from reception to the waiting room and then to the exam room.
+North Wind -[blows at]-> traveler  ## The North Wind blows hard at the traveler.
+Sun -[warms]-> traveler  ## The Sun warms the traveler.
+traveler -[asks for directions]-> attendant  ## The traveler asks the attendant for directions.
+older sister -[sends a letter to]-> younger brother  ## The older sister sends a letter to her younger brother.
+librarian -[lends a book to]-> student  ## The librarian lends a book to a student.
+[father, mother] -[welcome]-> daughter  ## The father and mother each welcome their daughter home.
+captain -[signals]-> sailor -[replies to]-> captain  ## The captain signals the sailor, who replies to the captain.
+audience -[applauds]-> [actors, musicians]  ## The audience applauds both the actors and the musicians.
 
 ["==> Transformations"]
-bud ==> flower  # A bud opens into a flower.
-morning ==> midday ==> night  # Morning gives way to midday, then midday to night.
-ice =[melting]=> water  # Ice melts into water.
-water =[freezing]=> ice  # Water freezes into ice.
-cloaked traveler =[strong wind]=> traveler clutching the cloak  # A strong wind makes the traveler clutch his cloak.
-traveler clutching the cloak =[sunlight]=> traveler without a cloak  # In the sunlight, the traveler takes off the cloak he was holding tight.
-green fruit =[ripening]=> red fruit  # The green fruit turns red as it ripens.
-draft =[revision]=> revised draft =[proofreading]=> final draft  # The writer revises the draft, then proofreads it to produce the final version.
-unlit streetlamp =[switchOn()]=> lit streetlamp  # Flipping the switch turns on the streetlamp.
-bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  # Removing the chains from the prisoner’s ankles and neck sets the prisoner free.
+wood ==> ash  ## Identity need not be preserved.
+specific example ==> general rule  ## A conceptual transformation.
+bud ==> flower  ## A bud opens into a flower.
+morning ==> midday ==> night  ## Morning gives way to midday, then midday to night.
+ice =[melting]=> water  ## Ice melts into water.
+water =[freezing]=> ice  ## Water freezes into ice.
+cloaked traveler =[strong wind]=> traveler clutching the cloak  ## A strong wind makes the traveler clutch his cloak.
+traveler clutching the cloak =[sunlight]=> traveler without a cloak  ## In the sunlight, the traveler takes off the cloak he was holding tight.
+green fruit =[ripening]=> red fruit  ## The green fruit turns red as it ripens.
+draft =[revision]=> revised draft =[proofreading]=> final draft  ## The writer revises the draft, then proofreads it to produce the final version.
+unlit streetlamp =[switchOn()]=> lit streetlamp  ## Flipping the switch turns on the streetlamp.
+bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  ## Removing the chains from the prisoner’s ankles and neck sets the prisoner free.
 
 [[Syntax examples]]
 
@@ -170,153 +176,114 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 (Taro -[steals]-> jewel) -[denied by]-> Taro
 police -[investigate]-> (Taro -[steals]-> jewel)
 detective -[investigates]-> (Jiro -[steals]-> jewel)
-(Taro -[steals]-> jewel) ~ (Jiro -[steals]-> jewel)  # Compare the two allegations directly.
+(Taro -[steals]-> jewel) ~ (Jiro -[steals]-> jewel)  ## Compare the two allegations directly.
+Taro -[believes]-> (A -> [B, C])  ## The object of belief stays one term even with a list inside.
+claim(A -> B)  ## Pass a relation expression.
+claim((A -> B))  ## Pass a nominalized term. This anonymous term cannot be referenced directly from outside the call.
 
-[define Declaring applications]
+[define Schema declarations and applications]
+define giving(giver, recipient, object) {
+  giver -[gives]-> object
+  recipient -[receives]-> object
+}
+giving(Taro, Hanako, apple)  ## Taro is the giver.
+giving(Hanako, Taro, apple)  ## Swapping the first two arguments makes Hanako the giver.
+giving(Taro, Hanako, apple) => affection  ## The act of giving symbolizes affection.
+witness(Jiro, giving(Taro, Hanako, apple))  ## The entire application is the second argument to witness.
+
 define switchOn() {
   streetlamp := lit
 }
-switchOn()  # Turn on the streetlamp. The target is fixed, so the call needs no arguments.
+switchOn()  ## Turn on the streetlamp. The target is fixed, so the call needs no arguments.
 
 define aboard(person) {
   person -[is aboard]-> Asanagi Maru
 }
-aboard(traveler)  # The traveler is aboard the Asanagi Maru.
+aboard(traveler)  ## The traveler is aboard the Asanagi Maru.
 
 define giveDirections(guide, visitor) {
   guide -[gives directions to]-> visitor
 }
-giveDirections(station attendant, traveler)  # The station attendant gives the traveler directions.
+giveDirections(station attendant, traveler)  ## The station attendant gives the traveler directions.
 
 define sendLetter(sender, recipient, message) {
   message -[sent by]-> sender
   message -[addressed to]-> recipient
 }
-sendLetter(older sister, younger brother, postcard from the trip)  # The older sister sends her younger brother a postcard from her trip.
+sendLetter(older sister, younger brother, postcard from the trip)  ## The older sister sends her younger brother a postcard from her trip.
 
 define belongings(owner, items) {
   owner -[carries]-> items
 }
-belongings(traveler, [map, water bottle, compass])  # Pass the three things the traveler carries as a single list.
+belongings(traveler, [map, water bottle, compass])  ## Pass the three things the traveler carries as a single list.
 
 define cast(actor, role) {
   actor -[plays]-> role
 }
-cast(Haruko, Sun)  # Haruko plays the Sun.
+cast(Haruko, Sun)  ## Haruko plays the Sun.
 
 define interpretSymbol(subject => meaning, interpreter) {
   interpreter -[interprets]-> subject
   interpreted meaning = meaning
 }
-interpretSymbol(dawn => a fresh start, reader)  # The reader interprets dawn as a symbol of a fresh start.
+interpretSymbol(dawn => a fresh start, reader)  ## The reader interprets dawn as a symbol of a fresh start.
 
 define meetingPoint(place = [meeting spot]) {
   destination = place
 }
-meetingPoint(rendezvous point = [meeting spot])  # The synonym matches, so place receives “rendezvous point.”
+meetingPoint(rendezvous point = [meeting spot])  ## The synonym matches, so place receives “rendezvous point.”
 
 define gift(item) {
   present = item
   article = [item]
 }
-gift(poetry collection)  # The present is a poetry collection. The name “item” in the list is a synonym for “article” and does not refer to the parameter.
+gift(poetry collection)  ## The present is a poetry collection. The name “item” in the list is a synonym for “article” and does not refer to the parameter.
 
 define release(restraints, person) {
   what to remove = restraints
   person to free = person
 }
-bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  # The arrow label shows how the prisoner is freed.
-
-[view Redefining terms by perspective]
-view North Wind {
-  how to get the cloak off = blow hard at the traveler
-  strong wind -> hope of winning
-}  # The North Wind thinks he can win by blowing hard.
-
-view Sun {
-  how to get the cloak off = warm the traveler with sunlight
-  warmth -> voluntary action
-}  # The Sun redefines “how to get the cloak off” as warming the traveler with sunlight.
-
-view traveler {
-  strong wind -> cold
-  cloak -> sense of security
-}  # The wind makes the traveler feel cold, and the cloak makes him feel safe.
-
-view prisoner {
-  shadow = reality itself
-  shadow not -> imitation
-}  # To the prisoner, the shadow is reality itself. Seeing it does not bring an imitation to mind.
-
-view freed prisoner {
-  shadow = the image a puppet casts on the wall
-  shadow -[cast by]-> puppet
-}  # Once free, the prisoner redefines what he called “reality itself” as an image cast by a puppet.
-
-view station attendant {
-  last train := canceled
-  replacement bus -[departs from]-> east exit
-}  # The attendant knows the last train is canceled and where to catch the replacement bus.
-
-view passenger arriving at the station {
-  last train := canceled?
-  station forecourt -[vehicle parked here]-> ??
-}  # The passenger is unsure whether the train is canceled and cannot identify the vehicle outside the station.
-
-view older sister {
-  postcard from the trip := mailed
-  postcard from the trip -[reached]-> younger brother?
-}  # The older sister has mailed the postcard but does not know whether it reached her brother.
-
-view younger brother {
-  postcard from the trip := received
-  postcard from the trip -> memories of home
-}  # The younger brother has already received the postcard. It reminds him of home.
-
-view director {
-  cast(Haruko, Sun)
-  stage lighting ~> sunlight
-}  # The director casts Haruko as the Sun and uses stage lighting to represent sunlight.
+bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  ## The arrow label shows how the prisoner is freed.
 
 ["~> Mapping terms and relations"]
 """Inside a mapping block, -> pairs elements of the source with their counterparts in the target."""
-blue line on a map ~> river  # The blue line on the map corresponds to the actual river.
-rest in a score ~> window partway down a corridor  # A pause in the music becomes a place to stop and look out the window.
-line break in a poem ~> stair landing  # Moving to the next line of a poem parallels turning on a landing as you climb the stairs.
-postscript to a letter ~> hidden pocket in a coat  # The extra note you discover after reading the letter becomes a pocket sewn into the lining.
+blue line on a map ~> river  ## The blue line on the map corresponds to the actual river.
+rest in a score ~> window partway down a corridor  ## A pause in the music becomes a place to stop and look out the window.
+line break in a poem ~> stair landing  ## Moving to the next line of a poem parallels turning on a landing as you climb the stairs.
+postscript to a letter ~> hidden pocket in a coat  ## The extra note you discover after reading the letter becomes a pocket sewn into the lining.
 
 contest between the North Wind and the Sun ~> room {
   North Wind -> [walls, furniture]
   Sun -> lighting
   traveler -> person entering the room
-}  # The contest plays out in a room. The North Wind uses walls and furniture to narrow the visitor’s path, while the Sun draws the visitor toward the light.
+}  ## The contest plays out in a room. The North Wind uses walls and furniture to narrow the visitor’s path, while the Sun draws the visitor toward the light.
 
 sea voyage ~> cup of black tea {
   sea -> black tea
   sailing ship -> floating slice of lemon
   storm -> whirlpool stirred up by a spoon
   harbor -> rim of the cup
-}  # The little lemon ship gets caught in the whirlpool and eventually reaches the rim of the cup.
+}  ## The little lemon ship gets caught in the whirlpool and eventually reaches the rim of the cup.
 
 city at night ~> music box {
   loop line -> rotating cylinder
   station -> pin on the cylinder
   departure chimes at each station -> notes from the teeth of the comb
-}  # Each time the train circles the city, the station chimes play the same melody in the same order.
+}  ## Each time the train circles the city, the station chimes play the same melody in the same order.
 
-captain -[gives orders to]-> sailor ~> conductor -[signals]-> musicians  # The captain directing a sailor parallels the conductor cueing the musicians.
-Sun -[warms]-> traveler ~> lighting -[draws toward the window]-> person entering the room  # The warmth of the Sun acting on the traveler becomes the pull of the light by the window.
-bud =[blooming]=> flower ~> closed umbrella =[passing shower]=> open umbrella  # Flowers blooming one after another become colorful umbrellas opening across a rainy city.
+captain -[gives orders to]-> sailor ~> conductor -[signals]-> musicians  ## The captain directing a sailor parallels the conductor cueing the musicians.
+Sun -[warms]-> traveler ~> lighting -[draws toward the window]-> person entering the room  ## The warmth of the Sun acting on the traveler becomes the pull of the light by the window.
+bud =[blooming]=> flower ~> closed umbrella =[passing shower]=> open umbrella  ## Flowers blooming one after another become colorful umbrellas opening across a rainy city.
 
 ===
 """Follow a performance at a harbor town theater from the preparations to the final curtain."""
 [[Doc comment examples]]
-"""This document combines a visitor guide with notes on running the show."""
+"""This realm combines a visitor guide with notes on running the show."""
 
 [Theater guide]
 """Show first-time visitors where to find the entrance and reception desk."""
 """Directions assume you are facing the theater from the station plaza."""
-main entrance -[on its right]-> reception desk  # Both doc comments belong to the theater guide.
+main entrance -[on its right]-> reception desk  ## Both doc comments belong to the theater guide.
 
 [Doors open]
 """
@@ -327,8 +294,8 @@ doors open = 1 p.m.
 show starts = 1:30 p.m.
 
 [Seating]
-"""The # in a seat number is part of the number."""
-twelfth seat = ["Row A #12"]  # The # inside the quoted synonym is literal.
+"""The ## in a seat number is part of the number."""
+twelfth seat = ["Row A #12"]  ## The # inside the quoted synonym is literal.
 
 [Running the show]
 """Record how the stage manager cues the start of the show and how the curtain rises."""
@@ -336,7 +303,7 @@ define cueStart(person) {
   """The person rings the bell to signal the start of the show."""
   person -[rings]-> opening bell
 }
-cueStart(stage manager)  # The doc comment and the relation describe the same person’s role.
+cueStart(stage manager)  ## The doc comment and the relation describe the same person’s role.
 
 define raiseCurtain(curtain, cue) {
   """
@@ -344,7 +311,7 @@ define raiseCurtain(curtain, cue) {
   Raise it when the cue arrives.
   """
 }
-raiseCurtain(main curtain, opening bell)  # A doc comment alone describes how to raise the curtain.
+raiseCurtain(main curtain, opening bell)  ## A doc comment alone describes how to raise the curtain.
 
 [Final curtain]
 """Record what happens between the fall of the curtain and the audience’s departure."""
@@ -359,26 +326,24 @@ audience -[applauds]-> performers
 """@id(contest) belongs to this section. The statements inside it do not inherit the identifier."""
 @id(winning_condition)
 @source(aesop)
-winning condition = get the traveler to take off his cloak  # Both the identifier and the source above belong to this definition.
+winning condition = get the traveler to take off his cloak  ## Both the identifier and the source above belong to this definition.
 
 @id(north_wind)
-view North Wind {
-  @source(aesop)
-  North Wind -[blows at]-> traveler  # The source applies to this relation.
-  strong wind -> hope of winning  # This relation has no source of its own.
-}  # north_wind identifies the view block.
+@source(aesop)
+North Wind -[blows at]-> traveler  ## The source applies to this relation.
+strong wind -> hope of winning  ## This relation has no source of its own.
 
 [Metadata without a value]
 """Here @prototype marks a typical example."""
 @prototype
-bird :> sparrow  # The sparrow is presented as a typical example of a bird.
-bird :> penguin  # The penguin is another example. Its typicality is unspecified.
+bird :> sparrow  ## The sparrow is presented as a typical example of a bird.
+bird :> penguin  ## The penguin is another example. Its typicality is unspecified.
 
 [Scales of opposition]
 @property(temperature)
-hot <> cold  # Hot and cold are opposites on the temperature scale.
+hot <> cold  ## Hot and cold are opposites on the temperature scale.
 @property(brightness)
-bright <> dark  # Bright and dark are opposites on the brightness scale.
+bright <> dark  ## Bright and dark are opposites on the brightness scale.
 
 [Comparing the same two toy blocks]
 """Use predication to describe each block and @property to select the attribute to compare."""
@@ -386,9 +351,9 @@ block A := [color(red), shape(cube)]
 block B := [color(red), shape(cylinder)]
 
 @property(color)
-block A ~ block B  # The blocks are alike in color. Both are red.
+block A ~ block B  ## The blocks are alike in color. Both are red.
 @property(shape)
-block A not ~ block B  # The blocks differ in shape. One is a cube and the other is a cylinder.
+block A not ~ block B  ## The blocks differ in shape. One is a cube and the other is a cylinder.
 
 === Shadow theater production notes
 """These examples compare ways to describe a single shadow theater production."""
@@ -396,17 +361,17 @@ block A not ~ block B  # The blocks differ in shape. One is a cube and the other
 title = The Little Bird and the Star
 
 [Stage.Opening scene]
-screen -> night sky  # Record this association in the Opening scene section under Stage.
+screen -> night sky  ## Record this association in the Opening scene section under Stage.
 
 [Stage.Closing scene]
 screen -> dawn sky
 
 [Stage.Opening scene]
-lamp -> star  # Reopen the same section to add another note about the opening scene.
+lamp -> star  ## Reopen the same section to add another note about the opening scene.
 
 [[Production notes]]
-running time = ten minutes  # Reopening the top level returns us to the space outside its sections.
-Stage.Opening scene ~> Story.Departure  # Use paths as terms to map a scene to a part of the story.
+running time = ten minutes  ## Reopening the theme returns us to the space outside its sections.
+Stage.Opening scene ~> Story.Departure  ## Use paths as terms to map a scene to a part of the story.
 Stage.Closing scene ~> Story.Homecoming
 
 [Story.Departure]
@@ -418,72 +383,82 @@ little bird -[returns to]-> nest
 [Line continuation and multiline synonym lists]
 """A space and a backslash at the end of a line continue it on the next line. A synonym list can span lines between names."""
 night sky =[dawn]=> dawn sky \
-  =[sunrise]=> blue sky  # A single chain of transformations spans two lines.
+  =[sunrise]=> blue sky  ## A single chain of transformations spans two lines.
 aim = use the contrast between light and shadow \
-  to convey the little bird’s loneliness  # One space remains between the two parts.
+  to convey the little bird’s loneliness  ## One space remains between the two parts.
 The Little Bird and the Star = [Little Bird and First Star,
   The Bird Who Chased a Star]
 
 [Quotation marks in names and synonyms]
-"the word ""Star"" in the title" -> guidepost  # Double each quotation mark inside the name.
-first star = ["the night sky’s ""guide"""]  # Double quotation marks inside a synonym too.
+"the word ""Star"" in the title" -> guidepost  ## Double each quotation mark inside the name.
+first star = ["the night sky’s ""guide"""]  ## Double quotation marks inside a synonym too.
 
 [Nested applications and empty lists]
-color(roof(birdhouse)) = red  # Describe the color of the roof of the birdhouse.
-props(first act, [lamp, screen])  # The second argument lists the props.
-props(intermission, [])  # No props are used during intermission. The empty list still counts as one argument.
+color(roof(birdhouse)) = red  ## Describe the color of the roof of the birdhouse.
+props(first act, [lamp, screen])  ## The second argument lists the props.
+props(intermission, [])  ## No props are used during intermission. The empty list still counts as one argument.
 
 [Enumeration and combination]
-[lamp, puppet] -> shadow  # The lamp and the puppet each bring a shadow to mind.
-lamp + puppet -> shadow  # The lamp and puppet together bring a shadow to mind.
-shadow -> lamp + puppet  # The shadow brings the combination to mind.
-shadow -> [lamp, puppet]  # List the lamp and the puppet separately.
-shadow -> lamp, puppet  # Omitting the brackets on the right gives the same two relations.
-[father, mother] -[watches over]-> [older brother, younger sister]  # Each parent watches over both children, giving four pairs.
+ball -> [red, black, black, red, red]  ## Five items in order, including repetitions.
+A -> []  ## No association recorded.
+[A, B] -> C -> D  ## Three pairs, A -> C, B -> C, and C -> D.
+human + (horse - head) -> statue  ## The horse lacks a head.
+clock - hands : hands  ## Interpretation determines whether this is a contradiction.
+[lamp, puppet] -> shadow  ## The lamp and the puppet each bring a shadow to mind.
+lamp + puppet -> shadow  ## The lamp and puppet together bring a shadow to mind.
+shadow -> lamp + puppet  ## The shadow brings the combination to mind.
+shadow -> [lamp, puppet]  ## List the lamp and the puppet separately.
+shadow -> lamp, puppet  ## Omitting the brackets on the right gives the same two relations.
+[father, mother] -[watches over]-> [older brother, younger sister]  ## Each parent watches over both children, giving four pairs.
 
 [Empty labels]
-dressing room -[]-> stage  # Leave the relationship label empty.
-dressing room --> stage  # This expresses the same relationship.
-night sky =[]=> dawn sky  # Leave the process of change unspecified.
-night sky ==> dawn sky  # This expresses the same transformation.
+dressing room -[]-> stage  ## Leave the relationship label empty.
+dressing room --> stage  ## This expresses the same relationship.
+night sky =[]=> dawn sky  ## Leave the process of change unspecified.
+night sky ==> dawn sky  ## This expresses the same transformation.
 
 [Scope and levels of emphasis]
-*lamp* + puppet -> shadow  # Level one emphasizes only the lamp.
-**lamp + puppet** -> shadow  # Level two emphasizes the whole combination.
-night sky -> [moon, ***star***]  # Level three emphasizes only the star in the list.
-night sky -> ****[moon, star]****  # Level four emphasizes the whole list.
-little bird -[heads for]-> *****nest*****?  # Level five emphasizes the nest. The destination remains uncertain.
+*lamp* + puppet -> shadow  ## Level one emphasizes only the lamp.
+**lamp + puppet** -> shadow  ## Level two emphasizes the whole combination.
+night sky -> [moon, ***star***]  ## Level three emphasizes only the star in the list.
+night sky -> ****[moon, star]****  ## Level four emphasizes the whole list.
+little bird -[heads for]-> *****nest*****?  ## Level five emphasizes the nest. The destination remains uncertain.
 
 ["Affirmed, negated, and uncertain relations"]
 """Compare accounts of the same scene. Each line illustrates a separate reading."""
-little bird -[found]-> nest  # The bird found the nest.
-little bird not -[found]-> nest  # The bird did not find the nest.
-little bird -[found]-> nest?  # Whether the bird found the nest is uncertain.
-little bird not -[found]-> nest?  # The negated claim is also uncertain.
-little bird -[found]-> ??  # The bird definitely found something. What it found is unknown.
-?? -[called out to]-> little bird  # The caller’s identity is unknown.
-little bird not -[found]-> [nest, flock?]  # The bird did not find the nest. Whether it found the flock is uncertain.
-little bird := owner(nest)?  # Whether the little bird owns the nest is uncertain.
-nest -> twigs + feathers?  # The association with the whole combination is uncertain.
-possible nesting materials(twigs + feathers?, things found by(little bird)?)  # Each argument marks an uncertain combination or application.
-night sky =[dawn]=> dawn sky not =[sunrise]=> blue sky  # Only the second transformation is negated.
+little bird -[found]-> nest  ## The bird found the nest.
+little bird? -[found]-> nest  ## The left side is marked uncertain.
+little bird? -[found]-> nest?  ## Both sides are marked uncertain.
+larva ==> pupa? ==> butterfly  ## Read as larva ==> pupa? and pupa? ==> butterfly.
+little bird not -[found]-> nest  ## The bird did not find the nest.
+little bird -[found]-> nest?  ## Whether the bird found the nest is uncertain.
+little bird not -[found]-> nest?  ## The negated claim is also uncertain.
+little bird -[found]-> ??  ## The bird definitely found something. What it found is unknown.
+?? -[called out to]-> little bird  ## The caller’s identity is unknown.
+Taro not -[meets]-> ??  ## There is an unidentified person Taro did not meet.
+Taro -[meets]-> ?? -[meets]-> Hanako  ## The person Taro met also met Hanako.
+little bird not -[found]-> [nest, flock?]  ## The bird did not find the nest. Whether it found the flock is uncertain.
+little bird := owner(nest)?  ## Whether the little bird owns the nest is uncertain.
+nest -> twigs + feathers?  ## The association with the whole combination is uncertain.
+possible nesting materials(twigs + feathers?, things found by(little bird)?)  ## Each argument marks an uncertain combination or application.
+night sky =[dawn]=> dawn sky not =[sunrise]=> blue sky  ## Only the second transformation is negated.
 
 [Negating a standalone application]
-seated(father)  # The father has taken his seat.
-not seated(mother)  # The mother has yet to take her seat.
+seated(father)  ## The father has taken his seat.
+not seated(mother)  ## The mother has yet to take her seat.
 
-[Annotation placement]  # This annotation belongs to the heading.
+[Annotation placement]  ## This annotation belongs to the heading.
 """Compare annotation placement and tagging in this section."""
-# The bird returns to its nest at the end of the fable.
-#fable Notice what the nest represents.
-nest => safety  #symbol The two preceding lines and this note all belong to the same relation.
-lamp => hope  #staging See #lighting for the use of light on stage.
+## The bird returns to its nest at the end of the fable.
+#fable ## Notice what the nest represents.
+nest => safety  #symbol ## The two preceding lines and this note all belong to the same relation.
+lamp => hope  #staging #lighting ## See lighting for the use of light on stage.
 night sky -> star  ## Note This annotation has no tags.
 
 [Annotations in a list]
 night sky -> [
-  moon,  #light This note belongs to the moon.
-  # Emphasize only the star.
+  moon,  #light ## This note belongs to the moon.
+  ## Emphasize only the star.
   **star**,
-  stillness?  # The association with stillness is uncertain.
-]  # This note belongs to the entire enumeration.
+  stillness?  ## The association with stillness is uncertain.
+]  ## This note belongs to the entire enumeration.

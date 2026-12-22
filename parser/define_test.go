@@ -1,13 +1,65 @@
 package mitema
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
+
+func TestDefineLike(t *testing.T) {
+	f, err := Parse(`[[物語]]
+[交流]
+define 贈与(贈る者, 受け取る者, 贈り物) like a."b.c".d ## model
+対象 = 贈り物
+贈与(太郎, 花子, 本)
+define like(X) like 贈与 {
+    対象 = X
+}
+like(本)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	path := []string{"a", "b.c", "d"}
+	if len(entries) != 5 || !slices.Equal(entries[0].Like.Parts, path) ||
+		len(entries[0].Annotations) != 1 || entries[1].ParameterRef != "" {
+		t.Fatal("unexpected model path, annotation or parameter scope")
+	}
+	bindings, err := entries[0].Bind(entries[2].Left.Items[0].Atoms[0])
+	if err != nil || bindings["贈り物"].Name != "本" {
+		t.Fatalf("local signature: %v, %v", bindings, err)
+	}
+	if entries[3].Children[0].ParameterRef != "X" || entries[4].Kind != "application" {
+		t.Fatal("like as a name or body scope lost")
+	}
+	tables, err := BuildTables(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decls := tables.Schemas[len(tables.Schemas)-2:]
+	counts := map[int]int{}
+	for _, st := range tables.Statements {
+		counts[st.SectionID]++
+	}
+	if !slices.Equal(decls[0].Like, path) || decls[0].Theme != "物語" || counts[decls[0].ID] != 0 ||
+		!slices.Equal(decls[1].Like, []string{"贈与"}) || counts[decls[1].ID] != 1 {
+		t.Fatal(decls)
+	}
+}
+
+func TestInvalidDefineLike(t *testing.T) {
+	for _, suffix := range []string{"", "like", "like a.", "like a()", "like a,b", "like a {", "like a { ## comment\n}"} {
+		if _, err := Parse("[[T]]\ndefine F() " + suffix); err == nil {
+			t.Errorf("accepted suffix %q", suffix)
+		}
+	}
+}
 
 func TestZeroArgumentDefine(t *testing.T) {
 	f, err := Parse("[[X]]\ndefine 変化() {\n}\n変化()\nF(変化())\nA=[変化()]=>A'=[変化]=>B\n変化(A)")
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Entries
 	decl := entries[0]
 	call := entries[1].Left.Items[0].Atoms[0]
 	nested := entries[2].Left.Items[0].Atoms[0].Arguments[0]
@@ -55,7 +107,7 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Entries
 	relation := entries[1].Relation
 	if len(relation.Terms) != 2 || len(relation.Operators) != 1 {
 		t.Fatalf("expected a single transformation: %+v", relation)
@@ -93,10 +145,10 @@ func TestDefineDocComment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(file.Documents) != 1 || file.Documents[0].Header != nil {
-		t.Fatal("comment started a document")
+	if len(file.Spaces[0].Realms) != 1 || file.Spaces[0].Realms[0].Header != nil {
+		t.Fatal("comment started a realm")
 	}
-	entries := file.Documents[0].Tops[0].Sections[0].Entries
+	entries := file.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
 	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].DocComments) != 1 {
 		t.Fatal("unexpected define or section scope")
 	}
@@ -107,7 +159,7 @@ func TestDefineDocComment(t *testing.T) {
 	if _, err = entries[0].Bind(entries[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
 	}
-	for _, body := range []string{"define F(A) {\n\"\"\"\n本文\n}", "define F(A) {\n===\n本文\n===\n}", "view V {\n\"\"\"\n本文\n\"\"\"\n}"} {
+	for _, body := range []string{"define F(A) {\n\"\"\"\n本文\n}", "define F(A) {\n===\n本文\n===\n}", "A ~> B {\n\"\"\"\n本文\n\"\"\"\n}"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
@@ -129,7 +181,7 @@ define メンバーいれかえ(A, B) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Entries
 	decl := entries[0]
 	chain := entries[1].Relation
 	if len(chain.Terms) != 5 || len(chain.Operators) != 4 || len(decl.Children) != 4 {
@@ -165,7 +217,7 @@ G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Documents[0].Tops[0].Sections[0].Entries
+	entries := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
 	d := entries[0]
 	bindings, err := d.Bind(entries[1].Left.Items[0].Atoms[0])
 	if err != nil {
@@ -182,7 +234,7 @@ G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
 }
 
 func TestInvalidDefine(t *testing.T) {
-	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\nA -> B", "define F(A) {\nview V {\n}\n}", "F(A = text,B)", "F(A => B > C)", "F([A,B],)"} {
+	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\nA -> B", "define F(A) {\ndefine G(B) {\n}\n}", "F(A = text,B)", "F(A => B > C)", "F([A,B],)"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}

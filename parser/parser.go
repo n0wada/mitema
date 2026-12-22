@@ -11,14 +11,19 @@ import (
 type Position struct{ Line, Column int }
 type Annotation struct {
 	Tags     []string // Tag names in source order, without their leading #.
-	Text     string
+	Text     string   // Text after ##, excluding leading spaces and tabs.
 	Position Position
 }
 type Metadata struct {
 	Name, Value string
 	Annotations []Annotation
 }
-type Name struct{ Parts []string }
+type Name struct {
+	Space, Realm string   // Explicit qualifiers only. Empty means omitted.
+	Parts        []string // Theme first for references, section components for headings.
+}
+
+func (n Name) simple() bool { return n.Realm == "" && len(n.Parts) == 1 }
 
 // Emphasis records the number of asterisks on each side of this occurrence.
 type Emphasis uint8
@@ -42,6 +47,7 @@ type Argument struct {
 	Uncertain  bool
 }
 type Atom struct {
+	Group     *Item     // A parenthesized combination, preserving its own signs.
 	Nominal   *Relation // A parenthesized relation used as a term, without asserting it.
 	Emphasis  Emphasis
 	Absent    bool // Preceded by - in a combination.
@@ -72,13 +78,14 @@ type Relation struct {
 }
 
 type ArgumentDefinition struct {
-	Left         Term
-	Description  string
-	SynonymPath  Name
-	SynonymPaths []Name
+	Left               Term
+	Description        string
+	SynonymPath        Name
+	SynonymPaths       []Name
+	SynonymAnnotations [][]Annotation // Indexed by occurrence in SynonymPaths.
 }
 
-// DocComment documents a document, top level, section, or define.
+// DocComment documents a space, realm, theme, section, or define.
 // Text preserves the content between the delimiters.
 type DocComment struct {
 	Text        string
@@ -86,37 +93,44 @@ type DocComment struct {
 	Annotations []Annotation
 }
 
-const documentMarker = "==="
+const spaceMarker = "----"
+const realmMarker = "==="
 const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
-	DocComments   []DocComment
-	Signature     *Atom
-	ParameterRef  string
-	Kind          string
-	Metadata      []Metadata
-	Annotations   []Annotation
-	Left          Term
-	Description   string
-	Synonym       bool
-	SynonymPath   Name // Set for a single synonym.
-	SynonymPaths  []Name
-	Relation      *Relation
-	Right         Term
-	RightRelation *Relation
-	Children      []Entry
-	Negated       bool
-	Position      Position
+	DocComments        []DocComment
+	Signature          *Atom
+	Like               Name // Model path for a define, empty when omitted.
+	ParameterRef       string
+	Kind               string
+	Metadata           []Metadata
+	Annotations        []Annotation
+	Left               Term
+	Description        string
+	Synonym            bool
+	SynonymPath        Name // Set for a single synonym.
+	SynonymPaths       []Name
+	SynonymAnnotations [][]Annotation // Indexed by occurrence in SynonymPaths.
+	Relation           *Relation
+	Right              Term
+	RightRelation      *Relation
+	Children           []Entry
+	Negated            bool
+	Position           Position
 }
 type Section struct {
+	Position    Position
 	DocComments []DocComment
 	Path        Name
 	Metadata    []Metadata
 	Annotations []Annotation
 	Entries     []Entry
 }
-type TopLevel struct {
+
+// Theme holds one [[name]] heading and its contents.
+type Theme struct {
+	Position    Position
 	DocComments []DocComment
 	Name        string
 	Metadata    []Metadata
@@ -124,16 +138,26 @@ type TopLevel struct {
 	Entries     []Entry
 	Sections    []Section
 }
-type Document struct {
-	Title       string // Optional title on the === line.
+
+// Realm holds one occurrence of a realm, including an implicit unnamed realm.
+type Realm struct {
+	Name        string // Empty for the unnamed realm.
 	DocComments []DocComment
 	Header      *string // Text of the first Doc comment, if present.
-	Tops        []TopLevel
+	Themes      []Theme
+}
+
+// Space groups realms in source order, including the implicit unnamed realm.
+type Space struct {
+	Name        string
+	DocComments []DocComment
+	Realms      []Realm
 }
 
 // File retains unattached comments as well as comments attached to syntax nodes.
 type File struct {
-	Documents   []Document
+	source      string
+	Spaces      []Space
 	Annotations []Annotation
 }
 
@@ -166,15 +190,25 @@ func (p *parser) advance(n int) {
 	p.off += n
 }
 
-// raw includes the annotation's opening '#', which may also start its first tag.
-func annotationTags(raw string) []string {
-	var tags []string
-	for _, word := range strings.FieldsFunc(raw, func(r rune) bool { return r == ' ' || r == '\t' }) {
-		if len(word) > 1 && word[0] == '#' && word[1] != '#' {
-			tags = append(tags, word[1:])
+// Tags precede the optional ## comment. Its contents are always literal.
+func parseAnnotation(raw string, pos Position) (Annotation, error) {
+	note := Annotation{Position: pos}
+	for raw != "" {
+		if text, ok := strings.CutPrefix(raw, "##"); ok {
+			note.Text = strings.TrimLeft(text, " \t")
+			break
 		}
+		end := strings.IndexAny(raw, " \t")
+		if end < 0 {
+			end = len(raw)
+		}
+		if raw[0] != '#' || end == 1 || strings.Contains(raw[1:end], "#") {
+			return Annotation{}, fmt.Errorf("%d:%d: タグは #名前、注釈は ## 本文 と書いてください", pos.Line, pos.Column)
+		}
+		note.Tags = append(note.Tags, raw[1:end])
+		raw = strings.TrimLeft(raw[end:], " \t")
 	}
-	return tags
+	return note, nil
 }
 
 const continuationMarker = '\\'
@@ -225,6 +259,16 @@ func (p *parser) skipSpace() error {
 	return nil
 }
 
+func (p *parser) scanWord() {
+	for p.off < len(p.src) {
+		r, n := utf8.DecodeRuneInString(p.src[p.off:])
+		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,/+?:=@\"#<>-|~", r) {
+			break
+		}
+		p.advance(n)
+	}
+}
+
 func (p *parser) next() error {
 	if err := p.skipSpace(); err != nil {
 		return err
@@ -247,29 +291,45 @@ func (p *parser) next() error {
 		return nil
 	}
 	if c == '#' {
+		// At the start of a predication's right side, #word names the tag.
+		p.advance(1)
+		if p.tok.syntax() == ":=" {
+			p.scanWord()
+			if p.off > start+1 {
+				p.tok = token{text: p.src[start:p.off], kind: "quoted", pos: pos, end: p.off}
+				return nil
+			}
+		}
 		for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' {
 			_, n := utf8.DecodeRuneInString(p.src[p.off:])
 			p.advance(n)
 		}
-		v := p.src[start+1 : p.off]
-		note := Annotation{Text: v, Position: pos, Tags: annotationTags(p.src[start:p.off])}
+		raw := p.src[start:p.off]
+		note, err := parseAnnotation(raw, pos)
+		if err != nil {
+			return err
+		}
 		p.comments = append(p.comments, note)
-		p.tok = token{text: v, kind: "comment", annotation: note, pos: pos, end: p.off}
+		p.tok = token{text: raw, kind: "comment", annotation: note, pos: pos, end: p.off}
 		return nil
 	}
 	if c == '\'' {
 		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
 	}
 	// A marker must start the line after indentation. A===text is a definition.
-	if strings.HasPrefix(p.src[start:], documentMarker) {
+	if strings.HasPrefix(p.src[start:], realmMarker) || strings.HasPrefix(p.src[start:], spaceMarker) {
 		lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
 		line, _, _ := strings.Cut(p.src[start:], "\n")
 		line = strings.TrimSuffix(line, "\r")
-		rest := line[len(documentMarker):]
+		marker, kind := realmMarker, "realm"
+		if strings.HasPrefix(line, spaceMarker) {
+			marker, kind = spaceMarker, "space"
+		}
+		rest := line[len(marker):]
 		if strings.Trim(p.src[lineStart:start], " \t") == "" &&
 			(rest == "" || rest[0] == ' ' || rest[0] == '\t') {
 			p.advance(len(line))
-			p.tok = token{text: strings.Trim(rest, " \t"), kind: "document", pos: pos, end: p.off}
+			p.tok = token{text: strings.Trim(rest, " \t"), kind: kind, pos: pos, end: p.off}
 			return nil
 		}
 	}
@@ -318,18 +378,12 @@ func (p *parser) next() error {
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,+-?:=@\">|~", rune(c)) {
+	if strings.ContainsRune("[](){}.,/+-?:=@\">|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
 	}
-	for p.off < len(p.src) {
-		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,+?:=@\"#<>-|~", r) {
-			break
-		}
-		p.advance(n)
-	}
+	p.scanWord()
 	if p.off == start {
 		return fmt.Errorf("%d:%d: 不正な文字 %q", pos.Line, pos.Column, c)
 	}
@@ -388,6 +442,25 @@ func (p *parser) name() (string, error) {
 	return b.String(), nil
 }
 func (p *parser) path() (Name, error) {
+	prefix, err := p.dottedName()
+	if err != nil || p.tok.syntax() != "/" {
+		return prefix, err
+	}
+	if len(prefix.Parts) > 2 {
+		return Name{}, p.errorf("/ の前にはレルム名またはスペース名.レルム名を指定してください")
+	}
+	if err := p.next(); err != nil {
+		return Name{}, err
+	}
+	n, err := p.dottedName()
+	n.Realm = prefix.Parts[len(prefix.Parts)-1]
+	if len(prefix.Parts) == 2 {
+		n.Space = prefix.Parts[0]
+	}
+	return n, err
+}
+
+func (p *parser) dottedName() (Name, error) {
 	var n Name
 	s, e := p.name()
 	if e != nil {
@@ -410,15 +483,14 @@ func (p *parser) atom() (Atom, error) {
 	var a Atom
 	var e error
 	if p.tok.syntax() == "(" {
-		a.Nominal, e = p.nominal()
-		return a, e
+		return p.parenthesized()
 	}
 	a.Name, e = p.path()
 	if e != nil {
 		return a, e
 	}
 	if p.tok.syntax() == "(" {
-		if len(a.Name.Parts) != 1 {
+		if !a.Name.simple() {
 			return a, p.errorf("適用名に階層は使えません")
 		}
 		a.Arguments, e = p.callArguments()
@@ -426,19 +498,22 @@ func (p *parser) atom() (Atom, error) {
 	return a, e
 }
 
-func (p *parser) nominal() (*Relation, error) {
+func (p *parser) parenthesized() (Atom, error) {
 	if err := p.expect("("); err != nil {
-		return nil, err
+		return Atom{}, err
 	}
 	left, err := p.term(false)
 	if err != nil {
-		return nil, err
+		return Atom{}, err
+	}
+	if p.tok.syntax() == ")" && !left.List && !left.Items[0].Uncertain && len(left.Items[0].Atoms) > 1 {
+		return Atom{Group: &left.Items[0]}, p.next()
 	}
 	r, err := p.relation(left, true)
 	if err != nil {
-		return nil, err
+		return Atom{}, err
 	}
-	return &r, p.expect(")")
+	return Atom{Nominal: &r}, p.expect(")")
 }
 
 func (p *parser) callArguments() ([]Argument, error) {
@@ -521,7 +596,7 @@ func (p *parser) component() (Item, error) {
 	return i, nil
 }
 
-func (p *parser) item(right bool) (Item, error) {
+func (p *parser) item() (Item, error) {
 	i, e := p.component()
 	if e != nil {
 		return i, e
@@ -551,9 +626,6 @@ func (p *parser) item(right bool) (Item, error) {
 		if i.Unknown {
 			return i, p.errorf("この項に ? は付けられません")
 		}
-		if !right {
-			return i, p.errorf("左辺の項に ? は付けられません")
-		}
 		i.Uncertain = true
 		e = p.next()
 	}
@@ -570,9 +642,27 @@ func (p *parser) startsList() bool {
 	return look.next() == nil && look.tok.syntax() == "["
 }
 
+func (t Term) hasUncertainItem() bool {
+	for _, i := range t.Items {
+		if i.Uncertain {
+			return true
+		}
+	}
+	return false
+}
+
+// A mapping of terms does not carry a relation status.
+func (p *parser) mappingTerm() (Term, error) {
+	t, err := p.term(false)
+	if err == nil && t.hasUncertainItem() {
+		err = p.errorf("対応の項に ? は付けられません")
+	}
+	return t, err
+}
+
 func (p *parser) term(right bool) (Term, error) {
 	if !p.startsList() {
-		i, err := p.item(right)
+		i, err := p.item()
 		return Term{Items: []Item{i}}, err
 	}
 	marker := p.tok
@@ -616,7 +706,7 @@ func (p *parser) list(right bool) (Term, error) {
 			e = p.next()
 			return t, e
 		}
-		i, err := p.item(right)
+		i, err := p.item()
 		if err != nil {
 			return t, err
 		}
@@ -765,7 +855,7 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 			if e := p.next(); e != nil {
 				return r, e
 			}
-			i, e := p.item(true)
+			i, e := p.item()
 			if e != nil {
 				return r, e
 			}
@@ -826,31 +916,33 @@ func (p *parser) startsDefinition() bool {
 }
 
 // synonymList accepts the opening bracket either separately or as part of "=[".
-func (p *parser) synonymList() ([]Name, error) {
+func (p *parser) synonymList() ([]Name, [][]Annotation, error) {
 	if p.tok.syntax() == "=" {
 		if err := p.next(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if p.tok.syntax() != "[" {
-			return nil, p.errorf("同義語のリストが必要です")
+			return nil, nil, p.errorf("同義語のリストが必要です")
 		}
 	}
 	list, err := p.list(true)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(list.Items) == 0 {
-		return nil, p.errorf("同義語のリストを空にはできません")
+		return nil, nil, p.errorf("同義語のリストを空にはできません")
 	}
 	paths := make([]Name, 0, len(list.Items))
+	annotations := make([][]Annotation, 0, len(list.Items))
 	for _, item := range list.Items {
 		if len(item.Atoms) != 1 || item.Uncertain || item.Atoms[0].Emphasis != NoEmphasis ||
-			item.Atoms[0].Arguments != nil || item.Atoms[0].Nominal != nil {
-			return nil, p.errorf("同義語には名前または階層名が必要です")
+			item.Atoms[0].Arguments != nil || len(item.Atoms[0].Name.Parts) == 0 {
+			return nil, nil, p.errorf("同義語には名前または階層名が必要です")
 		}
 		paths = append(paths, item.Atoms[0].Name)
+		annotations = append(annotations, item.Annotations)
 	}
-	return paths, nil
+	return paths, annotations, nil
 }
 
 // Preserve the single-name fields for callers reading one synonym.
@@ -858,7 +950,15 @@ func singleSynonym(paths []Name) (string, Name) {
 	if len(paths) != 1 {
 		return "", Name{}
 	}
-	return strings.Join(paths[0].Parts, "."), paths[0]
+	n := paths[0]
+	text := strings.Join(n.Parts, ".")
+	if n.Realm != "" {
+		text = n.Realm + "/" + text
+		if n.Space != "" {
+			text = n.Space + "." + text
+		}
+	}
+	return text, n
 }
 
 func (p *parser) definitionText() (string, error) {
@@ -911,7 +1011,12 @@ func (p *parser) entry() (Entry, error) {
 	if err != nil {
 		return e, err
 	}
-	if p.startsDefinition() {
+	definition := p.startsDefinition()
+	relation := isOp(p.tok.syntax()) || p.tok.syntax() == "not"
+	if (definition || !relation) && e.Left.hasUncertainItem() {
+		return e, p.errorf("未確定の左辺には関係演算子が必要です")
+	}
+	if definition {
 		if e.Negated {
 			return e, p.errorf("定義を否定できません")
 		}
@@ -922,7 +1027,7 @@ func (p *parser) entry() (Entry, error) {
 			}
 		}
 		if p.tok.syntax() == "=[" || strings.HasPrefix(p.src[p.off:], "[") {
-			e.SynonymPaths, err = p.synonymList()
+			e.SynonymPaths, e.SynonymAnnotations, err = p.synonymList()
 			e.Synonym = err == nil
 			e.Description, e.SynonymPath = singleSynonym(e.SynonymPaths)
 			return e, err
@@ -942,10 +1047,10 @@ func (p *parser) entry() (Entry, error) {
 		if err = p.next(); err != nil {
 			return e, err
 		}
-		e.Right, err = p.term(false)
+		e.Right, err = p.mappingTerm()
 		return e, err
 	}
-	if p.tok.syntax() == "not" || isOp(p.tok.syntax()) {
+	if relation {
 		if e.Negated {
 			return e, p.errorf("関係の否定は演算子の直前に置いてください")
 		}
@@ -982,14 +1087,14 @@ func (p *parser) entry() (Entry, error) {
 // mapChild follows the narrower term -> term grammar inside a mapping.
 func (p *parser) mapChild() (Entry, error) {
 	entry := Entry{Kind: "relation", Position: p.tok.pos}
-	left, err := p.term(false)
+	left, err := p.mappingTerm()
 	if err != nil {
 		return entry, err
 	}
 	if err = p.expect("->"); err != nil {
 		return entry, err
 	}
-	right, err := p.term(false)
+	right, err := p.mappingTerm()
 	if err != nil {
 		return entry, err
 	}
@@ -1123,17 +1228,25 @@ func Parse(src string) (*File, error) {
 		offset = i + 2
 	}
 	p := &parser{src: src, line: 1, col: 1}
-	f := &File{Documents: []Document{{}}}
+	f := &File{Spaces: []Space{{Realms: []Realm{{}}}}}
+	space := &f.Spaces[0]
+	realm := &space.Realms[0]
 	if e := p.nextStatement(); e != nil {
 		return nil, e
 	}
-	var top *TopLevel
+	var theme *Theme
 	var sec *Section
 	var pending []Annotation
 	var meta []Metadata
-	var block, parentView *Entry
-	var sawDocumentMarker bool
+	var block, parentDefine *Entry
+	var sawSpaceMarker, sawRealmMarker bool
+	var firstLine int
+	descriptions := make(map[descriptionKey]lineSpan)
+	var omitted []lineSpan
 	for p.tok.kind != "eof" {
+		if len(pending) == 0 && len(meta) == 0 {
+			firstLine = p.tok.pos.Line
+		}
 		if len(meta) > 0 && (p.tok.kind == "nl" || p.tok.kind == "comment") {
 			return nil, p.errorf("メタデータの直後に対象が必要です")
 		}
@@ -1151,17 +1264,28 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
-		if p.tok.kind == "document" {
+		if p.tok.kind == "space" || p.tok.kind == "realm" {
 			if block != nil || len(meta) > 0 {
-				return nil, p.errorf("この位置に === は置けません")
+				return nil, p.errorf("この位置にスペースやレルムの宣言は置けません")
 			}
-			if sawDocumentMarker || top != nil {
-				f.Documents = append(f.Documents, Document{})
+			openingSpace := p.tok.kind == "space"
+			if openingSpace {
+				if sawSpaceMarker || sawRealmMarker || theme != nil {
+					f.Spaces = append(f.Spaces, Space{Realms: []Realm{{}}})
+					space = &f.Spaces[len(f.Spaces)-1]
+				}
+				space.Name = p.tok.text
+				realm = &space.Realms[0]
+				sawSpaceMarker, sawRealmMarker = true, false
+			} else {
+				if sawRealmMarker || theme != nil {
+					space.Realms = append(space.Realms, Realm{})
+					realm = &space.Realms[len(space.Realms)-1]
+				}
+				realm.Name = p.tok.text
+				sawRealmMarker = true
 			}
-			sawDocumentMarker = true
-			doc := &f.Documents[len(f.Documents)-1]
-			doc.Title = p.tok.text
-			top, sec, pending = nil, nil, nil
+			theme, sec, pending = nil, nil, nil
 			if err := p.next(); err != nil {
 				return nil, err
 			}
@@ -1172,9 +1296,13 @@ func Parse(src string) (*File, error) {
 			if err != nil {
 				return nil, err
 			}
-			doc.DocComments = comments
+			if openingSpace {
+				space.DocComments = comments
+				continue
+			}
+			realm.DocComments = comments
 			if len(comments) > 0 {
-				doc.Header = &comments[0].Text
+				realm.Header = &comments[0].Text
 			}
 			continue
 		}
@@ -1206,8 +1334,9 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if p.tok.syntax() == "[[" {
+			pos := p.tok.pos
 			if block != nil {
-				return nil, p.errorf("ブロック内でトップレベルを変更できません")
+				return nil, p.errorf("ブロック内でテーマを変更できません")
 			}
 			if e := p.next(); e != nil {
 				return nil, e
@@ -1219,25 +1348,25 @@ func Parse(src string) (*File, error) {
 			if e = p.expect("]]"); e != nil {
 				return nil, e
 			}
-			d := &f.Documents[len(f.Documents)-1]
-			d.Tops = append(d.Tops, TopLevel{Name: n, Metadata: meta, Annotations: pending})
-			top = &d.Tops[len(d.Tops)-1]
+
+			realm.Themes = append(realm.Themes, Theme{Position: pos, Name: n, Metadata: meta, Annotations: pending})
+			theme = &realm.Themes[len(realm.Themes)-1]
 			sec = nil
 			meta = nil
 			pending = nil
 			if p.tok.kind == "comment" {
-				top.Annotations = append(top.Annotations, p.tok.annotation)
+				theme.Annotations = append(theme.Annotations, p.tok.annotation)
 			}
 			if e = p.lineEnd(); e != nil {
 				return nil, e
 			}
-			if top.DocComments, e = p.leadingDocComments(); e != nil {
+			if theme.DocComments, e = p.leadingDocComments(); e != nil {
 				return nil, e
 			}
 			continue
 		}
-		if top == nil {
-			return nil, p.errorf("本文には [[名前]] が必要です")
+		if theme == nil {
+			return nil, p.errorf("記述の前にテーマ [[名前]] が必要です")
 		}
 		if p.tok.syntax() == "}" {
 			if block == nil || len(meta) > 0 {
@@ -1255,7 +1384,7 @@ func Parse(src string) (*File, error) {
 			if block.Kind == "define" {
 				p.parameters = nil
 			}
-			block, parentView = parentView, nil
+			block, parentDefine = parentDefine, nil
 			if e := p.lineEnd(); e != nil {
 				return nil, e
 			}
@@ -1267,12 +1396,12 @@ func Parse(src string) (*File, error) {
 			if e := p.next(); e != nil {
 				return nil, e
 			}
-			path, e := p.path()
+			path, e := p.dottedName()
 			if e == nil && p.tok.syntax() == "]" {
 				e = p.next()
 				if e == nil && (p.tok.kind == "nl" || p.tok.kind == "comment" || p.tok.kind == "eof") {
-					top.Sections = append(top.Sections, Section{Path: path, Metadata: meta, Annotations: pending})
-					sec = &top.Sections[len(top.Sections)-1]
+					theme.Sections = append(theme.Sections, Section{Position: save.tok.pos, Path: path, Metadata: meta, Annotations: pending})
+					sec = &theme.Sections[len(theme.Sections)-1]
 					if p.tok.kind == "comment" {
 						sec.Annotations = append(sec.Annotations, p.tok.annotation)
 					}
@@ -1298,26 +1427,10 @@ func Parse(src string) (*File, error) {
 			}
 		} else if p.defineStart() {
 			if block != nil {
-				return nil, p.errorf("define はトップレベルまたはセクションに書いてください")
+				return nil, p.errorf("define はテーマまたはセクションに書いてください")
 			}
 			entry, e = p.declaration()
 			if e != nil {
-				return nil, e
-			}
-		} else if p.tok.syntax() == "view" {
-			if block != nil {
-				return nil, p.errorf("ブロックの入れ子は使えません")
-			}
-			entry = Entry{Kind: "view", Position: p.tok.pos}
-			if e = p.next(); e != nil {
-				return nil, e
-			}
-			n, err := p.name()
-			if err != nil {
-				return nil, err
-			}
-			entry.Left = Term{Items: []Item{{Atoms: []Atom{{Name: Name{Parts: []string{n}}}}}}}
-			if e = p.expect("{"); e != nil {
 				return nil, e
 			}
 		} else {
@@ -1327,15 +1440,27 @@ func Parse(src string) (*File, error) {
 			}
 		}
 		entry.Metadata = meta
+		if isDescription(entry) {
+			key := descriptionKey{space: space.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left)}
+			if sec != nil {
+				key.path = fmt.Sprintf("%q", sec.Path.Parts)
+			}
+			if block != nil {
+				key.block = block.Position
+			}
+			if prev, ok := descriptions[key]; ok {
+				omitted = append(omitted, prev)
+			}
+			descriptions[key] = lineSpan{firstLine, p.tok.pos.Line}
+		}
 		entry.Annotations = pending
 		meta = nil
 		pending = nil
-		opens := entry.Kind == "view" || entry.Kind == "define"
-		if entry.Kind == "mapping" && p.tok.syntax() == "{" {
-			if entry.RightRelation != nil {
+		opens := (entry.Kind == "define" || entry.Kind == "mapping") && p.tok.syntax() == "{"
+		if opens {
+			if entry.Kind == "mapping" && entry.RightRelation != nil {
 				return nil, p.errorf("この対応にはブロックを置けません")
 			}
-			opens = true
 			if e = p.next(); e != nil {
 				return nil, e
 			}
@@ -1349,7 +1474,7 @@ func Parse(src string) (*File, error) {
 		if block != nil {
 			block.Children = append(block.Children, entry)
 			if opens {
-				parentView = block
+				parentDefine = block
 				block = &block.Children[len(block.Children)-1]
 			}
 		} else if sec != nil {
@@ -1358,9 +1483,9 @@ func Parse(src string) (*File, error) {
 				block = &sec.Entries[len(sec.Entries)-1]
 			}
 		} else {
-			top.Entries = append(top.Entries, entry)
+			theme.Entries = append(theme.Entries, entry)
 			if opens {
-				block = &top.Entries[len(top.Entries)-1]
+				block = &theme.Entries[len(theme.Entries)-1]
 			}
 		}
 		if e = p.lineEnd(); e != nil {
@@ -1374,5 +1499,13 @@ func Parse(src string) (*File, error) {
 		return nil, p.errorf("メタデータの対象がありません")
 	}
 	f.Annotations = p.comments
+	if err := ValidateHeadings(f); err != nil {
+		return nil, err
+	}
+	if len(omitted) > 0 {
+		// Reparse once so positions and detached annotations match the saved text.
+		return Parse(withoutLines(src, omitted))
+	}
+	f.source = src
 	return f, nil
 }

@@ -22,16 +22,16 @@ func TestLineContinuation(t *testing.T) {
 					t.Fatalf("%q: %v", s, err)
 				}
 			}
-			if !reflect.DeepEqual(trees[0], trees[1]) {
+			if !reflect.DeepEqual(trees[0].Spaces, trees[1].Spaces) || !reflect.DeepEqual(trees[0].Annotations, trees[1].Annotations) {
 				t.Errorf("%q differs from %q", pair[0], pair[1])
 			}
 		}
 		raw := "前半" + join + "後半"
-		f, err := Parse("[[X]]" + nl + "説明 = \"" + raw + "\" #注釈 \\" + nl + "次 = 独立")
+		f, err := Parse("[[X]]" + nl + "説明 = \"" + raw + "\" ##注釈 \\" + nl + "次 = 独立")
 		if err != nil {
 			t.Fatal(err)
 		}
-		entries := f.Documents[0].Tops[0].Entries
+		entries := f.Spaces[0].Realms[0].Themes[0].Entries
 		if len(entries) != 2 || entries[0].Description != "\""+raw+"\"" || f.Annotations[0].Text != "注釈 \\" || entries[1].Position.Line != 4 {
 			t.Errorf("quoted text, comment or position changed: %+v", f)
 		}
@@ -39,7 +39,7 @@ func TestLineContinuation(t *testing.T) {
 }
 
 func TestInvalidLineContinuation(t *testing.T) {
-	for _, s := range []string{"A \\", "A \\\n", "A \\ \n ==> B", "A \\ #注釈\n ==> B", "A\t\\\n ==> B", "A -> B \\\n?", "@ \\\n x(y)\nA"} {
+	for _, s := range []string{"A \\", "A \\\n", "A \\ \n ==> B", "A \\ ##注釈\n ==> B", "A\t\\\n ==> B", "A -> B \\\n?", "@ \\\n x(y)\nA"} {
 		if _, err := Parse("[[X]]\n" + s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
