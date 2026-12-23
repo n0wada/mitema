@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-type headingKey struct{ space, realm, theme, path string }
+type headingKey struct{ world, realm, theme, path string }
 
 type heading struct {
 	key         headingKey
@@ -22,10 +22,10 @@ func (h heading) hasInfo() bool {
 }
 
 func (f *File) walkHeadings(visit func(heading) error) error {
-	for _, space := range f.Spaces {
-		for _, realm := range space.Realms {
+	for _, world := range f.Worlds {
+		for _, realm := range world.Realms {
 			for _, t := range realm.Themes {
-				key := headingKey{space: space.Name, realm: realm.Name, theme: t.Name}
+				key := headingKey{world: world.Name, realm: realm.Name, theme: t.Name}
 				if err := visit(heading{key, nil, t.Position, t.Metadata, t.Annotations, t.DocComments, t.Entries}); err != nil {
 					return err
 				}
@@ -74,23 +74,64 @@ func ValidateHeadings(files ...*File) error {
 	return nil
 }
 
-// Scope identifies a theme or an exact section path within a space and realm.
-// Empty Space and Realm select their unnamed counterparts. An empty Section selects
+type schemaKey struct{ world, realm, name string }
+
+type declarationRef struct {
+	fileIndex int
+	entry     *Entry
+}
+
+type declarations map[schemaKey]declarationRef
+
+// Resolve declarations before visiting bodies. An overwritten body must not
+// contribute statements or register names used only inside it.
+func lastDeclarations(files []*File) declarations {
+	last := make(declarations)
+	for index, f := range files {
+		f.walkHeadings(func(h heading) error {
+			for i := range h.entries {
+				e := &h.entries[i]
+				if e.Kind == "define" {
+					key := schemaKey{h.key.world, h.key.realm, e.Signature.Name.Parts[0]}
+					last[key] = declarationRef{index, e}
+				}
+			}
+			return nil
+		})
+	}
+	return last
+}
+
+func (d declarations) superseded(world, realm string, index int, e *Entry) bool {
+	if e.Kind != "define" {
+		return false
+	}
+	key := schemaKey{world, realm, e.Signature.Name.Parts[0]}
+	return d[key] != (declarationRef{index, e})
+}
+
+// Scope identifies a theme or an exact section path within a world and realm.
+// Empty World and Realm select their unnamed counterparts. An empty Section selects
 // statements directly under the theme.
 type Scope struct {
-	Space   string
+	World   string
 	Realm   string
 	Theme   string
 	Section Name
 }
 
 // Entries returns pointers into the original trees in file and source order.
-// Later descriptions replace earlier ones. Relations and synonyms retain duplicates.
+// Only the last declaration in the realm and last description in the scope
+// are visible. Relations and synonyms retain duplicates.
 func (s Scope) Entries(files ...*File) []*Entry {
 	var result []*Entry
 	last := make(map[string]int)
-	add := func(entries []Entry) {
+	decls := lastDeclarations(files)
+	add := func(index int, entries []Entry) {
 		for i := range entries {
+			if decls.superseded(s.World, s.Realm, index, &entries[i]) {
+				continue
+			}
 			if len(files) > 1 && isDescription(entries[i]) {
 				k := termKey(entries[i].Left)
 				if prev, ok := last[k]; ok {
@@ -101,12 +142,12 @@ func (s Scope) Entries(files ...*File) []*Entry {
 			result = append(result, &entries[i])
 		}
 	}
-	for _, file := range files {
-		for _, space := range file.Spaces {
-			if space.Name != s.Space {
+	for index, file := range files {
+		for _, world := range file.Worlds {
+			if world.Name != s.World {
 				continue
 			}
-			for _, realm := range space.Realms {
+			for _, realm := range world.Realms {
 				if realm.Name != s.Realm {
 					continue
 				}
@@ -115,12 +156,12 @@ func (s Scope) Entries(files ...*File) []*Entry {
 						continue
 					}
 					if len(s.Section.Parts) == 0 {
-						add(theme.Entries)
+						add(index, theme.Entries)
 						continue
 					}
 					for _, section := range theme.Sections {
 						if slices.Equal(section.Path.Parts, s.Section.Parts) {
-							add(section.Entries)
+							add(index, section.Entries)
 						}
 					}
 				}

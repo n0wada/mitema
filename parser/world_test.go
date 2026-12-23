@@ -6,33 +6,33 @@ import (
 	"testing"
 )
 
-func TestSpaceMarkerAndArrow(t *testing.T) {
+func TestWorldMarkerAndArrow(t *testing.T) {
 	f, err := mitema.Parse("---- S\n=== R\n[[T]]\nA --> B\nC = ---- text")
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	if len(entries) != 2 || entries[0].Relation.Operators[0].Kind != "-->" || entries[1].Description != "---- text" {
 		t.Fatal(entries)
 	}
 }
 
-func TestSpaceBoundaries(t *testing.T) {
+func TestWorldBoundaries(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		f, err := mitema.Parse(strings.Join([]string{
 			"=== D", "[[T]]", "A = implicit",
-			"  ----\tSocial  Science #1  ", `"""space"""`, "=== D", `"""realm"""`,
+			"  ----\tSocial  Science #1  ", `"""world"""`, "=== D", `"""realm"""`,
 			"[[T]]", "A = named", "---- B", "[[T]]", "A = reset",
 			"----", "[[T]]", "A==== text",
 		}, nl))
 		if err != nil {
 			t.Fatal(err)
 		}
-		spaces := f.Spaces
-		if len(spaces) != 4 || spaces[0].Name != "" || spaces[1].Name != "Social  Science #1" ||
-			spaces[1].DocComments[0].Text != "space" || spaces[1].Realms[0].DocComments[0].Text != "realm" ||
-			spaces[2].Realms[0].Name != "" || spaces[3].Name != "" {
-			t.Fatalf("spaces: %+v", spaces)
+		worlds := f.Worlds
+		if len(worlds) != 4 || worlds[0].Name != "" || worlds[1].Name != "Social  Science #1" ||
+			worlds[1].DocComments[0].Text != "world" || worlds[1].Realms[0].DocComments[0].Text != "realm" ||
+			worlds[2].Realms[0].Name != "" || worlds[3].Name != "" {
+			t.Fatalf("worlds: %+v", worlds)
 		}
 		tables := f.Tables()
 		if len(headings(tables)) != 4 || len(tables.Statements) != 4 || tables.Statements[3].Elements[1].Value != "=== text" {
@@ -46,7 +46,7 @@ func TestSpaceBoundaries(t *testing.T) {
 	}
 }
 
-func TestSpaceScopeAndTables(t *testing.T) {
+func TestWorldScopeAndTables(t *testing.T) {
 	parse := func(src string) *mitema.File {
 		t.Helper()
 		f, err := mitema.Parse(src)
@@ -71,7 +71,7 @@ X = keep
 [S.X]
 X = local`)
 	b := parse("---- A\n=== D\n[[T]]\n[S.X]\nX = latest\ndefine F(X) {\nX -> Y\n}\nF(X)")
-	scope := mitema.Scope{Space: "A", Realm: "D", Theme: "T", Section: mitema.Name{Parts: []string{"S", "X"}}}
+	scope := mitema.Scope{World: "A", Realm: "D", Theme: "T", Section: mitema.Name{Parts: []string{"S", "X"}}}
 	if entries := scope.Entries(a); len(entries) != 1 || entries[0].Description != "local" {
 		t.Fatal(entries)
 	}
@@ -82,17 +82,17 @@ X = local`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(headings(tables)) != 4 || len(tables.Statements) != 4 || tables.Schemas[tables.Statements[0].SectionID-1].Space != "B" ||
+	if len(headings(tables)) != 4 || len(tables.Statements) != 4 || tables.Schemas[tables.Statements[0].OwnerID-1].World != "B" ||
 		tables.Statements[0].Elements[1].Value != "keep" || tables.Statements[1].Elements[1].Value != "latest" {
 		t.Fatal(tables.Statements)
 	}
 	d := tables.Schemas[len(tables.Schemas)-1]
-	for _, r := range []mitema.Schema{headings(tables)[1], d, tables.Schemas[tables.Statements[2].SectionID-1], tables.Schemas[tables.Statements[3].SectionID-1]} {
-		if r.Space != "A" || r.Realm != "D" || r.Theme != "T" || *r.Section != "S" || r.Subsections[0] != "X" {
+	for _, r := range []mitema.Schema{headings(tables)[1], d, tables.Schemas[tables.Statements[2].OwnerID-1], tables.Schemas[tables.Statements[3].OwnerID-1]} {
+		if r.World != "A" || r.Realm != "D" || r.Theme != "T" || r.Section != "S" || r.Subsections[0] != "X" {
 			t.Fatal(r)
 		}
 	}
 	if _, err := mitema.BuildTables(a, parse("---- A\n=== D\n[[T]]\n[S.X] #dup")); err == nil {
-		t.Fatal("expected a conflict in the same space and realm")
+		t.Fatal("expected a conflict in the same world and realm")
 	}
 }

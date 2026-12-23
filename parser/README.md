@@ -9,18 +9,18 @@ if err != nil {
     panic(err)
 }
 scope := mitema.Scope{
-    Space:   "寓話",
+    World:   "寓話",
     Realm:  "イソップ寓話",
     Theme:   "北風と太陽",
     Section: mitema.Name{Parts: []string{"教訓"}},
 }
 entries := scope.Entries(file)
-fmt.Println(entries[0] == &file.Spaces[0].Realms[0].Themes[0].Sections[0].Entries[0]) // true
+fmt.Println(entries[0] == &file.Worlds[0].Realms[0].Themes[0].Sections[0].Entries[0]) // true
 ```
 
-`File.Spaces` and `Space.Realms` preserve each namespace declaration.
-`----` selects a space and resets the realm. `===` selects a realm within
-the current space. Omitted names default to empty strings. Each `Realm.Themes` and
+`File.Worlds` and `World.Realms` preserve each namespace declaration.
+`----` selects a world and resets the realm. `===` selects a realm within
+the current world. Omitted names default to empty strings. Each `Realm.Themes` and
 `Theme.Sections` slice retains repeated headings and their own metadata.
 Use `scope.Entries(first, second)` to collect statements across parsed files
 in argument order and source order. The lookup scans the trees and returns
@@ -29,19 +29,25 @@ survives. Relations and synonym definitions retain duplicates. Omit `Realm` for 
 unnamed realm or `Section` for entries directly under a theme. Section paths
 match exactly, so `[A.B]` and `["A.B"]` are distinct.
 
-For files written before spaces were introduced, access `file.Realms[i]`
-through `file.Spaces[0].Realms[i]`. The `Space` field on `Scope` and `Row`
-defaults to the unnamed space.
+For files without a world declaration, access realms through
+`file.Worlds[0].Realms[i]`. In `Scope`, omit `World` to select the unnamed world.
+Pass literal source names to `Scope.Entries`. The encoding described below
+applies only to the projected schema columns.
+
+Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
+When migrating older files, remove trailing `\` markers around operators
+and inside argument lists. Otherwise the backslash can become part of a
+name or description. Join split names and unquoted descriptions on one line.
 
 ## Reference paths
 
-In `S.R/T.A.X`, `Name.Space` is `S`, `Name.Realm` is `R`, and `Name.Parts`
+In `S.R/T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
 contains `T`, `A`, `X`. Omitted qualifiers stay empty. `R/T.A.X` uses the
-current space and `T.A.X` starts with the theme in the current realm.
+current world and `T.A.X` starts with the theme in the current realm.
 Quote a literal slash as in `"A/B"`. Section headings remain relative to
 the current theme. The projection preserves explicit qualifiers in
-`Element.PathSpace` and `Element.PathRealm`, or `Schema.LikeSpace` and
-`Schema.LikeRealm` for a model path.
+`Element.PathWorld` and `Element.PathRealm` for term references.
+For model paths, `Schema.Like` stores the entire path as one string.
 
 ## Schema and Statement tables
 
@@ -51,7 +57,7 @@ the two logical tables in [Section 9](../SPEC.md#9-data-model).
 ```go
 tables := file.Tables()
 for _, statement := range tables.Statements {
-    owner := tables.Schemas[statement.SectionID-1]
+    owner := tables.Schemas[statement.OwnerID-1]
     target := tables.Schemas[statement.SchemaID-1]
     fmt.Println(owner.Name, target.Name, statement.Elements, statement.Status)
 }
@@ -66,51 +72,104 @@ without projection, call `mitema.ValidateHeadings(first, second)` before using
 `scope.Entries` across files.
 
 Filtering `Tables.Schemas` by `Kind` (`theme` or `section`) yields one row per theme and explicitly opened section
-in first appearance order, including empty headings. The row's position
-points to the heading carrying information, or the first heading if none
-does. Heading notes stay on the heading schema.
+in first appearance order, including empty headings. Heading notes stay on the heading schema.
+Schema rows, statement rows and elements expose tags and note text through
+`Tags` and `Notes`. Source positions remain on the syntax tree.
 
-Rows of kind `space` and `realm` include unnamed and empty scopes. Spaces
-are shared by name and realms by (space, realm) across files. Their
+Rows of kind `world` and `realm` include unnamed and empty scopes. Worlds
+are shared by name and realms by (world, realm) across files. Their
 `Doc` slices collect comments from all occurrences in input order.
 
-Only schemas carry scope fields. `Schema.Section` is a `*string` holding the first path
-component (nil at theme level). `Schema.Subsections` holds the remaining components.
+Only schemas carry scope fields. The four string fields `World`, `Realm`,
+`Theme` and `Section` use `mitema.TopLevel` (`"__top_level__"`) where a
+level does not apply. Unnamed worlds and realms use the empty string.
+Use `mitema.ScopeName(name)` to compare literal names with these fields.
+It doubles a leading marker to avoid collisions. `Section` holds the first
+path component and `Subsections` holds the remaining components.
 The AST and `Scope.Section` still use the full path. Access `Elements` on
 `Schema` or `Statement` directly.
 
 Schema IDs start at 1. Look up an ID with `tables.Schemas[id-1]`.
-Built-ins come first. Named calls share a row within a file and space.
-`Schema.FileIndex` is one-based for local rows and zero for shared rows.
-User schemas always have `Kind == "schema"`. Only undeclared schemas have
-`Elements == nil`. A later declaration fills that slot without changing its ID. A declared zero-argument
-schema has a non-nil empty slice. A model path alone creates no row.
+Built-ins come first. For `Kind == "builtin"`, `Schema.Name` holds the operator
+symbol or `Chain`. An explicit call to `Chain(...)` uses ordinary name resolution.
+Named calls share a row by world, realm, and name
+across all input files. The last declaration in file and source order
+replaces the entire previous declaration, regardless of theme, section,
+or arity. Earlier calls use the same ID. `Scope.Entries` applies this rule
+before filtering by theme and section. The original trees and saved source
+retain the declarations as written.
+User schemas always have `Kind == "schema"`. Both undeclared schemas and
+zero-argument declarations have a non-nil empty `Elements` slice.
+For `Kind == "schema"`, `Theme == mitema.TopLevel` identifies an undeclared
+target. A later declaration fills the same row without changing its ID.
+A model path alone creates no row.
 
-`Statement.SectionID` identifies the owning theme, section or declaration.
+`Statement.OwnerID` identifies the owning theme, section or declaration.
 `Statement.SchemaID` identifies the applied schema, including undefined targets.
-To read a body, iterate over `Tables.Statements` in order and select rows
-with `statement.SectionID == owner.ID`. Nested applications
-use `Element.AppliedSchemaID`. Nested relation labels are indexed by operator
-position in `Element.LabelApplications`. Mapping details stay in
-`Statement.Children`.
+Selecting rows with `statement.OwnerID == owner.ID` includes mapping details
+and chain links. To read each source statement once, first collect the IDs
+referenced by mappings and chains. Then iterate in order, skipping those IDs
+and following their references from the enclosing rows.
 
-IDs are local to one projection. Zero chain ID and sequence mean no chain.
-For `[A,B] -> ?? -> C`, the two rows share a chain ID and have sequences
-1 and 2. The first row keeps the list as one element. Statement metadata
+Nested applications use `Element.AppliedSchemaID`. For nested relations,
+`Element.Operators` retains the operators in order. Application labels are
+indexed by zero-based operator position in `Element.LabelApplications`.
+Nested chains stay inside the relation element.
+
+Mapping details follow their parent in
+`Tables.Statements` in source order. The parent’s optional third element is
+a list of ordered statement references. Read each `StatementID` from
+`parent.Elements[2].Elements`. An empty block gives an empty list.
+Without a block the mapping has just two elements. Each detail uses the
+same `~>` schema and contains two terms or two relation elements.
+
+IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
+are followed by a built-in `Chain` row. Its ordered `Elements` have type
+`"statement"` and refer to the links by `StatementID`. Adjacent links share
+the intermediate occurrence of `??`. Only the chain row carries the whole
+chain's metadata, tags and notes. Each link has its own status.
+The first link keeps the list as one element. A chain such as `A | B | C`
+forms one grouped row when every operator is `|` and there are no lists,
+negated links or uncertain items. No `Chain` row is added in that case.
+
+Statement metadata
 and annotations apply to the enumeration once. Item notes stay on the items.
-`Statement.Emphasis` holds the standalone call level or the larger whole-list
-level. Each list also retains its own level. Any uncertain item makes the
-row uncertain. Evaluate each pair using only its items and the row's negation.
-Status is `affirmed`, `negated`,
-`uncertain`, or empty when inapplicable. Keep the original tree for source
+`Statement.Emphasis` holds only the explicit whole-statement level from
+`Entry.Emphasis`. In `**A -> B**` the statement has level 2. In `A -> **[B,C]**`
+only the list has level 2. All rows of an emphasized chain share its level.
+Every `Statement.Status` is `positive` or `negative`. Only a link or standalone
+application explicitly negated by `not` is `negative`. Definitions, mappings,
+mapping details and `Chain` rows are always `positive`. Evaluate uncertainty
+for each pair using `Element.Uncertain` on its items. The `?` marker leaves
+the row's status unchanged. Keep the original tree for source
 details such as empty enumerations, which produce no rows. Treat shared
 metadata and paths as read-only.
+
+### JSON interchange
+
+[Section 10](../SPEC.md#10-json-representation) defines the interchange
+format with TypeScript types and JSON examples. Use `encoding/json` on the
+whole `Tables` value from `file.Tables()` or `mitema.BuildTables`.
+
+```go
+data, err := json.MarshalIndent(tables, "", "  ")
+if err != nil {
+    return err
+}
+fmt.Println(string(data))
+```
+
+`Tables.MarshalJSON` uses keys such as `owner_id`, writes required empty
+arrays as `[]`, and omits unused optional element fields. Marshaling an
+individual row, element or syntax tree directly still uses Go's default encoding.
 
 ## Syntax tree
 
 `Metadata.Value` is empty for entries such as `@prototype` that omit the value.
+`Annotation.Text` is empty for both `#tag` and `#tag ##`. The syntax tree
+distinguishes the latter with `Annotation.HasComment`.
 
-In the table projection, `A + B - B` becomes `欠如(組み合わせ(A, B), B)`.
+In the table projection, `A + B - B` becomes `-(+(A, B), B)`.
 Both operations are binary elements of type `"application"`.
 
 In the syntax tree, `Atom.Absent` marks a component introduced by `-`. In `A + B - B`, `Item.Atoms`
@@ -130,7 +189,13 @@ Separate statements `A -> ??` and `?? -> B` retain independent occurrences.
 annotations. Relations retain their terms and operators, including lists,
 chains, labels, negation and uncertainty. Tags and comments are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
-Doc comments are stored in `DocComments` on their space, realm, theme, section,
+
+Place metadata above a statement and tags and comments at its end or on
+consecutive lines below it. When migrating older files, move standalone
+annotations below their intended target, including list items. Put all tags
+before the first `##`. A blank line ends attachment. A line with just `##`
+keeps an empty comment (`Annotation.HasComment`).
+Doc comments are stored in `DocComments` on their world, realm, theme, section,
 or enclosing `define` entry. `Realm.Header` exposes the first realm Doc comment.
 `Realm.Name` holds the realm name or the empty string for the unnamed realm.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
@@ -142,7 +207,9 @@ the right-hand side is a nonempty list of names. `Entry.SynonymPaths` and
 `SynonymPaths[i]`. They become tags and comments on that list element
 in the tables, independently of annotations on the enclosing statement.
 For a single synonym, `SynonymPath` also holds that name and `Description`
-holds its components joined with dots. Both fields are empty for multiple
+joins the parts with dots, preserving explicit qualifiers such as `S.R/`.
+Use `SynonymPath` to distinguish literal dots from path separators.
+Both fields are empty for multiple
 synonyms. A description preserves quotation marks. A parameter reference uses
 `Entry.ParameterRef`. `Bind` compares synonym lists in order, component by component.
 `Item.Uncertain` applies to the whole item, including applications and
@@ -158,20 +225,23 @@ for a name or application, the item for a whole combination or unknown,
 the term for a whole list, and the argument for a simple name in a call.
 Repeated theme and section headings remain in source order.
 
-A nominalized relation such as `(A -> B)` is an `Atom.Nominal`. The parser
+A parenthesized relation such as `(A -> B)` is an `Atom.Nominal`. Its
+`nominalization` element contains a single `relation` element. The parser
 keeps it inside the term without asserting it. In `X = (A -> B)`, the parser
 stores the literal text `(A -> B)` in the definition’s `Description` field.
 In `claim(A -> B)` the argument uses `Argument.Relation`. In `claim((A -> B))`
 it uses `Argument.Term` with an `Atom.Nominal`. Neither adds an outer entry.
-An inner list stays inside the nominal, and the parser preserves operand order.
+An inner list stays inside the parenthesized relation, and the parser preserves operand order.
 
 A `define` entry represents a schema declaration. The schema can be concrete or abstract.
 `Bind` matches actual arguments to formal parameters and returns the correspondence
 for interpreting the body. Mitema specifies no return value for the application.
 
 A `define` entry holds its signature in `Signature` and its ordered body in
-`Children`. For `define F(X) like a.b.c`, `Entry.Like.Parts` and `Schema.Like`
-retain the model path as three components. The body is optional with `like`.
+`Children`. For `define F(X) like S.R/T.F`, `Entry.Like` retains the parsed
+name and `Schema.Like` holds `S.R/T.F` (empty when omitted). Both `like` and the braced body are optional.
+A bare `define F(X)` declares the signature alone. A model path may end at
+a theme, section, or schema. The parser never appends the local name.
 The parser does not load the model or inherit its parameters or body.
 To interpret a call, select its declaration and call
 `bindings, err := declaration.Bind(callAtom)`. For a body line such as

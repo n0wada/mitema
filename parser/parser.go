@@ -10,16 +10,18 @@ import (
 // Position identifies a location in the input (lines and columns start at one).
 type Position struct{ Line, Column int }
 type Annotation struct {
-	Tags     []string // Tag names in source order, without their leading #.
-	Text     string   // Text after ##, excluding leading spaces and tabs.
-	Position Position
+	Tags       []string // Tag names in source order, without their leading #.
+	HasComment bool     // Includes an empty ## after tags.
+	Text       string   // Text after ## without leading spaces or tabs. Empty if absent.
+	Position   Position
 }
 type Metadata struct {
-	Name, Value string
+	Name        string
+	Value       string // Empty when the metadata has no argument.
 	Annotations []Annotation
 }
 type Name struct {
-	Space, Realm string   // Explicit qualifiers only. Empty means omitted.
+	World, Realm string   // Explicit qualifiers only. Empty means omitted.
 	Parts        []string // Theme first for references, section components for headings.
 }
 
@@ -85,7 +87,7 @@ type ArgumentDefinition struct {
 	SynonymAnnotations [][]Annotation // Indexed by occurrence in SynonymPaths.
 }
 
-// DocComment documents a space, realm, theme, section, or define.
+// DocComment documents a world, realm, theme, section, or define.
 // Text preserves the content between the delimiters.
 type DocComment struct {
 	Text        string
@@ -93,12 +95,13 @@ type DocComment struct {
 	Annotations []Annotation
 }
 
-const spaceMarker = "----"
+const worldMarker = "----"
 const realmMarker = "==="
 const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	Emphasis           Emphasis // Explicit emphasis on the entire relation or standalone call.
 	DocComments        []DocComment
 	Signature          *Atom
 	Like               Name // Model path for a define, empty when omitted.
@@ -147,8 +150,8 @@ type Realm struct {
 	Themes      []Theme
 }
 
-// Space groups realms in source order, including the implicit unnamed realm.
-type Space struct {
+// World groups realms in source order, including the implicit unnamed realm.
+type World struct {
 	Name        string
 	DocComments []DocComment
 	Realms      []Realm
@@ -157,7 +160,7 @@ type Space struct {
 // File retains unattached comments as well as comments attached to syntax nodes.
 type File struct {
 	source      string
-	Spaces      []Space
+	Worlds      []World
 	Annotations []Annotation
 }
 
@@ -195,6 +198,7 @@ func parseAnnotation(raw string, pos Position) (Annotation, error) {
 	note := Annotation{Position: pos}
 	for raw != "" {
 		if text, ok := strings.CutPrefix(raw, "##"); ok {
+			note.HasComment = true
 			note.Text = strings.TrimLeft(text, " \t")
 			break
 		}
@@ -211,52 +215,10 @@ func parseAnnotation(raw string, pos Position) (Annotation, error) {
 	return note, nil
 }
 
-const continuationMarker = '\\'
-
-// Called at a marker outside quoted text and comments.
-func (p *parser) continuation() (bool, error) {
-	if p.off == 0 || p.src[p.off-1] != ' ' {
-		return false, nil
-	}
-	rest := p.src[p.off+1:]
-	n := 0
-	switch {
-	case strings.HasPrefix(rest, "\n"):
-		n = 2
-	case strings.HasPrefix(rest, "\r\n"):
-		n = 3
-	default:
-		tail := strings.TrimLeft(rest, " \t")
-		if tail != "" && !strings.ContainsRune("#\r\n", rune(tail[0])) {
-			return false, nil
-		}
-		return false, fmt.Errorf("%d:%d: 行継続記号の直後に改行が必要です", p.line, p.col)
-	}
-	if p.off+n == len(p.src) {
-		return false, fmt.Errorf("%d:%d: 行継続の次の行が必要です", p.line, p.col)
-	}
-	p.advance(n)
+func (p *parser) skipSpace() {
 	for p.off < len(p.src) && (p.src[p.off] == ' ' || p.src[p.off] == '\t') {
 		p.advance(1)
 	}
-	return true, nil
-}
-
-func (p *parser) skipSpace() error {
-	for p.off < len(p.src) {
-		switch p.src[p.off] {
-		case ' ', '\t':
-			p.advance(1)
-		case continuationMarker:
-			joined, err := p.continuation()
-			if err != nil || !joined {
-				return err
-			}
-		default:
-			return nil
-		}
-	}
-	return nil
 }
 
 func (p *parser) scanWord() {
@@ -269,10 +231,53 @@ func (p *parser) scanWord() {
 	}
 }
 
+// A line break can separate an operator from either operand. Scan the
+// next token before deciding, so world/realm markers and quoted names
+// cannot be mistaken for operators. Never look past a blank line.
 func (p *parser) next() error {
-	if err := p.skipSpace(); err != nil {
+	prev := p.tok
+	if err := p.scan(); err != nil || p.tok.kind != "nl" {
 		return err
 	}
+	op := prev.syntax()
+	if prev.joinsComponents() || op == "~>" || (isOp(op) && op != "-[" && op != "=[") {
+		// Preserve := as the preceding token for a #name operand.
+		p.tok = prev
+		return p.scan()
+	}
+	if prev.kind != "name" && prev.kind != "quoted" && op != ")" && op != "]" &&
+		op != "?" && op != "??" && prev.emphasis() == NoEmphasis {
+		return nil
+	}
+	look := *p
+	if look.scan() != nil {
+		return nil
+	}
+	t := look.tok
+	if t.syntax() == "not" {
+		after := look
+		if after.scan() == nil && isOp(after.tok.syntax()) && !after.startsDefinition() {
+			*p = look
+		}
+	} else if t.joinsComponents() || t.syntax() == "~>" || (isOp(t.syntax()) && !look.startsDefinition()) {
+		*p = look
+	}
+	return nil
+}
+
+// Consume whitespace inside a delimited expression. Right-hand lists
+// use listGap instead so blank lines still delimit item annotations.
+func (p *parser) skipBreaks() error {
+	for p.tok.kind == "nl" {
+		if err := p.scan(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p *parser) scan() error {
+	p.skipSpace()
 	pos := Position{p.line, p.col}
 	start := p.off
 	if start == len(p.src) {
@@ -317,13 +322,13 @@ func (p *parser) next() error {
 		return fmt.Errorf("%d:%d: 名前を囲むにはダブルクォートを使ってください", pos.Line, pos.Column)
 	}
 	// A marker must start the line after indentation. A===text is a definition.
-	if strings.HasPrefix(p.src[start:], realmMarker) || strings.HasPrefix(p.src[start:], spaceMarker) {
+	if strings.HasPrefix(p.src[start:], realmMarker) || strings.HasPrefix(p.src[start:], worldMarker) {
 		lineStart := strings.LastIndexByte(p.src[:start], '\n') + 1
 		line, _, _ := strings.Cut(p.src[start:], "\n")
 		line = strings.TrimSuffix(line, "\r")
 		marker, kind := realmMarker, "realm"
-		if strings.HasPrefix(line, spaceMarker) {
-			marker, kind = spaceMarker, "space"
+		if strings.HasPrefix(line, worldMarker) {
+			marker, kind = worldMarker, "world"
 		}
 		rest := line[len(marker):]
 		if strings.Trim(p.src[lineStart:start], " \t") == "" &&
@@ -447,7 +452,7 @@ func (p *parser) path() (Name, error) {
 		return prefix, err
 	}
 	if len(prefix.Parts) > 2 {
-		return Name{}, p.errorf("/ の前にはレルム名またはスペース名.レルム名を指定してください")
+		return Name{}, p.errorf("/ の前にはレルム名またはワールド名.レルム名を指定してください")
 	}
 	if err := p.next(); err != nil {
 		return Name{}, err
@@ -455,7 +460,7 @@ func (p *parser) path() (Name, error) {
 	n, err := p.dottedName()
 	n.Realm = prefix.Parts[len(prefix.Parts)-1]
 	if len(prefix.Parts) == 2 {
-		n.Space = prefix.Parts[0]
+		n.World = prefix.Parts[0]
 	}
 	return n, err
 }
@@ -502,15 +507,24 @@ func (p *parser) parenthesized() (Atom, error) {
 	if err := p.expect("("); err != nil {
 		return Atom{}, err
 	}
+	if err := p.skipBreaks(); err != nil {
+		return Atom{}, err
+	}
 	left, err := p.term(false)
 	if err != nil {
 		return Atom{}, err
 	}
-	if p.tok.syntax() == ")" && !left.List && !left.Items[0].Uncertain && len(left.Items[0].Atoms) > 1 {
-		return Atom{Group: &left.Items[0]}, p.next()
+	if !left.List && !left.Items[0].Uncertain && len(left.Items[0].Atoms) > 1 && (p.tok.kind == "nl" || p.tok.syntax() == ")") {
+		if err := p.skipBreaks(); err != nil {
+			return Atom{}, err
+		}
+		return Atom{Group: &left.Items[0]}, p.expect(")")
 	}
-	r, err := p.relation(left, true)
+	r, err := p.relation(left, parenthesizedRelation)
 	if err != nil {
+		return Atom{}, err
+	}
+	if err := p.skipBreaks(); err != nil {
 		return Atom{}, err
 	}
 	return Atom{Nominal: &r}, p.expect(")")
@@ -521,6 +535,9 @@ func (p *parser) callArguments() ([]Argument, error) {
 	if err := p.expect("("); err != nil {
 		return nil, err
 	}
+	if err := p.skipBreaks(); err != nil {
+		return nil, err
+	}
 	if p.tok.syntax() != ")" {
 		for {
 			arg, err := p.argument()
@@ -528,10 +545,16 @@ func (p *parser) callArguments() ([]Argument, error) {
 				return nil, err
 			}
 			args = append(args, arg)
+			if err = p.skipBreaks(); err != nil {
+				return nil, err
+			}
 			if p.tok.syntax() != "," {
 				break
 			}
 			if err = p.next(); err != nil {
+				return nil, err
+			}
+			if err = p.skipBreaks(); err != nil {
 				return nil, err
 			}
 		}
@@ -604,7 +627,7 @@ func (p *parser) item() (Item, error) {
 	for p.tok.joinsComponents() {
 		op := p.tok.text
 		if i.Unknown || i.Emphasis != NoEmphasis {
-			return i, p.errorf("%s の要素には名前・適用・名詞化した関係式が必要です", op)
+			return i, p.errorf("%s の要素には名前・適用・項化した関係式が必要です", op)
 		}
 		if e = p.next(); e != nil {
 			return i, e
@@ -614,7 +637,7 @@ func (p *parser) item() (Item, error) {
 			return i, err
 		}
 		if len(part.Atoms) != 1 {
-			return i, p.errorf("%s の要素には名前・適用・名詞化した関係式が必要です", op)
+			return i, p.errorf("%s の要素には名前・適用・項化した関係式が必要です", op)
 		}
 		part.Atoms[0].Absent = op == "-"
 		i.Atoms = append(i.Atoms, part.Atoms[0])
@@ -685,91 +708,78 @@ func (p *parser) list(right bool) (Term, error) {
 	if e = p.next(); e != nil {
 		return t, e
 	}
-	if right && p.tok.kind == "comment" {
-		return t, p.errorf("リストの開始行に注釈は書けません")
+	if e = p.itemGap(right, nil); e != nil {
+		return t, e
+	}
+	if p.tok.syntax() == "]" {
+		return t, p.next()
 	}
 	for {
-		var pending []Annotation
-		if right {
-			pending, e = p.listGap()
-			if e != nil {
-				return t, e
-			}
-		}
-		if p.tok.syntax() == "]" {
-			if len(pending) > 0 {
-				return t, p.errorf("閉じ括弧の直前に独立した注釈は書けません")
-			}
-			if len(t.Items) > 0 {
-				return t, p.errorf("コンマの後に項が必要です")
-			}
-			e = p.next()
-			return t, e
-		}
 		i, err := p.item()
 		if err != nil {
 			return t, err
 		}
-		i.Annotations = pending
-		t.Items = append(t.Items, i)
-		if right && p.tok.kind == "comment" {
-			t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, p.tok.annotation)
-			if e = p.next(); e != nil {
-				return t, e
-			}
+		if err = p.itemGap(right, &i.Annotations); err != nil {
+			return t, err
 		}
-		if right {
-			notes, err := p.listGap()
-			if err != nil {
+		comma := p.tok.syntax() == ","
+		if comma {
+			if err = p.next(); err != nil {
 				return t, err
 			}
-			if len(notes) > 0 {
-				return t, p.errorf("独立した注釈の直下には項が必要です")
+			if err = p.itemGap(right, &i.Annotations); err != nil {
+				return t, err
 			}
 		}
-		if p.tok.syntax() == "," {
-			if e = p.next(); e != nil {
-				return t, e
-			}
-			if right && p.tok.kind == "comment" {
-				t.Items[len(t.Items)-1].Annotations = append(t.Items[len(t.Items)-1].Annotations, p.tok.annotation)
-				if e = p.next(); e != nil {
-					return t, e
-				}
-			}
-			if p.tok.syntax() == "]" {
-				return t, p.errorf("コンマの後に項が必要です")
-			}
-			continue
+		t.Items = append(t.Items, i)
+		if !comma {
+			return t, p.expect("]")
 		}
-		if p.tok.syntax() != "]" {
-			return t, p.errorf("リストの区切りが必要です")
+		if p.tok.syntax() == "]" {
+			return t, p.errorf("コンマの後に項が必要です")
 		}
-		e = p.next()
-		return t, e
 	}
 }
 
-// listGap consumes line breaks and returns comments directly above the next token.
-// Comments separated by a blank line remain available in File.Annotations.
-func (p *parser) listGap() ([]Annotation, error) {
-	var notes []Annotation
-	for p.tok.kind == "nl" {
-		if err := p.next(); err != nil {
-			return nil, err
-		}
-		switch p.tok.kind {
-		case "nl":
-			notes = nil
-		case "comment":
-			notes = append(notes, p.tok.annotation)
-			if err := p.next(); err != nil {
-				return nil, err
+func (p *parser) itemGap(right bool, notes *[]Annotation) error {
+	if right {
+		return p.listGap(notes)
+	}
+	return p.skipBreaks()
+}
+
+func (p *parser) attach(notes *[]Annotation) error {
+	n := p.tok.annotation
+	if prev := *notes; len(prev) > 0 && prev[len(prev)-1].HasComment && len(n.Tags) > 0 {
+		return p.errorf("タグは注釈の前に書いてください")
+	}
+	*notes = append(*notes, n)
+	return nil
+}
+
+// Both sides of a separating comma belong to the preceding item.
+func (p *parser) listGap(notes *[]Annotation) error {
+	detached := false
+	for p.tok.kind == "nl" || p.tok.kind == "comment" {
+		if p.tok.kind == "comment" && !detached {
+			if notes == nil {
+				return p.errorf("注釈の前にリストの項目が必要です")
+			}
+			if err := p.attach(notes); err != nil {
+				return err
 			}
 		}
+		newline := p.tok.kind == "nl"
+		if err := p.next(); err != nil {
+			return err
+		}
+		if newline && p.tok.kind == "nl" {
+			detached = true
+		}
 	}
-	return notes, nil
+	return nil
 }
+
 func (p *parser) op() (Operator, bool, error) {
 	var o Operator
 	if p.tok.syntax() == "not" {
@@ -824,7 +834,16 @@ func (p *parser) op() (Operator, bool, error) {
 	}
 	return o, false, nil
 }
-func (p *parser) relation(left Term, commaList bool) (Relation, error) {
+
+type relationContext int
+
+const (
+	statementRelation relationContext = iota
+	argumentRelation
+	parenthesizedRelation
+)
+
+func (p *parser) relation(left Term, context relationContext) (Relation, error) {
 	r := Relation{Terms: []Term{left}}
 	for {
 		o, ok, e := p.op()
@@ -834,8 +853,8 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 		if !ok {
 			break
 		}
-		if len(r.Operators) > 0 && (o.Kind != r.Operators[0].Kind || r.Terms[len(r.Terms)-1].List || len(r.Terms[len(r.Terms)-1].Items) != 1) {
-			return r, p.errorf("異なる演算子や列挙を連鎖できません")
+		if len(r.Operators) > 0 && (r.Terms[len(r.Terms)-1].List || len(r.Terms[len(r.Terms)-1].Items) != 1) {
+			return r, p.errorf("連鎖の中間項にリストは使えません")
 		}
 		t, e := p.term(true)
 		if e != nil {
@@ -848,12 +867,27 @@ func (p *parser) relation(left Term, commaList bool) (Relation, error) {
 		return r, p.errorf("関係演算子が必要です")
 	}
 	if len(r.Operators) > 1 && r.Terms[len(r.Terms)-1].List {
-		return r, p.errorf("連鎖にリストは使えません")
+		return r, p.errorf("連鎖の末尾にリストは使えません")
 	}
-	if commaList && len(r.Operators) == 1 {
-		for p.tok.syntax() == "," {
+	// In a call a comma starts another argument. Inside a parenthesized
+	// relation it separates items, even when surrounded by line breaks.
+	if context != argumentRelation && len(r.Operators) == 1 {
+		for {
+			if context == parenthesizedRelation {
+				if err := p.skipBreaks(); err != nil {
+					return r, err
+				}
+			}
+			if p.tok.syntax() != "," {
+				break
+			}
 			if e := p.next(); e != nil {
 				return r, e
+			}
+			if context == parenthesizedRelation {
+				if err := p.skipBreaks(); err != nil {
+					return r, err
+				}
 			}
 			i, e := p.item()
 			if e != nil {
@@ -921,6 +955,9 @@ func (p *parser) synonymList() ([]Name, [][]Annotation, error) {
 		if err := p.next(); err != nil {
 			return nil, nil, err
 		}
+		if err := p.skipBreaks(); err != nil {
+			return nil, nil, err
+		}
 		if p.tok.syntax() != "[" {
 			return nil, nil, p.errorf("同義語のリストが必要です")
 		}
@@ -954,8 +991,8 @@ func singleSynonym(paths []Name) (string, Name) {
 	text := strings.Join(n.Parts, ".")
 	if n.Realm != "" {
 		text = n.Realm + "/" + text
-		if n.Space != "" {
-			text = n.Space + "." + text
+		if n.World != "" {
+			text = n.World + "." + text
 		}
 	}
 	return text, n
@@ -974,31 +1011,37 @@ func (p *parser) definitionText() (string, error) {
 			return "", err
 		}
 	}
-	var b strings.Builder
 	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' {
-		if p.src[p.off] == continuationMarker {
-			end := p.off
-			joined, err := p.continuation()
-			if err != nil {
-				return "", err
-			}
-			if joined {
-				b.WriteString(p.src[start:end])
-				start = p.off
-				continue
-			}
-		}
 		_, n := utf8.DecodeRuneInString(p.src[p.off:])
 		p.advance(n)
 	}
-	b.WriteString(p.src[start:p.off])
-	s := strings.Trim(b.String(), " \t")
+	s := strings.Trim(p.src[start:p.off], " \t")
 	if s == "" {
 		return "", p.errorf("定義の右辺を空にはできません")
 	}
-	return s, p.next()
+	return s, p.scan()
 }
 func (p *parser) entry() (Entry, error) {
+	// A leading run can enclose the left term or the entire relation.
+	// Only commit to the latter once we see an operator inside the run.
+	marker := p.tok
+	if level := marker.emphasis(); level != NoEmphasis {
+		look := *p
+		if err := look.next(); err != nil {
+			return Entry{}, err
+		}
+		left, err := look.term(false)
+		if err == nil && !look.startsDefinition() && (isOp(look.tok.syntax()) || look.tok.syntax() == "not") {
+			*p = look
+			r, err := p.relation(left, statementRelation)
+			if err != nil {
+				return Entry{}, err
+			}
+			e := Entry{Position: marker.pos, Kind: "relation", Left: left, Relation: &r, Emphasis: level}
+			return e, p.expect(marker.text)
+		}
+	}
+
 	e := Entry{Position: p.tok.pos}
 	var err error
 	if p.tok.syntax() == "not" {
@@ -1022,9 +1065,7 @@ func (p *parser) entry() (Entry, error) {
 		}
 		e.Kind = "definition"
 		if p.tok.syntax() == "=" {
-			if err = p.skipSpace(); err != nil {
-				return e, err
-			}
+			p.skipSpace()
 		}
 		if p.tok.syntax() == "=[" || strings.HasPrefix(p.src[p.off:], "[") {
 			e.SynonymPaths, e.SynonymAnnotations, err = p.synonymList()
@@ -1055,7 +1096,7 @@ func (p *parser) entry() (Entry, error) {
 			return e, p.errorf("関係の否定は演算子の直前に置いてください")
 		}
 		var r Relation
-		r, err = p.relation(e.Left, true)
+		r, err = p.relation(e.Left, statementRelation)
 		if err != nil {
 			return e, err
 		}
@@ -1072,7 +1113,7 @@ func (p *parser) entry() (Entry, error) {
 				return e, err
 			}
 			var rr Relation
-			rr, err = p.relation(t, true)
+			rr, err = p.relation(t, statementRelation)
 			e.RightRelation = &rr
 		}
 		return e, err
@@ -1081,11 +1122,17 @@ func (p *parser) entry() (Entry, error) {
 		return e, p.errorf("単独の適用文が必要です")
 	}
 	e.Kind = "application"
+	e.Emphasis = e.Left.Items[0].Atoms[0].Emphasis
 	return e, nil
 }
 
-// mapChild follows the narrower term -> term grammar inside a mapping.
+// A mapping detail is either a plain term pair or a mapping of relations.
 func (p *parser) mapChild() (Entry, error) {
+	look := *p
+	if entry, err := look.entry(); err == nil && entry.RightRelation != nil {
+		*p = look
+		return entry, nil
+	}
 	entry := Entry{Kind: "relation", Position: p.tok.pos}
 	left, err := p.mappingTerm()
 	if err != nil {
@@ -1209,6 +1256,35 @@ func (p *parser) leadingDocComments() ([]DocComment, error) {
 	return comments, nil
 }
 
+// Read the inline annotation and consecutive annotation lines. A real blank
+// line stays in the token stream and ends ownership, unlike an empty ##.
+func (p *parser) annotatedEnd(notes *[]Annotation, docs *[]DocComment) error {
+	if p.tok.kind == "comment" {
+		if err := p.attach(notes); err != nil {
+			return err
+		}
+	}
+	if err := p.lineEnd(); err != nil {
+		return err
+	}
+	if docs != nil {
+		var err error
+		*docs, err = p.leadingDocComments()
+		if err != nil {
+			return err
+		}
+	}
+	for p.tok.kind == "comment" {
+		if err := p.attach(notes); err != nil {
+			return err
+		}
+		if err := p.lineEnd(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Parse parses UTF-8 Mitema source. Errors include a one-based source position.
 func Parse(src string) (*File, error) {
 	if !utf8.ValidString(src) {
@@ -1228,64 +1304,61 @@ func Parse(src string) (*File, error) {
 		offset = i + 2
 	}
 	p := &parser{src: src, line: 1, col: 1}
-	f := &File{Spaces: []Space{{Realms: []Realm{{}}}}}
-	space := &f.Spaces[0]
-	realm := &space.Realms[0]
+	f := &File{Worlds: []World{{Realms: []Realm{{}}}}}
+	world := &f.Worlds[0]
+	realm := &world.Realms[0]
 	if e := p.nextStatement(); e != nil {
 		return nil, e
 	}
 	var theme *Theme
 	var sec *Section
-	var pending []Annotation
 	var meta []Metadata
 	var block, parentDefine *Entry
-	var sawSpaceMarker, sawRealmMarker bool
+	var sawWorldMarker, sawRealmMarker bool
 	var firstLine int
 	descriptions := make(map[descriptionKey]lineSpan)
 	var omitted []lineSpan
 	for p.tok.kind != "eof" {
-		if len(pending) == 0 && len(meta) == 0 {
+		if len(meta) == 0 {
 			firstLine = p.tok.pos.Line
 		}
 		if len(meta) > 0 && (p.tok.kind == "nl" || p.tok.kind == "comment") {
 			return nil, p.errorf("メタデータの直後に対象が必要です")
 		}
 		if p.tok.kind == "nl" {
-			pending = nil
 			if e := p.nextStatement(); e != nil {
 				return nil, e
 			}
 			continue
 		}
 		if p.tok.kind == "comment" {
-			pending = append(pending, p.tok.annotation)
 			if e := p.lineEnd(); e != nil {
 				return nil, e
 			}
 			continue
 		}
-		if p.tok.kind == "space" || p.tok.kind == "realm" {
+		if p.tok.kind == "world" || p.tok.kind == "realm" {
 			if block != nil || len(meta) > 0 {
-				return nil, p.errorf("この位置にスペースやレルムの宣言は置けません")
+				return nil, p.errorf("この位置にワールドやレルムの宣言は置けません")
 			}
-			openingSpace := p.tok.kind == "space"
-			if openingSpace {
-				if sawSpaceMarker || sawRealmMarker || theme != nil {
-					f.Spaces = append(f.Spaces, Space{Realms: []Realm{{}}})
-					space = &f.Spaces[len(f.Spaces)-1]
+			openingWorld := p.tok.kind == "world"
+			if openingWorld {
+				if sawWorldMarker || sawRealmMarker || theme != nil {
+					f.Worlds = append(f.Worlds, World{Realms: []Realm{{}}})
+					world = &f.Worlds[len(f.Worlds)-1]
 				}
-				space.Name = p.tok.text
-				realm = &space.Realms[0]
-				sawSpaceMarker, sawRealmMarker = true, false
+				world.Name = p.tok.text
+				realm = &world.Realms[0]
+				sawWorldMarker, sawRealmMarker = true, false
 			} else {
 				if sawRealmMarker || theme != nil {
-					space.Realms = append(space.Realms, Realm{})
-					realm = &space.Realms[len(space.Realms)-1]
+					world.Realms = append(world.Realms, Realm{})
+					realm = &world.Realms[len(world.Realms)-1]
 				}
 				realm.Name = p.tok.text
 				sawRealmMarker = true
 			}
-			theme, sec, pending = nil, nil, nil
+			theme, sec = nil, nil
 			if err := p.next(); err != nil {
 				return nil, err
 			}
@@ -1296,8 +1369,8 @@ func Parse(src string) (*File, error) {
 			if err != nil {
 				return nil, err
 			}
-			if openingSpace {
-				space.DocComments = comments
+			if openingWorld {
+				world.DocComments = comments
 				continue
 			}
 			realm.DocComments = comments
@@ -1310,11 +1383,10 @@ func Parse(src string) (*File, error) {
 			if block == nil || block.Kind != "define" || len(meta) > 0 {
 				return nil, p.errorf("この位置に Doc コメントは置けません")
 			}
-			block.DocComments = append(block.DocComments, DocComment{Text: p.tok.text, Position: p.tok.pos, Annotations: pending})
+			block.DocComments = append(block.DocComments, DocComment{Text: p.tok.text, Position: p.tok.pos})
 			if e := p.nextStatement(); e != nil {
 				return nil, e
 			}
-			pending = nil
 			continue
 		}
 		if p.tok.syntax() == "@" {
@@ -1322,8 +1394,7 @@ func Parse(src string) (*File, error) {
 			if e != nil {
 				return nil, e
 			}
-			m.Annotations = pending
-			pending = nil
+
 			if p.tok.kind == "comment" {
 				m.Annotations = append(m.Annotations, p.tok.annotation)
 			}
@@ -1349,18 +1420,11 @@ func Parse(src string) (*File, error) {
 				return nil, e
 			}
 
-			realm.Themes = append(realm.Themes, Theme{Position: pos, Name: n, Metadata: meta, Annotations: pending})
+			realm.Themes = append(realm.Themes, Theme{Position: pos, Name: n, Metadata: meta})
 			theme = &realm.Themes[len(realm.Themes)-1]
 			sec = nil
 			meta = nil
-			pending = nil
-			if p.tok.kind == "comment" {
-				theme.Annotations = append(theme.Annotations, p.tok.annotation)
-			}
-			if e = p.lineEnd(); e != nil {
-				return nil, e
-			}
-			if theme.DocComments, e = p.leadingDocComments(); e != nil {
+			if e = p.annotatedEnd(&theme.Annotations, &theme.DocComments); e != nil {
 				return nil, e
 			}
 			continue
@@ -1372,22 +1436,16 @@ func Parse(src string) (*File, error) {
 			if block == nil || len(meta) > 0 {
 				return nil, p.errorf("対応するブロックがありません")
 			}
-			if len(pending) > 0 {
-				return nil, p.errorf("閉じ括弧の直前に独立した注釈は書けません")
-			}
 			if e := p.next(); e != nil {
 				return nil, e
 			}
-			if p.tok.kind == "comment" {
-				block.Annotations = append(block.Annotations, p.tok.annotation)
+			if e := p.annotatedEnd(&block.Annotations, nil); e != nil {
+				return nil, e
 			}
 			if block.Kind == "define" {
 				p.parameters = nil
 			}
 			block, parentDefine = parentDefine, nil
-			if e := p.lineEnd(); e != nil {
-				return nil, e
-			}
 			continue
 		}
 		// A section is a bracketed path on a line by itself; otherwise it is a list term.
@@ -1400,17 +1458,10 @@ func Parse(src string) (*File, error) {
 			if e == nil && p.tok.syntax() == "]" {
 				e = p.next()
 				if e == nil && (p.tok.kind == "nl" || p.tok.kind == "comment" || p.tok.kind == "eof") {
-					theme.Sections = append(theme.Sections, Section{Position: save.tok.pos, Path: path, Metadata: meta, Annotations: pending})
+					theme.Sections = append(theme.Sections, Section{Position: save.tok.pos, Path: path, Metadata: meta})
 					sec = &theme.Sections[len(theme.Sections)-1]
-					if p.tok.kind == "comment" {
-						sec.Annotations = append(sec.Annotations, p.tok.annotation)
-					}
 					meta = nil
-					pending = nil
-					if e = p.lineEnd(); e != nil {
-						return nil, e
-					}
-					if sec.DocComments, e = p.leadingDocComments(); e != nil {
+					if e = p.annotatedEnd(&sec.Annotations, &sec.DocComments); e != nil {
 						return nil, e
 					}
 					continue
@@ -1440,8 +1491,34 @@ func Parse(src string) (*File, error) {
 			}
 		}
 		entry.Metadata = meta
+		lastLine := p.tok.pos.Line
+		meta = nil
+
+		opens := (entry.Kind == "define" || entry.Kind == "mapping") && p.tok.syntax() == "{"
+		if opens {
+			if entry.Kind == "mapping" && entry.RightRelation != nil {
+				return nil, p.errorf("この対応にはブロックを置けません")
+			}
+			if entry.Kind == "mapping" {
+				entry.Children = []Entry{} // Distinguish an empty block from an omitted block.
+			}
+			if e = p.next(); e != nil {
+				return nil, e
+			}
+			if p.tok.kind == "comment" {
+				return nil, p.errorf("ブロックの開始行に注釈は書けません")
+			}
+			if e = p.lineEnd(); e != nil {
+				return nil, e
+			}
+			if p.tok.kind == "comment" {
+				return nil, p.errorf("注釈の前にブロック内の記述が必要です")
+			}
+		} else if e = p.annotatedEnd(&entry.Annotations, nil); e != nil {
+			return nil, e
+		}
 		if isDescription(entry) {
-			key := descriptionKey{space: space.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left)}
+			key := descriptionKey{world: world.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left)}
 			if sec != nil {
 				key.path = fmt.Sprintf("%q", sec.Path.Parts)
 			}
@@ -1451,25 +1528,10 @@ func Parse(src string) (*File, error) {
 			if prev, ok := descriptions[key]; ok {
 				omitted = append(omitted, prev)
 			}
-			descriptions[key] = lineSpan{firstLine, p.tok.pos.Line}
-		}
-		entry.Annotations = pending
-		meta = nil
-		pending = nil
-		opens := (entry.Kind == "define" || entry.Kind == "mapping") && p.tok.syntax() == "{"
-		if opens {
-			if entry.Kind == "mapping" && entry.RightRelation != nil {
-				return nil, p.errorf("この対応にはブロックを置けません")
+			if n := len(entry.Annotations); n > 0 {
+				lastLine = entry.Annotations[n-1].Position.Line
 			}
-			if e = p.next(); e != nil {
-				return nil, e
-			}
-		}
-		if p.tok.kind == "comment" {
-			if opens {
-				return nil, p.errorf("ブロックの開始行に注釈は書けません")
-			}
-			entry.Annotations = append(entry.Annotations, p.tok.annotation)
+			descriptions[key] = lineSpan{firstLine, lastLine}
 		}
 		if block != nil {
 			block.Children = append(block.Children, entry)
@@ -1487,9 +1549,6 @@ func Parse(src string) (*File, error) {
 			if opens {
 				block = &theme.Entries[len(theme.Entries)-1]
 			}
-		}
-		if e = p.lineEnd(); e != nil {
-			return nil, e
 		}
 	}
 	if block != nil {

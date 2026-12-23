@@ -38,9 +38,9 @@ A = third`)
 	}
 	scope := mitema.Scope{Theme: "T"}
 	unnamed := scope.Entries(first, second)
-	var realm *mitema.Realm = &first.Spaces[0].Realms[0]
+	var realm *mitema.Realm = &first.Worlds[0].Realms[0]
 	var theme *mitema.Theme = &realm.Themes[0]
-	if scope.Entries(first)[0] != &theme.Entries[0] || len(unnamed) != 1 || unnamed[0] != &second.Spaces[0].Realms[0].Themes[0].Entries[0] {
+	if scope.Entries(first)[0] != &theme.Entries[0] || len(unnamed) != 1 || unnamed[0] != &second.Worlds[0].Realms[0].Themes[0].Entries[0] {
 		t.Fatal("lookup did not preserve the original entries")
 	}
 	check := func(realm string, path []string, want ...string) {

@@ -6,6 +6,91 @@ import (
 	"testing"
 )
 
+func TestMappingRelationChildren(t *testing.T) {
+	f, err := mitema.Parse(`[[類推]]
+水道系 ~> 電気回路 {
+    水 -> 電荷
+    水流 -> 電流
+    水圧差 -> 電位差
+    ポンプ -> 電池
+
+    水圧差 -[生じさせる]-> 水流
+        ~> 電位差 -[生じさせる]-> 電流
+
+    ポンプ -[生み出す]-> 水圧差
+        ~> 電池 -[生み出す]-> 電位差
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := f.Tables().Statements
+	parent, children := rows[0], rows[1:]
+	if len(children) != 6 || children[0].Elements[1].Value != "電荷" {
+		t.Fatal(parent)
+	}
+	for i, label := range []string{"生じさせる", "生み出す"} {
+		child := children[i+4]
+		if parent.Elements[2].Elements[i+4].StatementID != child.ID || child.SchemaID != parent.SchemaID || len(child.Elements) != 2 {
+			t.Fatal(child)
+		}
+		for _, side := range child.Elements {
+			if side.Type != "relation" || side.Operators[0].Label != label {
+				t.Fatal(side)
+			}
+		}
+	}
+	if children[4].Elements[1].Elements[1].Value != "電流" {
+		t.Fatal(children[4])
+	}
+}
+
+func TestMappingOptionalDetails(t *testing.T) {
+	f, err := mitema.Parse("[[T]]\nA ~> B\nA ~> B {\n}\nA -> B ~> C -> D")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	rows := tables.Statements
+	if len(rows) != 3 || len(rows[0].Elements) != 2 || len(rows[1].Elements) != 3 || len(rows[2].Elements) != 2 {
+		t.Fatal(rows)
+	}
+	details := rows[1].Elements[2]
+	params := tables.Schemas[rows[0].SchemaID-1].Elements
+	if details.Type != "list" || details.Elements == nil || len(details.Elements) != 0 || len(params) != 3 || params[2].Value != "対応内訳" {
+		t.Fatal(details, params)
+	}
+}
+
+func TestMappingReferences(t *testing.T) {
+	f, err := mitema.Parse(`[[T]]
+A ~> B {
+ C -> D
+ E -> F
+}
+A ~> B {
+ C -> G
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := f.Tables().Statements
+	if len(rows) != 5 || rows[0].ID == rows[3].ID {
+		t.Fatalf("expected two distinct mappings: %+v", rows)
+	}
+	for _, group := range [][]mitema.Statement{rows[:3], rows[3:]} {
+		parent, children := group[0], group[1:]
+		if len(parent.Elements) != 3 || parent.Elements[2].Type != "list" || len(parent.Elements[2].Elements) != len(children) {
+			t.Fatalf("unexpected mapping: %+v", parent)
+		}
+		for i, child := range children {
+			ref := parent.Elements[2].Elements[i]
+			if ref.Type != "statement" || ref.StatementID != child.ID || child.OwnerID != parent.OwnerID {
+				t.Fatalf("mapping %d has child %+v", parent.ID, child)
+			}
+		}
+	}
+}
+
 func TestRepeatedHeadingInfo(t *testing.T) {
 	for _, src := range []string{
 		"[[T]] #tag\n[[T]] #tag",
@@ -57,17 +142,17 @@ G()
 	counts := map[string]int{}
 	for i, s := range tables.Schemas {
 		counts[s.Kind]++
-		if s.ID != i+1 || (s.Elements == nil) != (s.Kind == "schema" && s.Name == "G") {
+		if s.ID != i+1 || s.Elements == nil || s.Subsections == nil {
 			t.Fatalf("unexpected ID or signature: %+v", s)
 		}
 		switch s.Kind {
-		case "space":
-			if s.Name != s.Space || (s.Space == "A" && strings.Join(s.Doc, ",") != "first,second") {
+		case "world":
+			if s.Name != s.World || (s.World == "A" && strings.Join(s.Doc, ",") != "first,second") {
 				t.Fatal(s)
 			}
 		case "realm":
 			want := ""
-			if s.Space == "A" {
+			if s.World == "A" {
 				want = "one,two"
 			}
 			if s.Name != s.Realm || strings.Join(s.Doc, ",") != want {
@@ -75,7 +160,7 @@ G()
 			}
 		}
 	}
-	if len(counts) != 6 || counts["builtin"] == 0 || counts["space"] != 3 || counts["realm"] != 3 ||
+	if len(counts) != 6 || counts["builtin"] == 0 || counts["world"] != 3 || counts["realm"] != 3 ||
 		counts["theme"] != 1 || counts["section"] != 1 || counts["schema"] != 2 {
 		t.Fatal(counts)
 	}
@@ -119,22 +204,22 @@ C -> D
 		t.Fatal(err)
 	}
 	rows := headings(tables)
-	if len(rows) != 6 || rows[0].Section != nil || rows[0].Doc[0] != "theme doc" || rows[0].Tags[0] != "theme" ||
-		*rows[2].Section != "S.X.Y" || *rows[3].Section != "__top_level" || rows[4].Theme != "Empty" || rows[5].Realm != "Other" {
+	if len(rows) != 6 || rows[0].Section != mitema.TopLevel || rows[0].Doc[0] != "theme doc" || rows[0].Tags[0] != "theme" ||
+		rows[2].Section != "S.X.Y" || rows[3].Section != "__top_level" || rows[4].Theme != "Empty" || rows[5].Realm != "Other" {
 		t.Fatal(rows)
 	}
 	s := rows[1]
-	if s.ID != rows[0].ID+1 || *s.Section != "S" || strings.Join(s.Subsections, ".") != "X.Y" || s.Metadata[0].Value != "book" ||
-		s.Tags[0] != "tag" || s.Comment[0] != "note" || strings.Join(s.Doc, ",") != "one,two" {
+	if s.ID != rows[0].ID+1 || s.Section != "S" || strings.Join(s.Subsections, ".") != "X.Y" || s.Metadata[0].Value != "book" ||
+		s.Tags[0] != "tag" || s.Notes[0] != "note" || strings.Join(s.Doc, ",") != "one,two" {
 		t.Fatal(s)
 	}
-	d := tables.Schemas[tables.Statements[2].SectionID-1]
+	d := tables.Schemas[tables.Statements[2].OwnerID-1]
 	st := tables.Statements
-	if len(st) != 4 || st[0].SectionID != rows[0].ID || st[1].Tags[0] != "entry" || d.Name != "F" || st[3].ID <= st[2].ID || st[1].SectionID != s.ID || st[3].SectionID != s.ID {
+	if len(st) != 4 || st[0].OwnerID != rows[0].ID || st[1].Tags[0] != "entry" || d.Name != "F" || st[3].ID <= st[2].ID || st[1].OwnerID != s.ID || st[3].OwnerID != s.ID {
 		t.Fatal(st)
 	}
 	for _, r := range []mitema.Row{d.Row, st[2].Row, st[3].Row} {
-		if *d.Section != "S" || d.Subsections[1] != "Y" || len(r.Metadata)+len(r.Tags)+len(r.Comment) != 0 {
+		if d.Section != "S" || d.Subsections[1] != "Y" || len(r.Metadata)+len(r.Tags)+len(r.Notes) != 0 {
 			t.Fatal(r)
 		}
 	}
@@ -145,6 +230,63 @@ C -> D
 				t.Errorf("expected both locations, got %v", err)
 			}
 		}
+	}
+}
+
+func TestRepeatedChainReferences(t *testing.T) {
+	f, err := mitema.Parse(`[[T]]
+define Chain(X)
+Chain(A)
+A -> ?? -> B
+A -> ?? -> B`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	rows := tables.Statements
+	if len(rows) != 7 || rows[0].SchemaID == rows[3].SchemaID || rows[3].SchemaID != rows[6].SchemaID {
+		t.Fatal(rows)
+	}
+	for _, i := range []int{3, 6} {
+		refs := rows[i].Elements
+		if len(refs) != 2 || refs[0].StatementID != rows[i-2].ID || refs[1].StatementID != rows[i-1].ID {
+			t.Fatal(refs)
+		}
+	}
+}
+
+func TestMixedChainTables(t *testing.T) {
+	f, err := mitema.Parse(`[[T]]
+A -> B > C
+A | B | C not => D`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	rows := tables.Statements
+	if len(rows) != 7 {
+		t.Fatal(len(rows))
+	}
+	for _, group := range [][]mitema.Statement{rows[:3], rows[3:]} {
+		chain := group[len(group)-1]
+		schema := tables.Schemas[chain.SchemaID-1]
+		if schema.Kind != "builtin" || schema.Name != "Chain" || chain.Status != "positive" || len(chain.Elements) != len(group)-1 {
+			t.Fatal(chain)
+		}
+		for i, ref := range chain.Elements {
+			if ref.Type != "statement" || ref.StatementID != group[i].ID || group[i].OwnerID != chain.OwnerID {
+				t.Fatal(ref)
+			}
+		}
+	}
+	for i, op := range []string{"->", ">", "Chain", "|", "|", "=>", "Chain"} {
+		r := rows[i]
+		if tables.Schemas[r.SchemaID-1].Name != op || (r.Status == "negative") != (i == 5) {
+			t.Fatal(i, r)
+		}
+	}
+	if rows[0].Elements[1].Value != "B" || rows[1].Elements[0].Value != "B" {
+		t.Error("lost shared term")
 	}
 }
 
@@ -171,31 +313,28 @@ A ~> B {
 		t.Fatal(err)
 	}
 	tables := f.Tables()
-	d := tables.Schemas[tables.Statements[0].SectionID-1]
+	d := tables.Schemas[tables.Statements[0].OwnerID-1]
 	if d.Name != "F" || d.Doc[0] != "doc" || len(d.Elements) != 2 || d.Elements[0].Elements[1].Type != "parameter" || tables.Statements[0].Elements[0].Type != "parameter" {
 		t.Fatalf("schema: %+v", d)
 	}
 	rows := tables.Statements[1:]
-	if len(rows) != 8 {
+	if len(rows) != 10 {
 		t.Fatal(len(rows))
 	}
-	for i, seq := range []int{1, 2, 0, 0} {
-		r := rows[i]
-		if r.Sequence != seq || (seq == 0) != (r.ChainID == 0) || seq != 0 && r.ChainID != rows[0].ChainID {
-			t.Fatal(i, r)
-		}
+	if len(rows[0].Metadata)+len(rows[1].Metadata)+len(rows[0].Tags)+len(rows[1].Tags)+len(rows[0].Notes)+len(rows[1].Notes) != 0 {
+		t.Fatal("duplicated chain annotations")
 	}
-	owner := tables.Schemas[rows[0].SectionID-1]
-	if owner.Realm != "R" || owner.Theme != "T" || owner.Subsections[0] != "X" || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[1].Tags[0] != "tag" || rows[0].Comment[0] != "note" || rows[0].Metadata[0].Value != "test" {
+	owner := tables.Schemas[rows[0].OwnerID-1]
+	if owner.Realm != "R" || owner.Theme != "T" || owner.Subsections[0] != "X" || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Notes[0] != "note" || rows[2].Metadata[0].Value != "test" {
 		t.Fatal("scope, ordering or annotations")
 	}
-	if rows[4].Status != "uncertain" || !rows[4].Negated || len(rows[5].Elements) != 3 {
+	if rows[5].Status != "negative" || len(rows[6].Elements) != 3 {
 		t.Fatal("status or grouping")
 	}
-	if rows[7].Children[0].SectionID != owner.ID || rows[7].Children[0].SchemaID != rows[7].SchemaID {
+	if rows[9].OwnerID != owner.ID || rows[9].SchemaID != rows[8].SchemaID {
 		t.Fatal("mapping child IDs")
 	}
-	if rows[6].Elements[1].Elements[0].Type != "list" || rows[7].Children[0].Elements[1].Value != "D" {
+	if rows[7].Elements[1].Elements[0].Type != "list" || rows[9].Elements[1].Value != "D" {
 		t.Fatal("nested elements")
 	}
 }
@@ -223,25 +362,25 @@ define G(X) {
 		t.Fatal(len(rows))
 	}
 	clock := rows[0].Elements[0]
-	check(clock, "組み合わせ")
-	check(clock.Elements[0], "欠如")
+	check(clock, "+")
+	check(clock.Elements[0], "-")
 	if clock.Elements[0].Elements[1].Value != "針" || clock.Elements[1].Value != "砂" {
 		t.Fatal(clock)
 	}
 	human := rows[1].Elements[0]
-	check(human, "組み合わせ")
-	check(human.Elements[1], "欠如")
+	check(human, "+")
+	check(human.Elements[1], "-")
 	fire := rows[2].Elements[1]
-	check(fire, "組み合わせ")
+	check(fire, "+")
 	if !fire.Uncertain || fire.Elements[0].Emphasis != 2 || rows[2].Tags[0] != "タグ" {
 		t.Fatal(fire)
 	}
-	if tables.Schemas[rows[3].SectionID-1].Name != "G" {
+	if tables.Schemas[rows[3].OwnerID-1].Name != "G" {
 		t.Fatal("wrong declaration owner")
 	}
 	body := rows[3].Elements[0]
-	check(body, "欠如")
-	check(body.Elements[1], "組み合わせ")
+	check(body, "-")
+	check(body.Elements[1], "+")
 	if body.Elements[0].Type != "parameter" {
 		t.Fatal(body)
 	}
@@ -278,7 +417,7 @@ F()`)
 		t.Fatal(len(rows))
 	}
 	for _, r := range rows {
-		if r.SectionID <= 0 || r.SchemaID <= 0 {
+		if r.OwnerID <= 0 || r.SchemaID <= 0 {
 			t.Fatal(r)
 		}
 	}
@@ -287,27 +426,205 @@ F()`)
 	if f.Kind != "schema" || f.Elements == nil || len(f.Elements) != 0 || rows[1].Elements[0].AppliedSchemaID != f.ID {
 		t.Fatal(f)
 	}
-	if g.Kind != "schema" || g.Elements != nil || g.Name != "G" || rows[2].SchemaID != g.ID || rows[3].Elements[2].AppliedSchemaID != g.ID || rows[4].SchemaID != g.ID {
+	if g.Kind != "schema" || g.Elements == nil || len(g.Elements) != 0 || g.Theme != mitema.TopLevel || g.Name != "G" || rows[2].SchemaID != g.ID || rows[3].Elements[2].AppliedSchemaID != g.ID || rows[4].SchemaID != g.ID {
 		t.Fatal(g)
 	}
-	if tables.Schemas[rows[3].SchemaID-1].Operator != "==>" || tables.Schemas[rows[4].SectionID-1].Name != "H" {
+	if tables.Schemas[rows[3].SchemaID-1].Name != "==>" || tables.Schemas[rows[4].OwnerID-1].Name != "H" {
 		t.Fatal("wrong target or owner")
 	}
-	if rows[0].SectionID != rows[6].SectionID || rows[5].SchemaID == rows[6].SchemaID {
+	if rows[0].OwnerID != rows[6].OwnerID || rows[0].SchemaID != rows[6].SchemaID || rows[5].SchemaID == rows[6].SchemaID {
 		t.Fatal("heading or declaration scope")
 	}
-	for _, r := range rows[5:] {
-		if target := tables.Schemas[r.SchemaID-1]; target.Kind != "schema" || target.Elements != nil {
-			t.Fatal("external declaration used")
-		}
+	if target := tables.Schemas[rows[5].SchemaID-1]; target.Kind != "schema" || target.Elements == nil || len(target.Elements) != 0 || target.Theme != mitema.TopLevel {
+		t.Fatal("declaration from another world used")
 	}
 	n := 0
 	for _, s := range tables.Schemas {
-		if s.Kind == "schema" && s.Elements == nil {
+		if s.Kind == "schema" && s.Theme == mitema.TopLevel {
 			n++
 		}
 	}
-	if n != 3 {
+	if n != 2 {
 		t.Fatal(n)
+	}
+}
+
+func TestRealmDeclarationOverride(t *testing.T) {
+	parse := func(src string) *mitema.File {
+		t.Helper()
+		f, err := mitema.Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	a := parse(`---- S
+=== R
+[[A]]
+F(X)
+define F(A) like old {
+ OldOnly(A)
+}
+[[B]]
+define F(B) {
+ B -> old
+}
+=== Other
+[[A]]
+define F()
+F()
+G()
+---- Else
+=== R
+[[A]]
+F(X)`)
+	b := parse(`---- S
+=== R
+[[C]]
+[New]
+@id(last)
+define F(X,Y) like model {
+ X -> Y
+}
+F(X,Y)`)
+	one := a.Tables()
+	first := one.Schemas[one.Statements[0].SchemaID-1]
+	if first.Theme != "B" || first.Like != "" || len(one.Statements) != 5 || one.Statements[1].OwnerID != first.ID {
+		t.Fatal(first, one.Statements)
+	}
+	tables, err := mitema.BuildTables(a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := tables.Statements
+	if len(rows) != 6 {
+		t.Fatal(rows)
+	}
+	d := tables.Schemas[rows[0].SchemaID-1]
+	if d.Theme != "C" || d.Section != "New" || d.Like != "model" || len(d.Elements) != 2 || d.Metadata[0].Value != "last" ||
+		rows[4].OwnerID != d.ID || rows[5].SchemaID != d.ID || rows[1].SchemaID == d.ID || rows[3].SchemaID == d.ID {
+		t.Fatal(d, rows)
+	}
+	if other := tables.Schemas[rows[1].SchemaID-1]; other.Realm != "Other" || other.Elements == nil || len(other.Elements) != 0 {
+		t.Fatal(other)
+	}
+	if tables.Schemas[rows[2].SchemaID-1].Realm != "Other" || tables.Schemas[rows[3].SchemaID-1].Theme != mitema.TopLevel {
+		t.Fatal(rows)
+	}
+	for _, schema := range tables.Schemas {
+		if schema.Name == "OldOnly" || (schema.Name == "F" && schema.World == "S" && schema.Realm == "R" && schema.ID != d.ID) {
+			t.Fatal(schema)
+		}
+	}
+	scope := mitema.Scope{World: "S", Realm: "R", Theme: "B"}
+	if len(scope.Entries(a)) != 1 || len(scope.Entries(a, b)) != 0 {
+		t.Fatal("wrong visible declaration")
+	}
+}
+
+func TestBuiltinSchemaNames(t *testing.T) {
+	f, err := mitema.Parse(`[[T]]
+define ":"(A, B)
+":"(鳥, 翼)
+鳥 : 翼
+A -[sees]-> B
+A =[change]=> B
+X = [Y]
+A | B | C
+F(A -> B, X = [Y], A + B - C)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	rows := tables.Statements
+	for i, name := range []string{":", ":", "-->", "==>", "=", "|"} {
+		d := tables.Schemas[rows[i].SchemaID-1]
+		if d.Name != name || (d.Kind == "builtin") != (i != 0) {
+			t.Fatal(i, d)
+		}
+	}
+	for i, name := range []string{"->", "=", "-"} {
+		e := rows[6].Elements[i]
+		if e.Schema != name || tables.Schemas[e.AppliedSchemaID-1].Name != name {
+			t.Fatal(e)
+		}
+	}
+}
+
+func TestStatementStatus(t *testing.T) {
+	f, err := mitema.Parse(`[[T]]
+A -> B
+A not -> B
+A? -> B
+A not -> B?
+A = text
+A ~> B {
+ C -> D
+ E not -> F ~> G -> H
+}
+F(A)
+not F(A)
+A | B | C
+A not -> B -> C`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := f.Tables().Statements
+	want := []string{
+		"positive", "negative", "positive", "negative",
+		"positive",                         // definition
+		"positive", "positive", "positive", // mapping and both details
+		"positive", "negative", // applications
+		"positive",                         // grouped co-hyponyms
+		"negative", "positive", "positive", // links and Chain
+	}
+	if len(rows) != len(want) {
+		t.Fatal(rows)
+	}
+	for i, row := range rows {
+		if row.Status != want[i] {
+			t.Errorf("row %d: got %q, want %q", i, row.Status, want[i])
+		}
+	}
+	if !rows[2].Elements[0].Uncertain || !rows[3].Elements[1].Uncertain {
+		t.Fatal(rows)
+	}
+}
+
+func TestTopLevelScope(t *testing.T) {
+	f, err := mitema.Parse("[[T]]\ndefine F()\nG()\n[" + mitema.TopLevel + "]\nF()")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	top := mitema.TopLevel
+	for _, s := range tables.Schemas {
+		if s.Like != "" {
+			t.Fatalf("%s %q: expected empty Like, got %q", s.Kind, s.Name, s.Like)
+		}
+		want := [4]string{"", "", "T", top}
+		switch s.Kind {
+		case "builtin":
+			want = [4]string{top, top, top, top}
+		case "world":
+			want = [4]string{"", top, top, top}
+		case "realm":
+			want = [4]string{"", "", top, top}
+		case "schema":
+			if s.Name == "G" {
+				want[2] = top
+			}
+			if s.Elements == nil || len(s.Elements) != 0 {
+				t.Fatal(s)
+			}
+		case "section":
+			want[3] = mitema.ScopeName(top)
+			if s.Name != top || s.Section == top {
+				t.Fatal(s)
+			}
+		}
+		if got := [4]string{s.World, s.Realm, s.Theme, s.Section}; got != want {
+			t.Fatalf("%s %q: %q, want %q", s.Kind, s.Name, got, want)
+		}
 	}
 }

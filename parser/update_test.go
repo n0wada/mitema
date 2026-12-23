@@ -9,7 +9,7 @@ import (
 )
 
 func TestSaveLatestDescription(t *testing.T) {
-	f, err := mitema.Parse("[[T]]\r\n[S]\r\n## obsolete\r\n@id(old)\r\nA = \"old\r\ntext\" ## old\r\nA = [B]\r\nA -> B\r\nA -> B")
+	f, err := mitema.Parse("[[T]]\r\n[S]\r\n@id(old)\r\nA = \"old\r\ntext\" #obsolete\r\n## old\r\n## obsolete\r\nA = [B]\r\nA -> B\r\nA -> B")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestSaveLatestDescription(t *testing.T) {
 	}
 	for _, file := range []*mitema.File{f, again} {
 		rows := file.Tables().Statements
-		if len(rows) != 4 || rows[3].Elements[1].Value != "new" || rows[3].Comment[0] != "now" {
+		if len(rows) != 4 || rows[3].Elements[1].Value != "new" || rows[3].Notes[0] != "now" {
 			t.Fatal(rows)
 		}
 	}
@@ -80,15 +80,15 @@ A -> B, C`)
 		t.Fatal(err)
 	}
 	rows := f.Tables().Statements
-	if len(rows) != 5 || rows[0].Emphasis != 5 || rows[0].Elements[1].Elements[0].Emphasis != 0 || rows[1].Emphasis != 3 || rows[1].Elements[0].Emphasis != 1 {
+	if len(rows) != 5 || rows[0].Emphasis != 0 || rows[0].Elements[1].Emphasis != 5 || rows[0].Elements[1].Elements[0].Emphasis != 0 || rows[1].Emphasis != 3 || rows[1].Elements[0].Emphasis != 1 {
 		t.Fatal(rows)
 	}
 	r := rows[2]
 	items := r.Elements[1].Elements
-	if len(items) != 3 || !items[1].Uncertain || r.Status != "uncertain" || strings.Join(r.Comment, "") != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Comment[0] != "item" || len(items[1].Comment) != 0 {
+	if len(items) != 3 || !items[1].Uncertain || r.Status != "positive" || strings.Join(r.Notes, "") != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Notes[0] != "item" || len(items[1].Notes) != 0 {
 		t.Fatal(r)
 	}
-	if rows[3].Emphasis != 3 || rows[3].Elements[0].Emphasis != 2 || !rows[3].Negated || len(rows[4].Elements[1].Elements) != 2 {
+	if rows[3].Emphasis != 0 || rows[3].Elements[1].Emphasis != 3 || rows[3].Elements[0].Emphasis != 2 || rows[3].Status != "negative" || len(rows[4].Elements[1].Elements) != 2 {
 		t.Fatal(rows)
 	}
 }

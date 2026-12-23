@@ -7,45 +7,61 @@ import (
 )
 
 func TestLineContinuation(t *testing.T) {
-	for _, nl := range []string{"\n", "\r\n"} {
-		join := " \\" + nl + "\t"
-		for _, pair := range [][2]string{
-			{"序盤 ==> 中盤" + join + "==> いれかえ([B,C]," + join + "D) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
-			{"説明 =" + join + "前半" + join + "後半", "説明 = 前半 後半"},
-			{"F(A =" + join + "[説明])", "F(A = [説明])"},
-		} {
+	for _, pair := range [][2]string{
+		{"北風\n -> 寒さ\n => 孤独", "北風 -> 寒さ => 孤独"},
+		{"A ->\n B not\n -> C", "A -> B not -> C"},
+		{"A\n not ->\n B", "A not -> B"},
+		{"序盤 ==> 中盤\n ==> いれかえ(\n[B,C],\nD\n) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
+		{"人間\n + (馬 -\n 頭)\n => ケンタウロス", "人間 + (馬 - 頭) => ケンタウロス"},
+		{"A +\n B\n - C -> D", "A + B - C -> D"},
+		{"太郎 -[否定する]-> (\n太郎 -[盗む]->\n 宝石\n)", "太郎 -[否定する]-> (太郎 -[盗む]-> 宝石)"},
+		{"A\n =[変化(\nB, C\n)]=>\n D", "A =[変化(B, C)]=> D"},
+		{"A\n ~>\n B", "A ~> B"},
+		{"鳥 :=\n #翼", "鳥 := #翼"},
+		{"[\nA,\n B\n]\n -> [\n C,\n D\n]", "[A,B] -> [C,D]"},
+		{"X -> (A -> B\n,\n C)", "X -> (A -> B, C)"},
+		{"[A]\n -> B", "[A] -> B"},
+		{"F(\n A =\n [説明],\n G(\n [\nX,\nY\n]\n)\n)", "F(A = [説明],G([X,Y]))"},
+		{"define F(\nX,\nY\n)", "define F(X,Y)"},
+	} {
+		for _, nl := range []string{"\n", "\r\n"} {
 			var trees [2]*File
-			for i, s := range pair {
+			for i, src := range pair {
 				var err error
-				trees[i], err = Parse("[[物語]]" + nl + s)
+				trees[i], err = Parse("[[物語]]" + nl + strings.ReplaceAll(src, "\n", nl))
 				if err != nil {
-					t.Fatalf("%q: %v", s, err)
+					t.Fatalf("%q: %v", src, err)
 				}
 			}
-			if !reflect.DeepEqual(trees[0].Spaces, trees[1].Spaces) || !reflect.DeepEqual(trees[0].Annotations, trees[1].Annotations) {
+			if !reflect.DeepEqual(trees[0].Worlds, trees[1].Worlds) {
 				t.Errorf("%q differs from %q", pair[0], pair[1])
 			}
-		}
-		raw := "前半" + join + "後半"
-		f, err := Parse("[[X]]" + nl + "説明 = \"" + raw + "\" ##注釈 \\" + nl + "次 = 独立")
-		if err != nil {
-			t.Fatal(err)
-		}
-		entries := f.Spaces[0].Realms[0].Themes[0].Entries
-		if len(entries) != 2 || entries[0].Description != "\""+raw+"\"" || f.Annotations[0].Text != "注釈 \\" || entries[1].Position.Line != 4 {
-			t.Errorf("quoted text, comment or position changed: %+v", f)
 		}
 	}
 }
 
+func TestContinuationBoundaries(t *testing.T) {
+	f, err := Parse("[[X]]\nA -> B\n => C\n #tag\n ## text\nnot F()\n説明 = 前半 \\\n次 = \"前半 \\\n後半\" ## 注釈 \\\n---- S\n=== R\n[[Y]]\nG()")
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	if len(f.Worlds) != 2 || len(es) != 4 || len(es[0].Annotations) != 2 || !es[1].Negated ||
+		es[2].Description != "前半 \\" || es[3].Description != "\"前半 \\\n後半\"" || es[3].Annotations[0].Text != "注釈 \\" {
+		t.Fatal(es)
+	}
+}
+
 func TestInvalidLineContinuation(t *testing.T) {
-	for _, s := range []string{"A \\", "A \\\n", "A \\ \n ==> B", "A \\ ##注釈\n ==> B", "A\t\\\n ==> B", "A -> B \\\n?", "@ \\\n x(y)\nA"} {
+	for _, s := range []string{"A -> B\n\n -> C", "F(A\n\n -> B)", "X -> (A\n\n -> B)", "A ->\n\nB", "A -> B ## note\n -> C", "A -> B\n#tag\n -> C",
+		"A -> B\n?", "A -> B\n---- S\n -> C", "F(A,\n)", "A -> B\n C", "A = text\n -> C", "A =\ntext",
+		"F(A, \\\nB)", "A -> B \\\nC", "A -> \"line\nbreak\"", "A ->\nB ?"} {
 		if _, err := Parse("[[X]]\n" + s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
 	}
-	_, err := Parse("[[X]]\n序盤 \\\n  ==> 中盤 \\")
-	if err == nil || !strings.HasPrefix(err.Error(), "3:10:") {
-		t.Errorf("unexpected error position: %v", err)
+	_, err := Parse("[[X]]\n序盤\n ==> 中盤\n ==> )")
+	if err == nil || !strings.HasPrefix(err.Error(), "4:6:") {
+		t.Fatal(err)
 	}
 }

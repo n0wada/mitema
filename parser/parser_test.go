@@ -22,7 +22,7 @@ func TestLineEndings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d := f.Spaces[0].Realms[0]
+		d := f.Worlds[0].Realms[0]
 		entries := d.Themes[0].Entries
 		if *d.Header != "原文"+nl || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 8 {
 			t.Errorf("unexpected newline handling for %q", nl)
@@ -40,7 +40,7 @@ func TestRealmNames(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d := f.Spaces[0].Realms
+		d := f.Worlds[0].Realms
 		if len(d) != 4 || d[0].Name != "The Social Construction of Reality" ||
 			d[0].Header == nil || *d[0].Header != "説明" || d[0].Themes[0].Name != "現実の社会的構成" ||
 			d[1].Name != "第二部  #2" || d[1].Themes[0].Entries[0].Description != "== B" ||
@@ -60,7 +60,7 @@ func TestRealmMarkers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	realms := f.Spaces[0].Realms
+	realms := f.Worlds[0].Realms
 	if len(realms) != 4 || realms[0].Header != nil || realms[1].Header == nil || *realms[1].Header != "===\n# 本文\n" || realms[2].Header == nil || *realms[2].Header != "" || realms[3].Header != nil {
 		t.Fatalf("unexpected realms: %+v", realms)
 	}
@@ -88,7 +88,7 @@ func TestDocCommentOwnership(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		realm := f.Spaces[0].Realms[0]
+		realm := f.Worlds[0].Realms[0]
 		theme := realm.Themes[0]
 		first, second := theme.Sections[0], theme.Sections[1]
 		decl := first.Entries[0]
@@ -142,7 +142,7 @@ A ==> A'
 	if err != nil {
 		t.Fatal(err)
 	}
-	theme := f.Spaces[0].Realms[0].Themes[0]
+	theme := f.Worlds[0].Realms[0].Themes[0]
 	if theme.Name != "船 団" || theme.Entries[0].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `当直の "船長" #1` ||
 		theme.Entries[1].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != "A'" ||
 		theme.Entries[2].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `"影"` ||
@@ -161,7 +161,7 @@ func TestUnknownItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	items := r.Terms[1].Items
 	if !r.Terms[0].Items[0].Unknown || len(items) != 4 || !items[0].Unknown || items[0].Uncertain ||
@@ -177,12 +177,12 @@ func TestUnknownItem(t *testing.T) {
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\ndefine V(X) {\nA ~> B {\n## source\n@src(x)\nC -> D\n} ## map\n} ## decl\nE -> [\n## detached\n\n## first\nF, ## comma\nG ## last\n] ## list\n## eof"
+	body := "[[X]]\ndefine V(X) {\nA ~> B {\n@src(x) ## source\nC -> D\n## child\n}\n## map\n} ## decl\n## more\nE -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	decl, list := entries[0], entries[1]
 	mapping := decl.Children[0]
 	items := list.Relation.Terms[1].Items
@@ -197,20 +197,21 @@ func TestAnnotationOwnership(t *testing.T) {
 			}
 		}
 	}
-	check(decl.Annotations, "decl")
+	check(decl.Annotations, "decl", "more")
+	check(mapping.Children[0].Annotations, "child")
 	check(mapping.Annotations, "map")
 	check(mapping.Children[0].Metadata[0].Annotations, "source")
-	check(list.Annotations, "list")
+	check(list.Annotations, "list", "eof")
 	check(items[0].Annotations, "first", "comma")
 	check(items[1].Annotations, "last")
-	check(f.Annotations, "source", "map", "decl", "detached", "first", "comma", "last", "list", "eof")
+	check(f.Annotations, "source", "child", "map", "decl", "more", "first", "comma", "detached", "last", "list", "eof")
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
 	for _, body := range []string{
 		"A -> [ ## open\nB]", "define V(X) { ## open\n}", "A ~> B { ## open\n}",
-		"A -> [\n## before close\n]", "A -> [B\n## before close\n]",
-		"A -> [B\n## before comma\n, C]", "define V(X) {\n## before close\n}", "A ~> B {\n## before close\n}",
+		"A -> [\n## before close\n]", "A -> [\n## before first\nB]",
+		"A -> [B, ## item\n#late\nC]", "define V(X) {\n## before close\n}", "A ~> B {\n## before close\n}",
 		"@src(x)\n\nA -> B", "@src(x)\n## gap\nA -> B", "@src(x)\n\ndefine V(X) {\n}",
 	} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
@@ -224,8 +225,8 @@ func TestExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Spaces[0].Realms) != 1 || f.Spaces[0].Realms[0].Header == nil || len(f.Spaces[0].Realms[0].Themes) != 1 || len(f.Spaces[0].Realms[0].Themes[0].Sections) != 2 {
-		t.Fatalf("unexpected realm: %+v", f.Spaces[0].Realms)
+	if len(f.Worlds[0].Realms) != 1 || f.Worlds[0].Realms[0].Header == nil || len(f.Worlds[0].Realms[0].Themes) != 1 || len(f.Worlds[0].Realms[0].Themes[0].Sections) != 2 {
+		t.Fatalf("unexpected realm: %+v", f.Worlds[0].Realms)
 	}
 }
 
@@ -235,7 +236,7 @@ func TestSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := f.Spaces[0].Realms[0].Themes[0].Sections[0]
+	s := f.Worlds[0].Realms[0].Themes[0].Sections[0]
 	if len(s.Entries) != 4 || len(s.Entries[0].Children) != 1 || len(s.Entries[1].Children) != 1 {
 		t.Fatalf("entries: %+v", s.Entries)
 	}
@@ -253,7 +254,7 @@ func TestValuelessMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	first, second, third := entries[0], entries[1], entries[2]
 	if first.Kind != "relation" || first.Relation.Operators[0].Kind != ":>" || len(first.Metadata) != 1 ||
 		first.Metadata[0].Name != "prototype" || first.Metadata[0].Value != "" {
@@ -294,7 +295,7 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	relation := entries[0].Relation
 	if relation == nil || len(relation.Operators) != 2 ||
 		relation.Operators[0] != (Operator{Kind: "|"}) ||
@@ -328,7 +329,7 @@ func TestAttributeAttachment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	if len(entries) != 4 {
 		t.Fatalf("unexpected entries: %+v", entries)
 	}
@@ -364,7 +365,7 @@ func TestSynonymPath(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
-		e := f.Spaces[0].Realms[0].Themes[0].Entries[0]
+		e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
 		if e.Synonym != (tc.parts != nil) || !slices.Equal(e.SynonymPath.Parts, tc.parts) ||
 			(!e.Synonym && e.Description != tc.rhs) {
 			t.Errorf("%q: %+v", tc.rhs, e)
@@ -388,7 +389,7 @@ F(外套 = [上着, 服装.マント])`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	if _, err := es[0].Bind(es[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
 	}
@@ -414,13 +415,12 @@ func TestWholeSynonym(t *testing.T) {
 		{`いわゆる "マント"`, `いわゆる "マント"`, false},
 		{`"A#""B" の例 ## 注`, `"A#""B" の例`, false},
 		{`["A#""B"] ## 注`, `A#"B`, true},
-		{"\"マント\" \\\n  のようなもの", `"マント" のようなもの`, false},
 	} {
 		f, err := Parse("[[衣服]]\n外套 = " + tc.rhs)
 		if err != nil {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
-		e := f.Spaces[0].Realms[0].Themes[0].Entries[0]
+		e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
 		if e.Synonym != tc.synonym || e.Description != tc.text {
 			t.Errorf("%q: synonym=%v text=%q", tc.rhs, e.Synonym, e.Description)
 		}
@@ -437,7 +437,7 @@ func TestSynonymAndDescription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	if !es[0].Synonym || es[1].Synonym || !es[2].Synonym ||
 		es[0].Description != "マント" || es[1].Description != "マント" || es[2].Description != "ケープ" {
 		t.Fatalf("definitions: %+v", es)
@@ -455,7 +455,7 @@ F(氷=[融解]=>水, 外套=[マント])
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	paths := es[0].SynonymPaths
 	if !es[0].Synonym || len(paths) != 3 || !slices.Equal(paths[0].Parts, []string{"マント"}) ||
 		!slices.Equal(paths[1].Parts, []string{"北風と太陽", "競争", "外套"}) ||
@@ -477,7 +477,7 @@ func TestUnknownNegationAndChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	if len(es) != 4 {
 		t.Fatalf("got %d statements, want 4", len(es))
 	}
@@ -503,7 +503,7 @@ func TestUncertainLeftTerms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	both, chain := es[0].Relation.Terms, es[1].Relation.Terms
 	if !both[0].Items[0].Uncertain || !both[1].Items[0].Uncertain ||
 		chain[0].Items[0].Uncertain || !chain[1].Items[0].Uncertain || chain[2].Items[0].Uncertain {
@@ -536,7 +536,7 @@ F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	call := es[0].Relation.Terms[1].Items[0]
 	items := es[1].Relation.Terms[1].Items
 	if !call.Uncertain || call.Atoms[0].Arguments[0].Uncertain ||
@@ -569,7 +569,7 @@ func TestPrivation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	atoms := entries[0].Left.Items[0].Atoms
 	if len(atoms) != 4 || atoms[0].Absent || atoms[1].Absent || !atoms[2].Absent || atoms[3].Absent ||
 		atoms[1].Name.Parts[0] != "針" || atoms[2].Name.Parts[0] != "針" {
@@ -606,7 +606,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	chain := entries[0].Relation
 	if len(chain.Operators) != 2 || chain.Operators[0].Kind != "~" || chain.Operators[1].Kind != "~" {
 		t.Fatalf("unexpected similarity chain: %+v", chain)
@@ -632,7 +632,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry := f.Spaces[0].Realms[0].Themes[0].Entries[0]
+	entry := f.Worlds[0].Realms[0].Themes[0].Entries[0]
 	if entry.Kind != "relation" || plainName(entry.Relation.Terms[1]) != "B map C" {
 		t.Fatalf("unexpected relation: %+v", entry)
 	}
@@ -648,7 +648,7 @@ func TestExemplification(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	if r.Operators[0].Kind != ":>" || plainName(r.Terms[0]) != "素朴な説明" ||
 		plainName(r.Terms[1]) != "いとこが呼んだら駆けつけよという格言" {
@@ -662,7 +662,7 @@ func TestExemplification(t *testing.T) {
 	if !list.Operators[0].Negated || list.Operators[0].Kind != ":>" || !list.Terms[1].Items[1].Uncertain {
 		t.Fatalf("unexpected example list: %+v", list)
 	}
-	for _, invalid := range []string{"衣服 : > 外套", "衣服 > 外套 :> 旅人の外套"} {
+	for _, invalid := range []string{"衣服 : > 外套", "衣服 > 外套 :> 旅人の外套, 王の外套"} {
 		if _, err := Parse("[[X]]\n" + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}
@@ -670,7 +670,7 @@ func TestExemplification(t *testing.T) {
 }
 
 func TestInvalid(t *testing.T) {
-	for _, s := range []string{"A -> B", "[[X]]\nA(,)", "[[X]]\nA -> B > C", "[[X]]\nA = ''", "[[X]]\nview X {\nA -> B\n}", "[[X]]\nA -> [B, [C]]", "[[X]]\n@x(y)"} {
+	for _, s := range []string{"A -> B", "[[X]]\nA(,)", "[[X]]\nA -> [B] > C", "[[X]]\nA = ''", "[[X]]\nview X {\nA -> B\n}", "[[X]]\nA -> [B, [C]]", "[[X]]\n@x(y)"} {
 		if _, err := Parse(s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
@@ -683,7 +683,7 @@ func TestReviewedGrammar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	if len(entries) != 4 || entries[0].Left.Items[0].Atoms[0].Name.Parts[0] != "view" ||
 		!entries[1].Left.List || len(entries[1].Annotations) != 1 || entries[1].Annotations[0].Text != "->" {
 		t.Fatalf("unexpected theme entries: %+v", entries)

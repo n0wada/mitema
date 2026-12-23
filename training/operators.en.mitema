@@ -171,7 +171,7 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 
 [[Syntax examples]]
 
-[Nominalization]
+[Term formation]
 """Parentheses turn a relation into a term. Whether a theft occurred remains open."""
 (Taro -[steals]-> jewel) -[denied by]-> Taro
 police -[investigate]-> (Taro -[steals]-> jewel)
@@ -179,7 +179,7 @@ detective -[investigates]-> (Jiro -[steals]-> jewel)
 (Taro -[steals]-> jewel) ~ (Jiro -[steals]-> jewel)  ## Compare the two allegations directly.
 Taro -[believes]-> (A -> [B, C])  ## The object of belief stays one term even with a list inside.
 claim(A -> B)  ## Pass a relation expression.
-claim((A -> B))  ## Pass a nominalized term. This anonymous term cannot be referenced directly from outside the call.
+claim((A -> B))  ## Pass a term formed from a relation. This anonymous term cannot be referenced directly from outside the call.
 
 [define Schema declarations and applications]
 define giving(giver, recipient, object) {
@@ -381,11 +381,10 @@ little bird -[flies from]-> nest
 little bird -[returns to]-> nest
 
 [Line continuation and multiline synonym lists]
-"""A space and a backslash at the end of a line continue it on the next line. A synonym list can span lines between names."""
-night sky =[dawn]=> dawn sky \
+"""Break a line before or after an operator or between list items."""
+night sky =[dawn]=> dawn sky
   =[sunrise]=> blue sky  ## A single chain of transformations spans two lines.
-aim = use the contrast between light and shadow \
-  to convey the little bird’s loneliness  ## One space remains between the two parts.
+aim = use the contrast between light and shadow to convey the little bird’s loneliness
 The Little Bird and the Star = [Little Bird and First Star,
   The Bird Who Chased a Star]
 
@@ -422,6 +421,7 @@ night sky ==> dawn sky  ## This expresses the same transformation.
 **lamp + puppet** -> shadow  ## Level two emphasizes the whole combination.
 night sky -> [moon, ***star***]  ## Level three emphasizes only the star in the list.
 night sky -> ****[moon, star]****  ## Level four emphasizes the whole list.
+**night sky -> moon**  ## Level two emphasizes the entire relation statement.
 little bird -[heads for]-> *****nest*****?  ## Level five emphasizes the nest. The destination remains uncertain.
 
 ["Affirmed, negated, and uncertain relations"]
@@ -449,16 +449,19 @@ not seated(mother)  ## The mother has yet to take her seat.
 
 [Annotation placement]  ## This annotation belongs to the heading.
 """Compare annotation placement and tagging in this section."""
-## The bird returns to its nest at the end of the fable.
-#fable ## Notice what the nest represents.
-nest => safety  #symbol ## The two preceding lines and this note all belong to the same relation.
+@source(fable)
+nest => safety
+    #fable #symbol
+    ## The bird returns to its nest at the end of the fable.
+    ##
+    ## Notice what the nest represents.
 lamp => hope  #staging #lighting ## See lighting for the use of light on stage.
 night sky -> star  ## Note This annotation has no tags.
 
 [Annotations in a list]
 night sky -> [
   moon,  #light ## This note belongs to the moon.
-  ## Emphasize only the star.
   **star**,
+    ## Emphasize only the star.
   stillness?  ## The association with stillness is uncertain.
 ]  ## This note belongs to the entire enumeration.

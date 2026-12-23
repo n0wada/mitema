@@ -12,7 +12,7 @@ X -> [(A -> B, C)?, **(A not -> B?)** + C]
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	r := es[0].Relation
 	if len(es) != 5 || r.Operators[0].Kind != "~" ||
 		r.Terms[0].Items[0].Atoms[0].Nominal.Operators[0].Label != "支配する" ||
@@ -42,7 +42,7 @@ func TestNominalKeepsListAndOperandOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	if len(es) != 3 {
 		t.Fatalf("expected three outer statements, got %d", len(es))
 	}
@@ -70,7 +70,7 @@ func TestParenthesizedDescription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	for i, want := range []string{"(太郎 -[盗む]-> 宝石)", "(補足) 証言を参照"} {
 		e := es[i]
 		if e.Kind != "definition" || e.Description != want || e.Synonym || e.RightRelation != nil {

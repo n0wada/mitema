@@ -7,7 +7,7 @@ import (
 )
 
 type descriptionKey struct {
-	space, realm, theme, path, term string
+	world, realm, theme, path, term string
 	block                           Position // Each define body has its own descriptions.
 }
 
@@ -29,7 +29,7 @@ func termKey(t Term) string {
 }
 
 func clearPresentation(e *Element) {
-	e.Emphasis, e.Notes = 0, Notes{}
+	e.Emphasis, e.Annotations = 0, Annotations{}
 	for i := range e.Elements {
 		clearPresentation(&e.Elements[i])
 	}
@@ -91,5 +91,5 @@ func descriptionOwners(files []*File) map[descriptionKey]int {
 }
 
 func (h heading) descriptionKey(e Entry) descriptionKey {
-	return descriptionKey{space: h.key.space, realm: h.key.realm, theme: h.key.theme, path: h.key.path, term: termKey(e.Left)}
+	return descriptionKey{world: h.key.world, realm: h.key.realm, theme: h.key.theme, path: h.key.path, term: termKey(e.Left)}
 }

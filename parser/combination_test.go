@@ -7,7 +7,7 @@ func TestOrderedListsAndEmptyAssociations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	items := es[0].Relation.Terms[1].Items
 	if len(items) != 5 {
 		t.Fatal(items)
@@ -39,7 +39,7 @@ func TestGroupedCombination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	a := es[0].Left.Items[0].Atoms
 	if len(a) != 2 || a[1].Group == nil || a[1].Group.Atoms[0].Name.Parts[0] != "馬" || !a[1].Group.Atoms[1].Absent {
 		t.Fatal(a)

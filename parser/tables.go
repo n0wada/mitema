@@ -8,101 +8,104 @@ type Tables struct {
 	Statements []Statement
 }
 
-type Notes struct {
-	Tags    []string
-	Comment []string
+type Annotations struct {
+	Tags  []string
+	Notes []string
 }
 type Row struct {
 	ID       int
 	Metadata []Metadata
-	Notes
-	Position Position
+	Annotations
 }
+
+// TopLevel marks a hierarchy level that does not apply to a Schema row.
+const TopLevel = "__top_level__"
+
 type SchemaScope struct {
-	Space, Realm, Theme string
-	Section             *string // nil directly under a theme.
-	Subsections         []string
+	World, Realm, Theme, Section string
+	Subsections                  []string
 }
+
+// ScopeName encodes a literal name for comparisons with the four scope columns.
+func ScopeName(name string) string {
+	if strings.HasPrefix(name, TopLevel) {
+		return TopLevel + name
+	}
+	return name
+}
+
+func rootScope() SchemaScope {
+	return SchemaScope{World: TopLevel, Realm: TopLevel, Theme: TopLevel, Section: TopLevel, Subsections: []string{}}
+}
+
 type Schema struct {
 	SchemaScope
-	Kind      string // builtin, space, realm, theme, section or schema.
-	FileIndex int    // One-based for schema rows, zero for shared rows.
+	Kind string // builtin, world, realm, theme, section or schema.
 	Row
-	Elements             []Element // nil only for an undeclared schema.
-	Name, Operator       string
-	Like                 []string // Path components of the model schema, nil when absent.
-	LikeSpace, LikeRealm string
-	Doc                  []string
+	Elements []Element
+	Name     string
+	Like     string // Model path with explicit qualifiers, empty when omitted.
+	Doc      []string
 }
 type Statement struct {
-	SectionID int // Owning theme, section or declaration.
-	SchemaID  int // Applied schema.
+	OwnerID  int // Owning theme, section or declaration.
+	SchemaID int // Applied schema.
 	Row
-	Emphasis          Emphasis
-	Elements          []Element
-	Status            string
-	ChainID, Sequence int // Both zero outside a chain.
-	Negated           bool
-	Children          []Statement
+	Emphasis Emphasis
+	Elements []Element
+	Status   string // "negative" for explicit negation, otherwise "positive".
 }
 type Element struct {
+	StatementID          int // Target row for type "statement".
 	AppliedSchemaID      int
 	LabelApplications    map[int]Element // Nested relation labels by operator index.
 	Type, Value, Schema  string
 	Path                 []string
-	PathSpace, PathRealm string
+	PathWorld, PathRealm string
 	Elements             []Element
 	Operators            []Operator // Original edge labels and negation in nested expressions.
 	Emphasis             Emphasis
 	Uncertain            bool
-	Notes
+	Annotations
 }
 
-func notesOf(a []Annotation) (n Notes) {
+func annotationsOf(a []Annotation) (n Annotations) {
 	for _, v := range a {
 		n.Tags = append(n.Tags, v.Tags...)
-		if v.Text != "" || len(v.Tags) == 0 {
-			n.Comment = append(n.Comment, v.Text)
+		if v.HasComment || v.Text != "" || len(v.Tags) == 0 {
+			n.Notes = append(n.Notes, v.Text)
 		}
 	}
 	return
 }
 
-var builtins = []struct{ op, name, roles, doc string }{
-	{"=", "定義", "対象 説明", "同義関係または説明を表す。"},
-	{":", "全体・部分", "全体 部分", "右辺が左辺の構成要素である。"},
-	{">", "上位・下位", "上位語 下位語", "右辺は左辺の下位語である。"},
-	{":>", "例示", "対象 具体例", "右辺を左辺の具体例として挙げる。"},
-	{"<>", "反意", "対象1 対象2", "二つの項の意味が対立する。"},
-	{"~", "類似", "対象1 対象2", "二つの項が似ている。"},
-	{"~>", "対応", "対応元 対応先", "左辺を右辺に対応づける。"},
-	{"|", "同等下位", "同等下位語群", "共通の上位語を明示せずに同等下位語を並べる。"},
-	{"->", "意味連関", "連想元 連想先", "左辺から右辺を連想する。"},
-	{"=>", "象徴", "象徴するもの 象徴されるもの", "左辺が右辺の概念を象徴する。"},
-	{":=", "述定", "対象 属性", "対象に属性や機能を付与する。"},
-	{"-->", "関係図の矢印", "始点 終点", "関係図で項どうしを結ぶ。ラベルは任意。"},
-	{"==>", "変化", "変化前 変化後", "左辺が右辺に変化する。ラベルは任意。"},
-	{"+", "組み合わせ", "対象 要素", "要素を加えて一つの項を作る。"},
-	{"-", "欠如", "対象 要素", "指定した要素を欠いた項を作る。"},
-}
-
-func operatorName(op string) string {
-	for _, b := range builtins {
-		if b.op == op {
-			return b.name
-		}
-	}
-	return ""
+var builtins = []struct{ op, roles, doc string }{
+	{"=", "対象 説明", "同義関係または説明を表す。"},
+	{":", "全体 部分", "右辺が左辺の構成要素である。"},
+	{">", "上位語 下位語", "右辺は左辺の下位語である。"},
+	{":>", "対象 具体例", "右辺を左辺の具体例として挙げる。"},
+	{"<>", "対象1 対象2", "二つの項の意味が対立する。"},
+	{"~", "対象1 対象2", "二つの項が似ている。"},
+	{"~>", "対応元 対応先 対応内訳", "左辺を右辺に対応づける。対応内訳は省略できる。"},
+	{"|", "同等下位語群", "共通の上位語を明示せずに同等下位語を並べる。"},
+	{"->", "連想元 連想先", "左辺から右辺を連想する。"},
+	{"=>", "象徴するもの 象徴されるもの", "左辺が右辺の概念を象徴する。"},
+	{":=", "対象 属性", "対象に属性や機能を付与する。"},
+	{"-->", "始点 終点", "関係図で項どうしを結ぶ。ラベルは任意。"},
+	{"==>", "変化前 変化後", "左辺が右辺に変化する。ラベルは任意。"},
+	{"+", "対象 要素", "要素を加えて一つの項を作る。"},
+	{"-", "対象 要素", "指定した要素を欠いた項を作る。"},
+	{"Chain", "辺群", "連鎖を構成する関係文を左から順に参照する。"},
 }
 
 type tableBuilder struct {
-	owner, file int
-	local       map[[2]string]int
-	builtin     map[string]int
+	owner   int
+	local   map[schemaKey]int
+	builtin map[string]int
 	Tables
-	scope     SchemaScope
-	id, chain int
-	params    map[string]bool
+	scope  SchemaScope
+	id     int
+	params map[string]bool
 }
 
 // Tables retains the syntax tree and its source order. Treat shared slices as read-only.
@@ -121,25 +124,30 @@ func BuildTables(files ...*File) (Tables, error) {
 func projectTables(files ...*File) Tables {
 	b := tableBuilder{builtin: make(map[string]int)}
 	for _, v := range builtins {
-		s := Schema{Kind: "builtin", Name: v.name, Operator: v.op, Doc: []string{v.doc}}
+		s := Schema{SchemaScope: rootScope(), Kind: "builtin", Name: v.op, Doc: []string{v.doc}}
 		s.ID = len(b.Schemas) + 1
-		b.builtin[v.name] = s.ID
+		b.builtin[v.op] = s.ID
 		for _, role := range strings.Fields(v.roles) {
 			s.Elements = append(s.Elements, Element{Type: "parameter", Value: role})
 		}
 		b.Schemas = append(b.Schemas, s)
 	}
 	index := make(map[headingKey]int)
-	type namespaceKey struct{ kind, space, realm string }
+	type namespaceKey struct{ kind, world, realm string }
 	namespaces := make(map[namespaceKey]int)
-	addNamespace := func(kind, space, realm, name string, docs []DocComment) {
-		key := namespaceKey{kind, space, realm}
+	addNamespace := func(kind, world, realm, name string, docs []DocComment) {
+		key := namespaceKey{kind, world, realm}
 		i, exists := namespaces[key]
 		if !exists {
+			scope := rootScope()
+			scope.World = ScopeName(world)
+			if kind == "realm" {
+				scope.Realm = ScopeName(realm)
+			}
 			i = len(b.Schemas)
 			namespaces[key] = i
 			b.Schemas = append(b.Schemas, Schema{
-				Row: Row{ID: i + 1}, SchemaScope: SchemaScope{Space: space, Realm: realm},
+				Row: Row{ID: i + 1}, SchemaScope: scope,
 				Kind: kind, Name: name, Elements: []Element{},
 			})
 		}
@@ -148,20 +156,23 @@ func projectTables(files ...*File) Tables {
 		}
 	}
 	owners := descriptionOwners(files)
+	decls := lastDeclarations(files)
+	b.local = make(map[schemaKey]int)
 	for fileIndex, f := range files {
-		b.file = fileIndex + 1
-		b.local = make(map[[2]string]int)
-		// A space or realm can exist without any headings.
-		for _, space := range f.Spaces {
-			addNamespace("space", space.Name, "", space.Name, space.DocComments)
-			for _, realm := range space.Realms {
-				addNamespace("realm", space.Name, realm.Name, realm.Name, realm.DocComments)
+		// A world or realm can exist without any headings.
+		for _, world := range f.Worlds {
+			addNamespace("world", world.Name, "", world.Name, world.DocComments)
+			for _, realm := range world.Realms {
+				addNamespace("realm", world.Name, realm.Name, realm.Name, realm.DocComments)
 			}
 		}
 		f.walkHeadings(func(h heading) error {
-			b.scope = SchemaScope{Space: h.key.space, Realm: h.key.realm, Theme: h.key.theme, Subsections: []string{}}
+			b.scope = rootScope()
+			b.scope.World = ScopeName(h.key.world)
+			b.scope.Realm = ScopeName(h.key.realm)
+			b.scope.Theme = ScopeName(h.key.theme)
 			if len(h.path) > 0 {
-				b.scope.Section = &h.path[0]
+				b.scope.Section = ScopeName(h.path[0])
 				b.scope.Subsections = h.path[1:]
 			}
 			i, exists := index[h.key]
@@ -178,15 +189,17 @@ func projectTables(files ...*File) Tables {
 			// Keep first appearance order even if a later heading carries the notes.
 			if !exists || h.hasInfo() {
 				row := &b.Schemas[i]
-				row.Position = h.pos
 				row.Metadata = h.meta
-				row.Notes = notesOf(h.annotations)
+				row.Annotations = annotationsOf(h.annotations)
 				for _, d := range h.docs {
 					row.Doc = append(row.Doc, d.Text)
 				}
 			}
 			b.owner = i + 1
 			for i := range h.entries {
+				if decls.superseded(h.key.world, h.key.realm, fileIndex, &h.entries[i]) {
+					continue
+				}
 				e := h.entries[i]
 				if owners != nil && isDescription(e) && owners[h.descriptionKey(e)] != fileIndex {
 					continue
@@ -204,19 +217,51 @@ func (b *tableBuilder) schemaID(name string) int {
 	if b.local == nil {
 		return 0 // Structural keys for descriptions do not allocate schema IDs.
 	}
-	key := [2]string{b.scope.Space, name}
+	key := schemaKey{b.scope.World, b.scope.Realm, name}
 	if id := b.local[key]; id != 0 {
 		return id
 	}
 	id := len(b.Schemas) + 1
 	b.local[key] = id
-	b.Schemas = append(b.Schemas, Schema{Row: Row{ID: id}, SchemaScope: SchemaScope{Space: b.scope.Space}, FileIndex: b.file, Kind: "schema", Name: name})
+	scope := rootScope()
+	scope.World, scope.Realm = b.scope.World, b.scope.Realm
+	b.Schemas = append(b.Schemas, Schema{Row: Row{ID: id}, SchemaScope: scope, Kind: "schema", Name: name, Elements: []Element{}})
 	return id
+}
+
+// Quote individual components so literal dots and slashes remain part of a name.
+func modelPath(n Name) string {
+	if len(n.Parts) == 0 {
+		return ""
+	}
+	quote := func(s string) string {
+		if strings.ContainsAny(s, "*[](){}.,/+?:=@\"#<>-|~\t") || strings.HasPrefix(s, "'") ||
+			strings.TrimSpace(s) != s || strings.Contains(s, "  ") {
+			return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+		}
+		return s
+	}
+	var path strings.Builder
+	if n.World != "" {
+		path.WriteString(quote(n.World))
+		path.WriteByte('.')
+	}
+	if n.Realm != "" {
+		path.WriteString(quote(n.Realm))
+		path.WriteByte('/')
+	}
+	for i, part := range n.Parts {
+		if i > 0 {
+			path.WriteByte('.')
+		}
+		path.WriteString(quote(part))
+	}
+	return path.String()
 }
 
 func (b *tableBuilder) name(n Name) Element {
 	if !n.simple() {
-		return Element{Type: "path", Path: n.Parts, PathSpace: n.Space, PathRealm: n.Realm}
+		return Element{Type: "path", Path: n.Parts, PathWorld: n.World, PathRealm: n.Realm}
 	}
 	v := n.Parts[0]
 	if b.params[v] {
@@ -255,7 +300,7 @@ func (b *tableBuilder) item(i Item) Element {
 				op = "-"
 			}
 			e = Element{
-				Type: "application", Schema: operatorName(op), AppliedSchemaID: b.builtin[operatorName(op)],
+				Type: "application", Schema: op, AppliedSchemaID: b.builtin[op],
 				Elements: []Element{e, b.atom(a)},
 			}
 		}
@@ -264,7 +309,7 @@ func (b *tableBuilder) item(i Item) Element {
 	if i.Emphasis != 0 {
 		e.Emphasis = i.Emphasis
 	}
-	e.Notes = notesOf(i.Annotations)
+	e.Annotations = annotationsOf(i.Annotations)
 	return e
 }
 func (b *tableBuilder) term(t Term) Element {
@@ -278,7 +323,7 @@ func (b *tableBuilder) term(t Term) Element {
 	return e
 }
 func (b *tableBuilder) relation(r *Relation) Element {
-	e := Element{Type: "relation", Operators: r.Operators, Schema: operatorName(r.Operators[0].Kind)}
+	e := Element{Type: "relation", Operators: r.Operators, Schema: r.Operators[0].Kind}
 	e.AppliedSchemaID = b.builtin[e.Schema]
 	for i, op := range r.Operators {
 		if op.LabelApplication != nil {
@@ -299,7 +344,7 @@ func synonyms(paths []Name, annotations [][]Annotation) Element {
 	for i, n := range paths {
 		item := literal.name(n)
 		if i < len(annotations) {
-			item.Notes = notesOf(annotations[i])
+			item.Annotations = annotationsOf(annotations[i])
 		}
 		e.Elements = append(e.Elements, item)
 	}
@@ -317,7 +362,7 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 			if len(d.SynonymPaths) > 0 {
 				right = synonyms(d.SynonymPaths, d.SynonymAnnotations)
 			}
-			e = Element{Type: "definition", Schema: "定義", AppliedSchemaID: b.builtin["定義"], Elements: []Element{b.term(d.Left), right}}
+			e = Element{Type: "definition", Schema: "=", AppliedSchemaID: b.builtin["="], Elements: []Element{b.term(d.Left), right}}
 		case a.Term != nil:
 			e = b.term(*a.Term)
 		default:
@@ -335,9 +380,8 @@ func (b *tableBuilder) emit(es []Entry) {
 	for _, e := range es {
 		var row Row
 		row.Metadata = e.Metadata
-		row.Notes = notesOf(e.Annotations)
-		row.Position = e.Position
-		s := Statement{Row: row, Negated: e.Negated}
+		row.Annotations = annotationsOf(e.Annotations)
+		s := Statement{Row: row, Emphasis: e.Emphasis, Status: status(e.Negated)}
 		switch e.Kind {
 		case "define":
 			sig := e.Signature
@@ -354,14 +398,8 @@ func (b *tableBuilder) emit(es []Entry) {
 					b.params[a.Name] = true
 				}
 			}
-			decl := Schema{Row: row, SchemaScope: b.scope, Kind: "schema", FileIndex: b.file, Name: sig.Name.Parts[0], Like: e.Like.Parts}
-			decl.LikeSpace, decl.LikeRealm = e.Like.Space, e.Like.Realm
+			decl := Schema{Row: row, SchemaScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: modelPath(e.Like)}
 			decl.ID = b.schemaID(decl.Name)
-			if b.Schemas[decl.ID-1].Elements != nil {
-				// Retain additional declarations without replacing the first body.
-				decl.ID = len(b.Schemas) + 1
-				b.Schemas = append(b.Schemas, Schema{})
-			}
 			decl.Elements = b.args(sig.Arguments)
 			if decl.Elements == nil {
 				decl.Elements = []Element{}
@@ -379,9 +417,7 @@ func (b *tableBuilder) emit(es []Entry) {
 		case "application":
 			call := b.atom(e.Left.Items[0].Atoms[0])
 			s.SchemaID = call.AppliedSchemaID
-			s.Emphasis = call.Emphasis
 			s.Elements = call.Elements
-			s.Status = status(s.Negated, false)
 		case "definition":
 			right := Element{Type: "text", Value: e.Description}
 			if e.Synonym {
@@ -389,21 +425,35 @@ func (b *tableBuilder) emit(es []Entry) {
 			} else if e.ParameterRef != "" {
 				right = Element{Type: "parameter", Value: e.ParameterRef}
 			}
-			s.SchemaID = b.builtin["定義"]
+			s.SchemaID = b.builtin["="]
 			s.Elements = []Element{b.term(e.Left), right}
 		case "mapping":
-			s.SchemaID = b.builtin["対応"]
+			s.SchemaID = b.builtin["~>"]
 			if e.RightRelation != nil {
 				s.Elements = []Element{b.relation(e.Relation), b.relation(e.RightRelation)}
 			} else {
 				s.Elements = []Element{b.term(e.Left), b.term(e.Right)}
 			}
-			for _, c := range e.Children {
-				child := Statement{SchemaID: b.builtin["対応"]}
-				child.Position, child.Metadata, child.Notes = c.Position, c.Metadata, notesOf(c.Annotations)
-				child.Elements = []Element{b.term(c.Relation.Terms[0]), b.term(c.Relation.Terms[1])}
-				s.Children = append(s.Children, b.number(child))
+			var refs []Element
+			if e.Children != nil {
+				refs = make([]Element, len(e.Children))
+				s.Elements = append(s.Elements, Element{Type: "list", Elements: refs})
 			}
+			s = b.number(s)
+			b.Statements = append(b.Statements, s)
+			for i, c := range e.Children {
+				child := Statement{SchemaID: s.SchemaID, Status: "positive"}
+				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
+				if c.RightRelation != nil {
+					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
+				} else {
+					child.Elements = []Element{b.term(c.Relation.Terms[0]), b.term(c.Relation.Terms[1])}
+				}
+				child = b.number(child)
+				refs[i] = Element{Type: "statement", StatementID: child.ID}
+				b.Statements = append(b.Statements, child)
+			}
+			continue
 		case "relation":
 			b.Statements = append(b.Statements, b.expand(s, e.Relation)...)
 			continue
@@ -415,17 +465,14 @@ func (b *tableBuilder) emit(es []Entry) {
 func (b *tableBuilder) number(s Statement) Statement {
 	b.id++
 	s.ID = b.id
-	s.SectionID = b.owner
+	s.OwnerID = b.owner
 	return s
 }
-func status(negated, uncertain bool) string {
-	if uncertain {
-		return "uncertain"
-	}
+func status(negated bool) string {
 	if negated {
-		return "negated"
+		return "negative"
 	}
-	return "affirmed"
+	return "positive"
 }
 func grouped(r *Relation) bool {
 	if len(r.Operators) < 2 {
@@ -445,34 +492,40 @@ func grouped(r *Relation) bool {
 }
 func (b *tableBuilder) expand(s Statement, r *Relation) (out []Statement) {
 	if grouped(r) {
-		s.SchemaID, s.Status = b.builtin["同等下位"], "affirmed"
+		s.SchemaID = b.builtin["|"]
 		for _, t := range r.Terms {
 			s.Elements = append(s.Elements, b.term(t))
 		}
 		return []Statement{b.number(s)}
 	}
+	var chain Statement
 	if len(r.Operators) > 1 {
-		b.chain++
-		s.ChainID = b.chain
+		chain = s
+		chain.SchemaID = b.builtin["Chain"]
+		// Statement-level annotations belong to the chain, not individual links.
+		s.Row = Row{}
 	}
 	for i, op := range r.Operators {
-		if s.ChainID != 0 {
-			s.Sequence = i + 1
-		}
-		s.SchemaID, s.Negated = b.builtin[operatorName(op.Kind)], op.Negated
+		s.SchemaID = b.builtin[op.Kind]
 		left, right := r.Terms[i], r.Terms[i+1]
 		if len(left.Items) == 0 || len(right.Items) == 0 {
 			continue
 		}
-		s.Emphasis = max(left.Emphasis, right.Emphasis)
-		s.Status = status(op.Negated, left.hasUncertainItem() || right.hasUncertainItem())
+		s.Status = status(op.Negated)
 		s.Elements = []Element{b.term(left), b.term(right)}
 		if op.LabelApplication != nil {
 			s.Elements = append(s.Elements, b.atom(*op.LabelApplication))
 		} else if op.Label != "" {
 			s.Elements = append(s.Elements, Element{Type: "name", Value: op.Label})
 		}
-		out = append(out, b.number(s))
+		edge := b.number(s)
+		out = append(out, edge)
+		if chain.SchemaID != 0 {
+			chain.Elements = append(chain.Elements, Element{Type: "statement", StatementID: edge.ID})
+		}
+	}
+	if len(chain.Elements) > 0 {
+		out = append(out, b.number(chain))
 	}
 	return
 }

@@ -19,7 +19,7 @@ X = [S.R/Theme.X]`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	es := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
 	if es[7].Description != "S.R/Theme.X" || es[7].SynonymPath.Realm != "R" {
 		t.Fatal(es[7])
 	}
@@ -32,17 +32,17 @@ X = [S.R/Theme.X]`)
 	tables := f.Tables()
 	rows := tables.Statements
 	left, right := rows[0].Elements[0], rows[0].Elements[1]
-	if left.PathSpace != "S" || left.PathRealm != "R" || !reflect.DeepEqual(left.Path, []string{"Theme", "Section", "X"}) ||
-		right.PathSpace != "" || right.PathRealm != "R" || !reflect.DeepEqual(right.Path, []string{"Theme", "X"}) {
+	if left.PathWorld != "S" || left.PathRealm != "R" || !reflect.DeepEqual(left.Path, []string{"Theme", "Section", "X"}) ||
+		right.PathWorld != "" || right.PathRealm != "R" || !reflect.DeepEqual(right.Path, []string{"Theme", "X"}) {
 		t.Fatal(left, right)
 	}
 	local := rows[1].Elements[0]
-	if local.PathSpace != "" || local.PathRealm != "" || !reflect.DeepEqual(local.Path, left.Path) || rows[1].Elements[1].Value != "A/B" ||
+	if local.PathWorld != "" || local.PathRealm != "" || !reflect.DeepEqual(local.Path, left.Path) || rows[1].Elements[1].Value != "A/B" ||
 		rows[2].Elements[0].Elements[0].Type != "path" {
 		t.Fatal(rows[1:3])
 	}
 	d := tables.Schemas[rows[3].SchemaID-1]
-	if d.LikeSpace != "S.1" || d.LikeRealm != "R/2" || !reflect.DeepEqual(d.Like, []string{"Theme", "Model"}) {
+	if d.Like != `"S.1"."R/2"/Theme.Model` {
 		t.Fatal(d)
 	}
 }
@@ -68,7 +68,7 @@ func TestInvalidQualifiedPaths(t *testing.T) {
 func TestMultiwordNames(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"North  Wind -[blows\tat]-> weary traveler", `"North Wind" -["blows at"]-> "weary traveler"`},
-		{"North \\\n Wind not -> cold air?", `"North Wind" not -> "cold air"?`},
+		{"North Wind not\n -> cold air?", `"North Wind" not -> "cold air"?`},
 		{"cloaked traveler =[strong wind]=> traveler holding on", `"cloaked traveler" =["strong wind"]=> "traveler holding on"`},
 		{"old clock - minute hand + fine sand => still time", `"old clock" - "minute hand" + "fine sand" => "still time"`},
 		{"first act.last scene ~> final act.first scene", `"first act"."last scene" ~> "final act"."first scene"`},
@@ -86,7 +86,7 @@ func TestMultiwordNames(t *testing.T) {
 				t.Fatalf("%q: %v", src, err)
 			}
 		}
-		if !reflect.DeepEqual(trees[0].Spaces, trees[1].Spaces) || !reflect.DeepEqual(trees[0].Annotations, trees[1].Annotations) {
+		if !reflect.DeepEqual(trees[0].Worlds, trees[1].Worlds) || !reflect.DeepEqual(trees[0].Annotations, trees[1].Annotations) {
 			t.Errorf("different parses for %q", pair)
 		}
 	}
@@ -105,7 +105,7 @@ give directions(station attendant, young visitor)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	theme := f.Spaces[0].Realms[0].Themes[0]
+	theme := f.Worlds[0].Realms[0].Themes[0]
 	sec := theme.Sections[0]
 	v, def, call := sec.Entries[0], sec.Entries[2], sec.Entries[3]
 	if theme.Name != "The North Wind and the Sun" || !reflect.DeepEqual(sec.Path.Parts, []string{"First act", "Last scene"}) ||

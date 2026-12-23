@@ -29,6 +29,14 @@ func (p *parser) argument() (Argument, error) {
 	if err != nil {
 		return Argument{}, err
 	}
+	if p.tok.kind == "nl" {
+		if err := p.skipBreaks(); err != nil {
+			return Argument{}, err
+		}
+		if !p.startsDefinition() {
+			return p.directArgument(left)
+		}
+	}
 	if p.startsDefinition() {
 		if left.hasUncertainItem() {
 			return Argument{}, p.errorf("定義の左辺に ? は付けられません")
@@ -44,7 +52,7 @@ func (p *parser) argument() (Argument, error) {
 		}}, nil
 	}
 	if isOp(p.tok.syntax()) || p.tok.syntax() == "not" {
-		r, err := p.relation(left, false)
+		r, err := p.relation(left, argumentRelation)
 		return Argument{Relation: &r}, err
 	}
 	return p.directArgument(left)
@@ -123,14 +131,13 @@ func (p *parser) declaration() (Entry, error) {
 			return e, err
 		}
 		e.Like, err = p.path()
-		if err != nil || p.tok.syntax() != "{" {
+		if err != nil {
 			return e, err
 		}
 	}
-	if p.tok.syntax() != "{" {
-		return e, p.errorf("スキーマ宣言には { または like が必要です")
+	if p.tok.syntax() == "{" {
+		p.parameters = names
 	}
-	p.parameters = names
 	return e, nil
 }
 
@@ -162,7 +169,7 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 		case formal.Definition != nil:
 			d := actual.Definition
 			if d == nil || !slices.EqualFunc(d.SynonymPaths, formal.Definition.SynonymPaths, func(a, b Name) bool {
-				return a.Space == b.Space && a.Realm == b.Realm && slices.Equal(a.Parts, b.Parts)
+				return a.World == b.World && a.Realm == b.Realm && slices.Equal(a.Parts, b.Parts)
 			}) {
 				return nil, fmt.Errorf("第%d引数の定義が見出しと一致しません", i+1)
 			}

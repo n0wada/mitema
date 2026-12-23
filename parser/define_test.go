@@ -2,6 +2,7 @@ package mitema
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,7 +19,7 @@ like(本)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
 	path := []string{"a", "b.c", "d"}
 	if len(entries) != 5 || !slices.Equal(entries[0].Like.Parts, path) ||
 		len(entries[0].Annotations) != 1 || entries[1].ParameterRef != "" {
@@ -38,16 +39,60 @@ like(本)`)
 	decls := tables.Schemas[len(tables.Schemas)-2:]
 	counts := map[int]int{}
 	for _, st := range tables.Statements {
-		counts[st.SectionID]++
+		counts[st.OwnerID]++
 	}
-	if !slices.Equal(decls[0].Like, path) || decls[0].Theme != "物語" || counts[decls[0].ID] != 0 ||
-		!slices.Equal(decls[1].Like, []string{"贈与"}) || counts[decls[1].ID] != 1 {
+	if decls[0].Like != `a."b.c".d` || decls[0].Theme != "物語" || counts[decls[0].ID] != 0 ||
+		decls[1].Like != "贈与" || counts[decls[1].ID] != 1 {
 		t.Fatal(decls)
 	}
 }
 
+func TestBodylessDeclarations(t *testing.T) {
+	for _, tc := range []struct {
+		suffix string
+		path   []string
+	}{
+		{"", nil},
+		{" like b/c", []string{"c"}},
+		{` like "a""b".c/"D  E"."F/G"`, []string{"D  E", "F/G"}},
+		{" like a.b/c", []string{"c"}},
+		{" like a.b/c.贈与", []string{"c", "贈与"}},
+		{" like a.b/c.交流", []string{"c", "交流"}},
+		{" like a.b/c.交流.贈与", []string{"c", "交流", "贈与"}},
+	} {
+		t.Run(tc.suffix, func(t *testing.T) {
+			f, err := Parse(`[[物語]]
+define 贈与(贈る者, 受け取る者, 贈り物)` + tc.suffix + `
+    #交流
+対象 = 贈り物
+贈与(太郎, 花子, 本)
+define 終了()`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			es := f.Worlds[0].Realms[0].Themes[0].Entries
+			if len(es) != 4 || len(es[0].Children) != 0 || len(es[0].Annotations) != 1 || es[1].ParameterRef != "" || !slices.Equal(es[0].Like.Parts, tc.path) {
+				t.Fatal(es)
+			}
+			b, err := es[0].Bind(es[2].Left.Items[0].Atoms[0])
+			if err != nil || b["贈り物"].Name != "本" {
+				t.Fatal(b, err)
+			}
+			tables := f.Tables()
+			d := tables.Schemas[tables.Statements[1].SchemaID-1]
+			if len(d.Elements) != 3 || d.Like != strings.TrimPrefix(tc.suffix, " like ") {
+				t.Fatal(d)
+			}
+			last := tables.Schemas[len(tables.Schemas)-1]
+			if last.Name != "終了" || last.Elements == nil || len(last.Elements) != 0 {
+				t.Fatal(last)
+			}
+		})
+	}
+}
+
 func TestInvalidDefineLike(t *testing.T) {
-	for _, suffix := range []string{"", "like", "like a.", "like a()", "like a,b", "like a {", "like a { ## comment\n}"} {
+	for _, suffix := range []string{"unexpected", "like", "like a.", "like a()", "like a,b", "like a {", "like a { ## comment\n}"} {
 		if _, err := Parse("[[T]]\ndefine F() " + suffix); err == nil {
 			t.Errorf("accepted suffix %q", suffix)
 		}
@@ -59,7 +104,7 @@ func TestZeroArgumentDefine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	decl := entries[0]
 	call := entries[1].Left.Items[0].Atoms[0]
 	nested := entries[2].Left.Items[0].Atoms[0].Arguments[0]
@@ -107,7 +152,7 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	relation := entries[1].Relation
 	if len(relation.Terms) != 2 || len(relation.Operators) != 1 {
 		t.Fatalf("expected a single transformation: %+v", relation)
@@ -145,10 +190,10 @@ func TestDefineDocComment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(file.Spaces[0].Realms) != 1 || file.Spaces[0].Realms[0].Header != nil {
+	if len(file.Worlds[0].Realms) != 1 || file.Worlds[0].Realms[0].Header != nil {
 		t.Fatal("comment started a realm")
 	}
-	entries := file.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	entries := file.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
 	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].DocComments) != 1 {
 		t.Fatal("unexpected define or section scope")
 	}
@@ -181,7 +226,7 @@ define メンバーいれかえ(A, B) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	decl := entries[0]
 	chain := entries[1].Relation
 	if len(chain.Terms) != 5 || len(chain.Operators) != 4 || len(decl.Children) != 4 {
@@ -217,7 +262,7 @@ G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Sections[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
 	d := entries[0]
 	bindings, err := d.Bind(entries[1].Left.Items[0].Atoms[0])
 	if err != nil {
@@ -233,8 +278,27 @@ G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
 	}
 }
 
+func TestMixedChainPattern(t *testing.T) {
+	f, err := Parse(`[[T]]
+define F(X => Y > Z) {
+}
+F(A => B > C)
+F(A => B -> C)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
+	b, err := entries[0].Bind(entries[1].Left.Items[0].Atoms[0])
+	if err != nil || b["X"].Name != "A" || b["Y"].Name != "B" || b["Z"].Name != "C" {
+		t.Fatal(b, err)
+	}
+	if _, err := entries[0].Bind(entries[2].Left.Items[0].Atoms[0]); err == nil {
+		t.Error("matched a different second operator")
+	}
+}
+
 func TestInvalidDefine(t *testing.T) {
-	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\nA -> B", "define F(A) {\ndefine G(B) {\n}\n}", "F(A = text,B)", "F(A => B > C)", "F([A,B],)"} {
+	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\nA -> B", "define F(A) {\ndefine G(B) {\n}\n}", "F(A = text,B)", "F(A => B > [C])", "F([A,B],)"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}

@@ -12,7 +12,7 @@ The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic un
 
 ## Actions and a moral in “The North Wind and the Sun”
 
-When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Use `----` to open a space, `===` to open a realm, `[[name]]` to select a theme, and `[name]` to group statements in sections. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
+When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Use `----` to open a world, `===` to open a realm, `[[name]]` to select a theme, and `[name]` to group statements in sections. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
 
 ```text
 === Aesop’s Fables
@@ -62,9 +62,27 @@ In Mitema, a schema represents meaning through elements and their relationships.
 
 A definition uses `=` to give synonyms or a description. A schema declaration uses `define` to name a schema and describe its roles and their relationships. You can also start with examples without writing a declaration first.
 
-## Specification and license
+## Mappings and chains
 
-The definition file format is under development. The first version focuses on recording relationships. Search and extraction are left to separate tools.
+A `~>` block can pair individual terms and map entire relations.
 
-- [Syntax specification](SPEC.md) ([日本語](SPEC.ja.md)) — operators, annotations, and EBNF.
+```text
+[[Water systems and electric circuits]]
+Water system ~> Electric circuit {
+    Water flow -> Current
+    Pressure difference -> Voltage
+    Pressure difference -[drives]-> Water flow
+        ~> Voltage -[drives]-> Current
+}
+```
+
+Inside the block, `Water flow -> Current` pairs two terms in the outer mapping. The final `~>` maps the relationship between a flow and what drives it.
+
+In the chain `A -> ?? -> B`, both links share the same unknown term `??`. In `A -> B?`, the single `?` leaves open whether the relation holds.
+
+## Parser, specification and license
+
+Use the [Go parser](parser/README.md) to build a syntax tree with `mitema.Parse` and project it into `Schema` and `Statement` tables with `file.Tables()`. The third argument of `~>` lists references to the mapping details. A built-in `Chain` row references the links of an ordinary chain.
+
+- [Specification](SPEC.md) ([日本語](SPEC.ja.md)) — syntax, EBNF, data model, JSON interchange format and TypeScript types.
 - [MIT License](LICENSE)

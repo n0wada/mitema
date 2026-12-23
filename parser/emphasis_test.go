@@ -11,7 +11,7 @@ F(**"A*B"**?)
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	atoms := r.Terms[0].Items[0].Atoms
 	group := r.Terms[1].Items[0]
@@ -45,7 +45,7 @@ A -> *****[****B****?, ***??***, "******"]*****
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries := f.Spaces[0].Realms[0].Themes[0].Entries
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	atoms := r.Terms[0].Items[0].Atoms
 	if atoms[0].Emphasis != EmphasisLevel3 || atoms[1].Emphasis != EmphasisLevel4 || r.Terms[1].Items[0].Emphasis != EmphasisLevel5 {
@@ -62,5 +62,69 @@ A -> *****[****B****?, ***??***, "******"]*****
 	}
 	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != "******注釈******" {
 		t.Fatal("changed literal asterisks")
+	}
+}
+
+func TestListEmphasisInTables(t *testing.T) {
+	f, err := Parse(`[[T]]
+**[A, B]** -> ***[*C*, *****D*****]***`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := f.Tables().Statements[0]
+	left, right := row.Elements[0], row.Elements[1]
+	if row.Emphasis != 0 || left.Emphasis != 2 || right.Emphasis != 3 ||
+		right.Elements[0].Emphasis != 1 || right.Elements[1].Emphasis != 5 {
+		t.Fatal(row)
+	}
+}
+
+func TestWholeRelationEmphasis(t *testing.T) {
+	f, err := Parse(`[[T]]
+**A -> B**
+**A** -> B
+@source(book)
+*** **[A,B]** not -> *****[*C*,D?]***** *** #tag
+    ## note
+****A -> B
+    => C****
+*A | B | C*
+*****F(A)*****
+define G(X) {
+ **X -[sees]-> Y**
+}
+**A -> B, C**`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries := f.Worlds[0].Realms[0].Themes[0].Entries
+	if entries[0].Emphasis != 2 || entries[1].Emphasis != 0 || entries[5].Emphasis != 5 {
+		t.Fatal(entries)
+	}
+	rows := f.Tables().Statements
+	want := []Emphasis{2, 0, 3, 4, 4, 4, 1, 5, 2, 2}
+	if len(rows) != len(want) {
+		t.Fatal(rows)
+	}
+	for i, level := range want {
+		if rows[i].Emphasis != level {
+			t.Errorf("row %d: got %d, want %d", i, rows[i].Emphasis, level)
+		}
+	}
+	if rows[0].Elements[0].Emphasis != 0 || rows[1].Elements[0].Emphasis != 2 {
+		t.Fatal(rows[:2])
+	}
+	r := rows[2]
+	if r.Elements[0].Emphasis != 2 || r.Elements[1].Emphasis != 5 || r.Elements[1].Elements[0].Emphasis != 1 ||
+		r.Status != "negative" || r.Tags[0] != "tag" || r.Notes[0] != "note" || r.Metadata[0].Value != "book" {
+		t.Fatal(r)
+	}
+}
+
+func TestInvalidWholeRelationEmphasis(t *testing.T) {
+	for _, s := range []string{"**A -> B*", "*A -> B**", "******A -> B******", "**A -> B", "A -> B**", "**A -> B** -> C", "**A -> B**?", "F(**A -> B**)", "**A ~> B**", "**A = B**"} {
+		if _, err := Parse("[[T]]\n" + s); err == nil {
+			t.Errorf("accepted %q", s)
+		}
 	}
 }
