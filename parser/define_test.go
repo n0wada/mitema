@@ -36,7 +36,7 @@ like(本)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	decls := tables.Schemas[len(tables.Schemas)-2:]
+	decls := tables.Declarations[len(tables.Declarations)-2:]
 	counts := map[int]int{}
 	for _, st := range tables.Statements {
 		counts[st.OwnerID]++
@@ -53,12 +53,12 @@ func TestBodylessDeclarations(t *testing.T) {
 		path   []string
 	}{
 		{"", nil},
-		{" like b/c", []string{"c"}},
-		{` like "a""b".c/"D  E"."F/G"`, []string{"D  E", "F/G"}},
-		{" like a.b/c", []string{"c"}},
-		{" like a.b/c.贈与", []string{"c", "贈与"}},
-		{" like a.b/c.交流", []string{"c", "交流"}},
-		{" like a.b/c.交流.贈与", []string{"c", "交流", "贈与"}},
+		{" like b::c.F", []string{"c", "F"}},
+		{` like "a""b".c::"D  E"."F/G"`, []string{"D  E", "F/G"}},
+		{" like c.F", []string{"c", "F"}},
+		{" like a.b::c.贈与", []string{"c", "贈与"}},
+		{" like a.b::c.交流", []string{"c", "交流"}},
+		{" like a.b::c.交流.贈与", []string{"c", "交流", "贈与"}},
 	} {
 		t.Run(tc.suffix, func(t *testing.T) {
 			f, err := Parse(`[[物語]]
@@ -79,11 +79,11 @@ define 終了()`)
 				t.Fatal(b, err)
 			}
 			tables := f.Tables()
-			d := tables.Schemas[tables.Statements[1].SchemaID-1]
+			d := tables.Declarations[tables.Statements[1].SchemaID-1]
 			if len(d.Elements) != 3 || d.Like != strings.TrimPrefix(tc.suffix, " like ") {
 				t.Fatal(d)
 			}
-			last := tables.Schemas[len(tables.Schemas)-1]
+			last := tables.Declarations[len(tables.Declarations)-1]
 			if last.Name != "終了" || last.Elements == nil || len(last.Elements) != 0 {
 				t.Fatal(last)
 			}
@@ -92,7 +92,10 @@ define 終了()`)
 }
 
 func TestInvalidDefineLike(t *testing.T) {
-	for _, suffix := range []string{"unexpected", "like", "like a.", "like a()", "like a,b", "like a {", "like a { ## comment\n}"} {
+	for _, suffix := range []string{
+		"unexpected", "like", "like a.", "like a()", "like a,b", "like a {", "like a { ## comment\n}",
+		"like b::c", "like a.b::c", `like b::"c.F"`, "like b::c {\n}",
+	} {
 		if _, err := Parse("[[T]]\ndefine F() " + suffix); err == nil {
 			t.Errorf("accepted suffix %q", suffix)
 		}
@@ -254,11 +257,11 @@ func TestDefineArgumentPatterns(t *testing.T) {
 define F(X => Y, Z = ["本文, )"], W) {
  X -> W
 }
-F(国 => [船, 家], 注 = ["本文, )"], 羅針盤)
-F(国 > 船, 注 = ["本文, )"], 羅針盤)
-F(国 => 船, 注 = [別], 羅針盤)
+F(国 => [船, 家], (注 = ["本文, )"]), 羅針盤)
+F(国 > 船, (注 = ["本文, )"]), 羅針盤)
+F(国 => 船, (注 = [別]), 羅針盤)
 F(国 => 船, 羅針盤)
-G(国 => 船, 注 = ["本文, )"], 羅針盤)`)
+G(国 => 船, (注 = ["本文, )"]), 羅針盤)`)
 	if err != nil {
 		t.Fatal(err)
 	}

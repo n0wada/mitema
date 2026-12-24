@@ -21,11 +21,15 @@ type Metadata struct {
 	Annotations []Annotation
 }
 type Name struct {
-	World, Realm string   // Explicit qualifiers only. Empty means omitted.
+	World, Realm string   // Explicit qualifiers, with open aliases expanded.
 	Parts        []string // Theme first for references, section components for headings.
 }
 
 func (n Name) simple() bool { return n.Realm == "" && len(n.Parts) == 1 }
+
+func (n Name) callable() bool {
+	return len(n.Parts) == 1 && (n.Realm == "" || n.World != "")
+}
 
 // Emphasis records the number of asterisks on each side of this occurrence.
 type Emphasis uint8
@@ -41,6 +45,7 @@ const (
 
 // Argument keeps simple names in Name. For other shapes exactly one pointer is set.
 type Argument struct {
+	Keyword    string // Empty for positional arguments.
 	Emphasis   Emphasis
 	Term       *Term
 	Relation   *Relation
@@ -144,6 +149,7 @@ type Theme struct {
 
 // Realm holds one occurrence of a realm, including an implicit unnamed realm.
 type Realm struct {
+	Opens       []Open
 	Name        string // Empty for the unnamed realm.
 	DocComments []DocComment
 	Header      *string // Text of the first Doc comment, if present.
@@ -171,6 +177,7 @@ type token struct {
 	end        int
 }
 type parser struct {
+	opens          map[string]Open
 	src            string
 	off, line, col int
 	tok            token
@@ -376,7 +383,7 @@ func (p *parser) scan() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
-	for _, op := range []string{"~>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", ":=", ":>"} {
+	for _, op := range []string{"~>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", "::", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
@@ -414,6 +421,10 @@ func (p *parser) expect(s string) error {
 	return p.next()
 }
 func (p *parser) name() (string, error) {
+	return p.readName(false)
+}
+
+func (p *parser) readName(stopAtAs bool) (string, error) {
 	if p.tok.kind == "quoted" {
 		s := p.tok.text
 		return s, p.next()
@@ -431,6 +442,9 @@ func (p *parser) name() (string, error) {
 	var b strings.Builder
 	b.WriteString(s)
 	for p.tok.kind == "name" {
+		if stopAtAs && p.tok.syntax() == "as" {
+			break
+		}
 		// Leave "not" for the relation parser only when it introduces an operator.
 		if p.tok.syntax() == "not" {
 			look := *p
@@ -448,11 +462,11 @@ func (p *parser) name() (string, error) {
 }
 func (p *parser) path() (Name, error) {
 	prefix, err := p.dottedName()
-	if err != nil || p.tok.syntax() != "/" {
+	if err != nil || p.tok.syntax() != "::" {
 		return prefix, err
 	}
 	if len(prefix.Parts) > 2 {
-		return Name{}, p.errorf("/ の前にはレルム名またはワールド名.レルム名を指定してください")
+		return Name{}, p.errorf(":: の前にはレルム名またはワールド名.レルム名を指定してください")
 	}
 	if err := p.next(); err != nil {
 		return Name{}, err
@@ -460,7 +474,12 @@ func (p *parser) path() (Name, error) {
 	n, err := p.dottedName()
 	n.Realm = prefix.Parts[len(prefix.Parts)-1]
 	if len(prefix.Parts) == 2 {
+		if p.tok.syntax() == "(" {
+			return Name{}, p.errorf("外部スキーマの適用には open の別名を使ってください")
+		}
 		n.World = prefix.Parts[0]
+	} else if o, ok := p.opens[n.Realm]; ok {
+		n.World, n.Realm = o.World, o.Realm
 	}
 	return n, err
 }
@@ -485,6 +504,10 @@ func (p *parser) dottedName() (Name, error) {
 	return n, nil
 }
 func (p *parser) atom() (Atom, error) {
+	return p.parseAtom(false)
+}
+
+func (p *parser) parseAtom(formal bool) (Atom, error) {
 	var a Atom
 	var e error
 	if p.tok.syntax() == "(" {
@@ -495,10 +518,10 @@ func (p *parser) atom() (Atom, error) {
 		return a, e
 	}
 	if p.tok.syntax() == "(" {
-		if !a.Name.simple() {
-			return a, p.errorf("適用名に階層は使えません")
+		if !a.Name.callable() || (formal && !a.Name.simple()) {
+			return a, p.errorf("適用名には単独の名前または別名::スキーマ名が必要です")
 		}
-		a.Arguments, e = p.callArguments()
+		a.Arguments, e = p.callArguments(formal)
 	}
 	return a, e
 }
@@ -530,7 +553,7 @@ func (p *parser) parenthesized() (Atom, error) {
 	return Atom{Nominal: &r}, p.expect(")")
 }
 
-func (p *parser) callArguments() ([]Argument, error) {
+func (p *parser) callArguments(formal bool) ([]Argument, error) {
 	args := []Argument{}
 	if err := p.expect("("); err != nil {
 		return nil, err
@@ -540,9 +563,12 @@ func (p *parser) callArguments() ([]Argument, error) {
 	}
 	if p.tok.syntax() != ")" {
 		for {
-			arg, err := p.argument()
+			arg, err := p.argument(formal)
 			if err != nil {
 				return nil, err
+			}
+			if arg.Keyword == "" && len(args) > 0 && args[len(args)-1].Keyword != "" {
+				return nil, p.errorf("キーワード引数の後に位置引数は書けません")
 			}
 			args = append(args, arg)
 			if err = p.skipBreaks(); err != nil {
@@ -784,8 +810,12 @@ func (p *parser) op() (Operator, bool, error) {
 	var o Operator
 	if p.tok.syntax() == "not" {
 		o.Negated = true
-		if e := p.next(); e != nil {
+		// Allow horizontal whitespace without continuing onto the next line.
+		if e := p.scan(); e != nil {
 			return o, false, e
+		}
+		if p.tok.kind == "nl" {
+			return o, false, p.errorf("not と関係演算子の間では改行できません")
 		}
 	}
 	switch p.tok.syntax() {
@@ -804,18 +834,21 @@ func (p *parser) op() (Operator, bool, error) {
 			return o, false, e
 		}
 		if p.tok.syntax() != "]" {
-			s, e := p.name()
+			n, e := p.path()
 			if e != nil {
 				return o, false, e
 			}
-			o.Label = s
+			if !n.simple() && (start != "=[" || p.tok.syntax() != "(" || !n.callable()) {
+				return o, false, p.errorf("ラベルの階層指定にはスキーマの適用が必要です")
+			}
+			o.Label = n.Parts[0]
 			if start == "=[" && p.tok.syntax() == "(" {
-				args, e := p.callArguments()
+				args, e := p.callArguments(false)
 				if e != nil {
 					return o, false, e
 				}
 				o.LabelCall = true
-				o.LabelApplication = &Atom{Name: Name{Parts: []string{s}}, Arguments: args}
+				o.LabelApplication = &Atom{Name: n, Arguments: args}
 			}
 		}
 		if e := p.expect("]"); e != nil {
@@ -943,7 +976,7 @@ func (p *parser) startsDefinition() bool {
 	if look.next() != nil || look.tok.syntax() == "]" {
 		return false
 	}
-	if _, err := look.name(); err != nil {
+	if _, err := look.path(); err != nil {
 		return true
 	}
 	return look.tok.syntax() != "(" && !(look.tok.syntax() == "]" && strings.HasPrefix(look.src[look.off:], "=>"))
@@ -990,7 +1023,7 @@ func singleSynonym(paths []Name) (string, Name) {
 	n := paths[0]
 	text := strings.Join(n.Parts, ".")
 	if n.Realm != "" {
-		text = n.Realm + "/" + text
+		text = n.Realm + "::" + text
 		if n.World != "" {
 			text = n.World + "." + text
 		}
@@ -1337,13 +1370,25 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
+		if theme == nil && p.tok.syntax() == "open" {
+			if len(meta) > 0 {
+				return nil, p.errorf("open にメタデータは付けられません")
+			}
+			o, err := p.openRealm()
+			if err != nil {
+				return nil, err
+			}
+			realm.Opens = append(realm.Opens, o)
+			continue
+		}
 		if p.tok.kind == "world" || p.tok.kind == "realm" {
+			p.opens = nil
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置にワールドやレルムの宣言は置けません")
 			}
 			openingWorld := p.tok.kind == "world"
 			if openingWorld {
-				if sawWorldMarker || sawRealmMarker || theme != nil {
+				if sawWorldMarker || sawRealmMarker || theme != nil || len(realm.Opens) > 0 {
 					f.Worlds = append(f.Worlds, World{Realms: []Realm{{}}})
 					world = &f.Worlds[len(f.Worlds)-1]
 				}
@@ -1351,7 +1396,7 @@ func Parse(src string) (*File, error) {
 				realm = &world.Realms[0]
 				sawWorldMarker, sawRealmMarker = true, false
 			} else {
-				if sawRealmMarker || theme != nil {
+				if sawRealmMarker || theme != nil || len(realm.Opens) > 0 {
 					world.Realms = append(world.Realms, Realm{})
 					realm = &world.Realms[len(world.Realms)-1]
 				}

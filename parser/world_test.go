@@ -82,12 +82,12 @@ X = local`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(headings(tables)) != 4 || len(tables.Statements) != 4 || tables.Schemas[tables.Statements[0].OwnerID-1].World != "B" ||
+	if len(headings(tables)) != 4 || len(tables.Statements) != 4 || tables.Declarations[tables.Statements[0].OwnerID-1].World != "B" ||
 		tables.Statements[0].Elements[1].Value != "keep" || tables.Statements[1].Elements[1].Value != "latest" {
 		t.Fatal(tables.Statements)
 	}
-	d := tables.Schemas[len(tables.Schemas)-1]
-	for _, r := range []mitema.Schema{headings(tables)[1], d, tables.Schemas[tables.Statements[2].OwnerID-1], tables.Schemas[tables.Statements[3].OwnerID-1]} {
+	d := tables.Declarations[len(tables.Declarations)-1]
+	for _, r := range []mitema.Declaration{headings(tables)[1], d, tables.Declarations[tables.Statements[2].OwnerID-1], tables.Declarations[tables.Statements[3].OwnerID-1]} {
 		if r.World != "A" || r.Realm != "D" || r.Theme != "T" || r.Section != "S" || r.Subsections[0] != "X" {
 			t.Fatal(r)
 		}

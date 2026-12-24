@@ -6,7 +6,7 @@ func TestNominalization(t *testing.T) {
 	f, err := Parse(`[[例]]
 (王 -[支配する]-> 民衆) ~ (父 -[支配する]-> 家族)
 疑う((太郎 -> 宝石), 太郎 -> 宝石)
-X -> [(A -> B, C)?, **(A not -> B?)** + C]
+X -> [(A -> B, C)?, **(A not-> B?)** + C]
 警察 -> ((太郎 -> 宝石) -> 疑い)
 文 = 説明 (補足)`)
 	if err != nil {

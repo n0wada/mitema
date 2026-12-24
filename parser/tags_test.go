@@ -68,8 +68,8 @@ func TestSynonymArgumentAnnotations(t *testing.T) {
 define F(X = [マント #仮
 ]) {
 }
-F(外套 = [マント #実 ## 呼び出し
-])`)
+F((外套 = [マント #実 ## 呼び出し
+]))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ F(外套 = [マント #実 ## 呼び出し
 		t.Fatal(err)
 	}
 	tables := f.Tables()
-	formal := tables.Schemas[len(tables.Schemas)-1].Elements[0].Elements[1].Elements[0]
+	formal := tables.Declarations[len(tables.Declarations)-1].Elements[0].Elements[1].Elements[0]
 	actual := tables.Statements[0].Elements[0].Elements[1].Elements[0]
 	if !slices.Equal(formal.Tags, []string{"仮"}) || !slices.Equal(actual.Tags, []string{"実"}) ||
 		!slices.Equal(actual.Notes, []string{"呼び出し"}) {

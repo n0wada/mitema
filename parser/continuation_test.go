@@ -9,8 +9,8 @@ import (
 func TestLineContinuation(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"北風\n -> 寒さ\n => 孤独", "北風 -> 寒さ => 孤独"},
-		{"A ->\n B not\n -> C", "A -> B not -> C"},
-		{"A\n not ->\n B", "A not -> B"},
+		{"A ->\n B\n not-> C", "A -> B not-> C"},
+		{"A\n not->\n B", "A not-> B"},
 		{"序盤 ==> 中盤\n ==> いれかえ(\n[B,C],\nD\n) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
 		{"人間\n + (馬 -\n 頭)\n => ケンタウロス", "人間 + (馬 - 頭) => ケンタウロス"},
 		{"A +\n B\n - C -> D", "A + B - C -> D"},
@@ -21,7 +21,7 @@ func TestLineContinuation(t *testing.T) {
 		{"[\nA,\n B\n]\n -> [\n C,\n D\n]", "[A,B] -> [C,D]"},
 		{"X -> (A -> B\n,\n C)", "X -> (A -> B, C)"},
 		{"[A]\n -> B", "[A] -> B"},
-		{"F(\n A =\n [説明],\n G(\n [\nX,\nY\n]\n)\n)", "F(A = [説明],G([X,Y]))"},
+		{"F(\n (A =\n [説明]),\n G(\n [\nX,\nY\n]\n)\n)", "F((A = [説明]),G([X,Y]))"},
 		{"define F(\nX,\nY\n)", "define F(X,Y)"},
 	} {
 		for _, nl := range []string{"\n", "\r\n"} {

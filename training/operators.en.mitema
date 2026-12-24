@@ -81,7 +81,7 @@ shape of the cloud ~ a sheep’s back  ## The rounded cloud resembles a sheep’
 bends in the river ~ bends in the blue line on the map  ## The river and the blue line curve in much the same way.
 sound of rain ~ applause  ## The rain sounds like applause.
 old key ~ [shed key, gate key]  ## The old key looks like both the shed key and the gate key.
-older brother’s handwriting not ~ younger brother’s handwriting  ## The older brother’s handwriting looks nothing like his younger brother’s.
+older brother’s handwriting not~ younger brother’s handwriting  ## The older brother’s handwriting looks nothing like his younger brother’s.
 distant figure ~ my friend’s silhouette?  ## I can’t tell yet whether the figure in the distance looks like my friend.
 grandfather’s profile ~ father’s profile ~ son’s profile  ## The father’s profile resembles both his father’s and his son’s.
 opening of the story ~ ending of the story  ## The opening and closing scenes are very similar.
@@ -217,10 +217,12 @@ define belongings(owner, items) {
 }
 belongings(traveler, [map, water bottle, compass])  ## Pass the three things the traveler carries as a single list.
 
+define cast(actor)
 define cast(actor, role) {
   actor -[plays]-> role
 }
-cast(Haruko, Sun)  ## Haruko plays the Sun.
+cast(Haruko)  ## Uses the one-argument declaration.
+cast(Haruko, role=Sun)  ## Haruko plays the Sun.
 
 define interpretSymbol(subject => meaning, interpreter) {
   interpreter -[interprets]-> subject
@@ -231,7 +233,7 @@ interpretSymbol(dawn => a fresh start, reader)  ## The reader interprets dawn as
 define meetingPoint(place = [meeting spot]) {
   destination = place
 }
-meetingPoint(rendezvous point = [meeting spot])  ## The synonym matches, so place receives “rendezvous point.”
+meetingPoint((rendezvous point = [meeting spot]))  ## The synonym matches, so place receives “rendezvous point.”
 
 define gift(item) {
   present = item
@@ -353,7 +355,7 @@ block B := [color(red), shape(cylinder)]
 @property(color)
 block A ~ block B  ## The blocks are alike in color. Both are red.
 @property(shape)
-block A not ~ block B  ## The blocks differ in shape. One is a cube and the other is a cylinder.
+block A not~ block B  ## The blocks differ in shape. One is a cube and the other is a cylinder.
 
 === Shadow theater production notes
 """These examples compare ways to describe a single shadow theater production."""
@@ -430,18 +432,18 @@ little bird -[found]-> nest  ## The bird found the nest.
 little bird? -[found]-> nest  ## The left side is marked uncertain.
 little bird? -[found]-> nest?  ## Both sides are marked uncertain.
 larva ==> pupa? ==> butterfly  ## Read as larva ==> pupa? and pupa? ==> butterfly.
-little bird not -[found]-> nest  ## The bird did not find the nest.
+little bird not-[found]-> nest  ## The bird did not find the nest.
 little bird -[found]-> nest?  ## Whether the bird found the nest is uncertain.
-little bird not -[found]-> nest?  ## The negated claim is also uncertain.
+little bird not-[found]-> nest?  ## The negated claim is also uncertain.
 little bird -[found]-> ??  ## The bird definitely found something. What it found is unknown.
 ?? -[called out to]-> little bird  ## The caller’s identity is unknown.
-Taro not -[meets]-> ??  ## There is an unidentified person Taro did not meet.
+Taro not-[meets]-> ??  ## There is an unidentified person Taro did not meet.
 Taro -[meets]-> ?? -[meets]-> Hanako  ## The person Taro met also met Hanako.
-little bird not -[found]-> [nest, flock?]  ## The bird did not find the nest. Whether it found the flock is uncertain.
+little bird not-[found]-> [nest, flock?]  ## The bird did not find the nest. Whether it found the flock is uncertain.
 little bird := owner(nest)?  ## Whether the little bird owns the nest is uncertain.
 nest -> twigs + feathers?  ## The association with the whole combination is uncertain.
 possible nesting materials(twigs + feathers?, things found by(little bird)?)  ## Each argument marks an uncertain combination or application.
-night sky =[dawn]=> dawn sky not =[sunrise]=> blue sky  ## Only the second transformation is negated.
+night sky =[dawn]=> dawn sky not=[sunrise]=> blue sky  ## Only the second transformation is negated.
 
 [Negating a standalone application]
 seated(father)  ## The father has taken his seat.

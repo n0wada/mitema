@@ -231,7 +231,7 @@ func TestExample(t *testing.T) {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B not =[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
+	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B not=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -290,7 +290,7 @@ func TestRejectPipeOperator(t *testing.T) {
 }
 
 func TestAntonymyAndCoHyponymy(t *testing.T) {
-	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not <> 横ばい?"
+	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not<> 横ばい?"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -382,10 +382,10 @@ func TestSynonymPathBinding(t *testing.T) {
 	f, err := Parse(`[[例]]
 define F(X = [服装.マント, 上着]) {
 }
-F(外套=["服装".マント, 上着])
-F(外套 = ["服装.マント", 上着])
-F(外套 = [服装.マント, 別名])
-F(外套 = [上着, 服装.マント])`)
+F((外套=["服装".マント, 上着]))
+F((外套 = ["服装.マント", 上着]))
+F((外套 = [服装.マント, 別名]))
+F((外套 = [上着, 服装.マント]))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -425,7 +425,7 @@ func TestWholeSynonym(t *testing.T) {
 			t.Errorf("%q: synonym=%v text=%q", tc.rhs, e.Synonym, e.Description)
 		}
 	}
-	for _, s := range []string{`F(X = "名")`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
+	for _, s := range []string{`F((X = "名"))`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
 		if _, err := Parse("[[例]]\n" + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
@@ -450,7 +450,7 @@ func TestSynonymListAndTransformation(t *testing.T) {
  北風と太陽.競争.外套, "服装.マント"] ## 別名
 氷=[融解]=>水
 氷=[]=>水
-F(氷=[融解]=>水, 外套=[マント])
+F(氷=[融解]=>水, (外套=[マント]))
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -468,9 +468,29 @@ F(氷=[融解]=>水, 外套=[マント])
 	}
 }
 
+func TestNegationPrefix(t *testing.T) {
+	for _, op := range []string{":", ":>", ":=", ">", "<>", "|", "~", "->", "=>", "-->", "==>", "-[label]->", "=[F()]=>"} {
+		for _, gap := range []string{"", " ", "\t", "  \t "} {
+			src := "A not" + gap + op + " B"
+			f, err := Parse("[[T]]\n" + src)
+			if err != nil {
+				t.Fatalf("%q: %v", src, err)
+			}
+			if f.Tables().Statements[0].Status != "negative" {
+				t.Errorf("%q lost its negation", src)
+			}
+		}
+	}
+	for _, gap := range []string{"\n", "\r\n", " \n "} {
+		if _, err := Parse("[[T]]\nA not" + gap + "-> B"); err == nil {
+			t.Errorf("accepted gap %q after not", gap)
+		}
+	}
+}
+
 func TestUnknownNegationAndChain(t *testing.T) {
 	f, err := Parse(`[[面会]]
-太郎 not -[会う]-> ??
+太郎 not-[会う]-> ??
 太郎 -[会う]-> ?? -[会う]-> 花子
 太郎 -[会う]-> ??
 ?? -[会う]-> 花子`)
@@ -499,7 +519,7 @@ func TestUnknownNegationAndChain(t *testing.T) {
 }
 
 func TestUncertainLeftTerms(t *testing.T) {
-	f, err := Parse("[[X]]\nA? -> B?\nA -> B? -> C\n[A?, F()?, C + D?, E.F?, *G*?, H] not -> I\nF(A? -> B, C?)\n(A? -> B)? -> C\nA -> B ~> C? -> D")
+	f, err := Parse("[[X]]\nA? -> B?\nA -> B? -> C\n[A?, F()?, C + D?, E.F?, *G*?, H] not-> I\nF(A? -> B, C?)\n(A? -> B)? -> C\nA -> B ~> C? -> D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -531,7 +551,7 @@ func TestUncertainLeftTerms(t *testing.T) {
 func TestUncertainValues(t *testing.T) {
 	f, err := Parse(`[[例]]
 人物 := 所有者(鍵)?
-影 not -> [火 + 人形?, **時計 - 針**?, 壁]
+影 not-> [火 + 人形?, **時計 - 針**?, 壁]
 F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 	if err != nil {
 		t.Fatal(err)
@@ -565,7 +585,7 @@ func TestPrivation(t *testing.T) {
 描画(時計-表示(時刻))
 図 -> [時計-針, "A-B"]
 時計-針->静止
-時計 not -> 針`)
+時計 not-> 針`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -602,7 +622,7 @@ func TestPrivation(t *testing.T) {
 }
 
 func TestSimilarityAndMapping(t *testing.T) {
-	f, err := Parse("[[X]]\n父~息子~孫\nA not ~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
+	f, err := Parse("[[X]]\n父~息子~孫\nA not~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -644,7 +664,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 }
 
 func TestExemplification(t *testing.T) {
-	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 not :> [帽子, 靴?]")
+	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 not:> [帽子, 靴?]")
 	if err != nil {
 		t.Fatal(err)
 	}

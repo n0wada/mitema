@@ -74,7 +74,7 @@ A -> [
  B, ## item
  C?, D
 ] #tag ## whole
-**[A,B]** not -> ***[C,D]***
+**[A,B]** not-> ***[C,D]***
 A -> B, C`)
 	if err != nil {
 		t.Fatal(err)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 )
 
 func plainName(t Term) string {
@@ -24,7 +25,93 @@ func termArgument(t Term) Argument {
 	return Argument{Term: &t}
 }
 
-func (p *parser) argument() (Argument, error) {
+// A direct '=' names a call argument. In a signature or an extra pair
+// of parentheses it introduces a synonym pattern instead.
+func (p *parser) argument(formal bool) (Argument, error) {
+	if formal {
+		return p.argumentValue(true)
+	}
+	look := *p
+	key, err := look.name()
+	if err != nil || look.skipBreaks() != nil || !look.keywordEquals() {
+		return p.argumentValue(false)
+	}
+	*p = look
+	if p.tok.syntax() == "=[" {
+		p.tok.text = "["
+	} else {
+		if err := p.next(); err != nil {
+			return Argument{}, err
+		}
+		if err := p.skipBreaks(); err != nil {
+			return Argument{}, err
+		}
+	}
+	a, err := p.argumentValue(false)
+	a.Keyword = key
+	return a, err
+}
+
+// A compact list assignment and a labelled transformation both start with "=[".
+func (p parser) keywordEquals() bool {
+	if p.tok.syntax() != "=[" {
+		return p.tok.syntax() == "="
+	}
+	depth := 1
+	for depth > 0 {
+		if p.scan() != nil || p.tok.kind == "eof" {
+			return true
+		}
+		switch p.tok.syntax() {
+		case "[", "=[", "-[":
+			depth++
+		case "]":
+			depth--
+		}
+	}
+	return !strings.HasPrefix(p.src[p.off:], "=>")
+}
+
+func (p parser) wrappedDefinition() bool {
+	if p.tok.syntax() != "(" {
+		return false
+	}
+	depth := 1
+	for depth > 0 {
+		if p.scan() != nil || p.tok.kind == "eof" {
+			return false
+		}
+		switch p.tok.syntax() {
+		case "(":
+			depth++
+		case ")":
+			depth--
+		case "=", "=[":
+			if depth == 1 {
+				return p.startsDefinition()
+			}
+		}
+	}
+	return false
+}
+
+func (p *parser) argumentValue(pattern bool) (Argument, error) {
+	if !pattern && p.wrappedDefinition() {
+		if err := p.next(); err != nil {
+			return Argument{}, err
+		}
+		if err := p.skipBreaks(); err != nil {
+			return Argument{}, err
+		}
+		a, err := p.argumentValue(true)
+		if err != nil {
+			return Argument{}, err
+		}
+		if err = p.skipBreaks(); err != nil {
+			return Argument{}, err
+		}
+		return a, p.expect(")")
+	}
 	left, err := p.term(false)
 	if err != nil {
 		return Argument{}, err
@@ -37,7 +124,7 @@ func (p *parser) argument() (Argument, error) {
 			return p.directArgument(left)
 		}
 	}
-	if p.startsDefinition() {
+	if pattern && p.startsDefinition() {
 		if left.hasUncertainItem() {
 			return Argument{}, p.errorf("定義の左辺に ? は付けられません")
 		}
@@ -96,7 +183,7 @@ func (p *parser) declaration() (Entry, error) {
 	if err := p.next(); err != nil {
 		return e, err
 	}
-	sig, err := p.atom()
+	sig, err := p.parseAtom(true)
 	if err != nil {
 		return e, err
 	}
@@ -134,6 +221,9 @@ func (p *parser) declaration() (Entry, error) {
 		if err != nil {
 			return e, err
 		}
+		if e.Like.Realm != "" && len(e.Like.Parts) < 2 {
+			return e, p.errorf("like の :: の後にはテーマ名とスキーマ名が必要です")
+		}
 	}
 	if p.tok.syntax() == "{" {
 		p.parameters = names
@@ -155,8 +245,19 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 		return nil, fmt.Errorf("引数の個数が一致しません")
 	}
 	bindings := make(map[string]Argument)
-	for i, formal := range sig.Arguments {
-		actual := call.Arguments[i]
+	for i, actual := range call.Arguments {
+		formal := sig.Arguments[i]
+		if actual.Keyword != "" {
+			j := slices.IndexFunc(sig.Arguments, func(a Argument) bool { return a.Name == actual.Keyword })
+			if j < 0 {
+				return nil, fmt.Errorf("キーワード %q に対応する仮引数がありません", actual.Keyword)
+			}
+			if _, used := bindings[actual.Keyword]; used {
+				return nil, fmt.Errorf("仮引数 %q が重複しています", actual.Keyword)
+			}
+			formal = sig.Arguments[j]
+			actual.Keyword = ""
+		}
 		switch {
 		case formal.Relation != nil:
 			r := actual.Relation

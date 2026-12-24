@@ -5,22 +5,44 @@ import (
 	"testing"
 )
 
+func TestRealmSeparatorAndColonOperators(t *testing.T) {
+	f, err := Parse(`[[T]]
+R::T.X:S::U.Y
+R::T.X:=属性
+R::T.X:>例
+define F() like "A::B"::T."C::D"`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	for i, op := range []string{":", ":=", ":>"} {
+		row := tables.Statements[i]
+		if tables.Declarations[row.SchemaID-1].Name != op || row.Elements[0].PathRealm != "R" {
+			t.Fatal(row)
+		}
+	}
+	if tables.Statements[0].Elements[1].PathRealm != "S" ||
+		tables.Declarations[len(tables.Declarations)-1].Like != `"A::B"::T."C::D"` {
+		t.Fatal("lost a realm qualifier or a quoted separator")
+	}
+}
+
 func TestQualifiedPaths(t *testing.T) {
 	f, err := Parse(`[[T]]
 [A.B]
-S.R/Theme.Section.X -> R/Theme.X
+S.R::Theme.Section.X -> R::Theme.X
 Theme.Section.X -> "A/B"
-[R/Theme] -> X
-define F(X = [S.R/Theme.X]) like "S.1"."R/2"/Theme.Model
-F(A = [S.R/Theme.X])
-F(A = [S.Q/Theme.X])
-F(A = [R/Theme.X])
-X = [S.R/Theme.X]`)
+[R::Theme] -> X
+define F(X = [S.R::Theme.X]) like "S.1"."R/2"::Theme.Model
+F((A = [S.R::Theme.X]))
+F((A = [S.Q::Theme.X]))
+F((A = [R::Theme.X]))
+X = [S.R::Theme.X]`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
-	if es[7].Description != "S.R/Theme.X" || es[7].SynonymPath.Realm != "R" {
+	if es[7].Description != "S.R::Theme.X" || es[7].SynonymPath.Realm != "R" {
 		t.Fatal(es[7])
 	}
 	for i, e := range es[4:7] {
@@ -41,14 +63,14 @@ X = [S.R/Theme.X]`)
 		rows[2].Elements[0].Elements[0].Type != "path" {
 		t.Fatal(rows[1:3])
 	}
-	d := tables.Schemas[rows[3].SchemaID-1]
-	if d.Like != `"S.1"."R/2"/Theme.Model` {
+	d := tables.Declarations[rows[3].SchemaID-1]
+	if d.Like != `"S.1"."R/2"::Theme.Model` {
 		t.Fatal(d)
 	}
 }
 
 func TestQualifiedPathIdentity(t *testing.T) {
-	f, err := Parse("[[T]]\nF(R/A) = old\nF(S.R/A) = keep\nF(R/A) = new")
+	f, err := Parse("[[T]]\nF(R::A) = old\nF(S.R::A) = keep\nF(R::A) = new")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +80,7 @@ func TestQualifiedPathIdentity(t *testing.T) {
 }
 
 func TestInvalidQualifiedPaths(t *testing.T) {
-	for _, src := range []string{"[R/T]", "/T -> X", "R/ -> X", "S.R.Q/T -> X", "R/T/X -> X", "R/T()", "F(R/T?)", "define F() like R/"} {
+	for _, src := range []string{"R/T.X -> Y", "define F() like R/T.F", "[R::T]", "::T -> X", "R:: -> X", "S.R.Q::T -> X", "R::T::X -> X", "R::T()", "F(R::T?)", "define F() like R::"} {
 		if _, err := Parse("[[T]]\n" + src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
@@ -68,7 +90,7 @@ func TestInvalidQualifiedPaths(t *testing.T) {
 func TestMultiwordNames(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"North  Wind -[blows\tat]-> weary traveler", `"North Wind" -["blows at"]-> "weary traveler"`},
-		{"North Wind not\n -> cold air?", `"North Wind" not -> "cold air"?`},
+		{"North Wind\n not-> cold air?", `"North Wind" not-> "cold air"?`},
 		{"cloaked traveler =[strong wind]=> traveler holding on", `"cloaked traveler" =["strong wind"]=> "traveler holding on"`},
 		{"old clock - minute hand + fine sand => still time", `"old clock" - "minute hand" + "fine sand" => "still time"`},
 		{"first act.last scene ~> final act.first scene", `"first act"."last scene" ~> "final act"."first scene"`},

@@ -4,8 +4,8 @@ import "strings"
 
 // Tables is the section 9 projection of a parsed file. IDs are local to this projection.
 type Tables struct {
-	Schemas    []Schema
-	Statements []Statement
+	Declarations []Declaration
+	Statements   []Statement
 }
 
 type Annotations struct {
@@ -18,10 +18,10 @@ type Row struct {
 	Annotations
 }
 
-// TopLevel marks a hierarchy level that does not apply to a Schema row.
+// TopLevel marks a hierarchy level that does not apply to a Declaration row.
 const TopLevel = "__top_level__"
 
-type SchemaScope struct {
+type DeclarationScope struct {
 	World, Realm, Theme, Section string
 	Subsections                  []string
 }
@@ -34,12 +34,13 @@ func ScopeName(name string) string {
 	return name
 }
 
-func rootScope() SchemaScope {
-	return SchemaScope{World: TopLevel, Realm: TopLevel, Theme: TopLevel, Section: TopLevel, Subsections: []string{}}
+func rootScope() DeclarationScope {
+	return DeclarationScope{World: TopLevel, Realm: TopLevel, Theme: TopLevel, Section: TopLevel, Subsections: []string{}}
 }
 
-type Schema struct {
-	SchemaScope
+type Declaration struct {
+	Opens []Open // References declared on this realm, in input order.
+	DeclarationScope
 	Kind string // builtin, world, realm, theme, section or schema.
 	Row
 	Elements []Element
@@ -56,7 +57,8 @@ type Statement struct {
 	Status   string // "negative" for explicit negation, otherwise "positive".
 }
 type Element struct {
-	StatementID          int // Target row for type "statement".
+	Keyword              string `json:",omitempty"`
+	StatementID          int    // Target row for type "statement".
 	AppliedSchemaID      int
 	LabelApplications    map[int]Element // Nested relation labels by operator index.
 	Type, Value, Schema  string
@@ -99,11 +101,13 @@ var builtins = []struct{ op, roles, doc string }{
 }
 
 type tableBuilder struct {
-	owner   int
-	local   map[schemaKey]int
-	builtin map[string]int
+	owner     int
+	local     map[applicationKey]int
+	decls     declarations
+	namespace schemaKey
+	builtin   map[string]int
 	Tables
-	scope  SchemaScope
+	scope  DeclarationScope
 	id     int
 	params map[string]bool
 }
@@ -124,18 +128,18 @@ func BuildTables(files ...*File) (Tables, error) {
 func projectTables(files ...*File) Tables {
 	b := tableBuilder{builtin: make(map[string]int)}
 	for _, v := range builtins {
-		s := Schema{SchemaScope: rootScope(), Kind: "builtin", Name: v.op, Doc: []string{v.doc}}
-		s.ID = len(b.Schemas) + 1
+		s := Declaration{DeclarationScope: rootScope(), Kind: "builtin", Name: v.op, Doc: []string{v.doc}}
+		s.ID = len(b.Declarations) + 1
 		b.builtin[v.op] = s.ID
 		for _, role := range strings.Fields(v.roles) {
 			s.Elements = append(s.Elements, Element{Type: "parameter", Value: role})
 		}
-		b.Schemas = append(b.Schemas, s)
+		b.Declarations = append(b.Declarations, s)
 	}
 	index := make(map[headingKey]int)
 	type namespaceKey struct{ kind, world, realm string }
 	namespaces := make(map[namespaceKey]int)
-	addNamespace := func(kind, world, realm, name string, docs []DocComment) {
+	addNamespace := func(kind, world, realm, name string, docs []DocComment, opens []Open) {
 		key := namespaceKey{kind, world, realm}
 		i, exists := namespaces[key]
 		if !exists {
@@ -144,29 +148,32 @@ func projectTables(files ...*File) Tables {
 			if kind == "realm" {
 				scope.Realm = ScopeName(realm)
 			}
-			i = len(b.Schemas)
+			i = len(b.Declarations)
 			namespaces[key] = i
-			b.Schemas = append(b.Schemas, Schema{
-				Row: Row{ID: i + 1}, SchemaScope: scope,
+			b.Declarations = append(b.Declarations, Declaration{
+				Row: Row{ID: i + 1}, DeclarationScope: scope,
 				Kind: kind, Name: name, Elements: []Element{},
 			})
 		}
+		b.Declarations[i].Opens = append(b.Declarations[i].Opens, opens...)
 		for _, d := range docs {
-			b.Schemas[i].Doc = append(b.Schemas[i].Doc, d.Text)
+			b.Declarations[i].Doc = append(b.Declarations[i].Doc, d.Text)
 		}
 	}
 	owners := descriptionOwners(files)
 	decls := lastDeclarations(files)
-	b.local = make(map[schemaKey]int)
+	b.local = make(map[applicationKey]int)
+	b.decls = decls
 	for fileIndex, f := range files {
 		// A world or realm can exist without any headings.
 		for _, world := range f.Worlds {
-			addNamespace("world", world.Name, "", world.Name, world.DocComments)
+			addNamespace("world", world.Name, "", world.Name, world.DocComments, nil)
 			for _, realm := range world.Realms {
-				addNamespace("realm", world.Name, realm.Name, realm.Name, realm.DocComments)
+				addNamespace("realm", world.Name, realm.Name, realm.Name, realm.DocComments, realm.Opens)
 			}
 		}
 		f.walkHeadings(func(h heading) error {
+			b.namespace = schemaKey{world: h.key.world, realm: h.key.realm}
 			b.scope = rootScope()
 			b.scope.World = ScopeName(h.key.world)
 			b.scope.Realm = ScopeName(h.key.realm)
@@ -177,18 +184,18 @@ func projectTables(files ...*File) Tables {
 			}
 			i, exists := index[h.key]
 			if !exists {
-				i = len(b.Schemas)
+				i = len(b.Declarations)
 				index[h.key] = i
 				kind, name := "theme", h.key.theme
 				if len(h.path) > 0 {
 					kind, name = "section", h.path[len(h.path)-1]
 				}
-				b.Schemas = append(b.Schemas, Schema{SchemaScope: b.scope, Kind: kind, Name: name, Elements: []Element{}})
-				b.Schemas[i].ID = i + 1
+				b.Declarations = append(b.Declarations, Declaration{DeclarationScope: b.scope, Kind: kind, Name: name, Elements: []Element{}})
+				b.Declarations[i].ID = i + 1
 			}
 			// Keep first appearance order even if a later heading carries the notes.
 			if !exists || h.hasInfo() {
-				row := &b.Schemas[i]
+				row := &b.Declarations[i]
 				row.Metadata = h.meta
 				row.Annotations = annotationsOf(h.annotations)
 				for _, d := range h.docs {
@@ -212,24 +219,36 @@ func projectTables(files ...*File) Tables {
 	return b.Tables
 }
 
-// A later declaration can fill this slot without changing existing references.
-func (b *tableBuilder) schemaID(name string) int {
+// Calls and their selected declaration share an ID even for forward references.
+type applicationKey struct {
+	schemaKey
+	signature *Atom // nil for unresolved calls of this name
+}
+
+func (b *tableBuilder) schemaID(a Atom, declaration *Atom) int {
 	if b.local == nil {
 		return 0 // Structural keys for descriptions do not allocate schema IDs.
 	}
-	key := schemaKey{b.scope.World, b.scope.Realm, name}
+	name := a.Name.Parts[0]
+	k := b.namespace.target(a.Name)
+	if declaration == nil {
+		if e, err := resolve(b.decls[k], a); err == nil {
+			declaration = e.Signature
+		}
+	}
+	key := applicationKey{k, declaration}
 	if id := b.local[key]; id != 0 {
 		return id
 	}
-	id := len(b.Schemas) + 1
+	id := len(b.Declarations) + 1
 	b.local[key] = id
 	scope := rootScope()
-	scope.World, scope.Realm = b.scope.World, b.scope.Realm
-	b.Schemas = append(b.Schemas, Schema{Row: Row{ID: id}, SchemaScope: scope, Kind: "schema", Name: name, Elements: []Element{}})
+	scope.World, scope.Realm = ScopeName(k.world), ScopeName(k.realm)
+	b.Declarations = append(b.Declarations, Declaration{Row: Row{ID: id}, DeclarationScope: scope, Kind: "schema", Name: name, Elements: []Element{}})
 	return id
 }
 
-// Quote individual components so literal dots and slashes remain part of a name.
+// Quote individual components so literal path separators remain part of a name.
 func modelPath(n Name) string {
 	if len(n.Parts) == 0 {
 		return ""
@@ -248,7 +267,7 @@ func modelPath(n Name) string {
 	}
 	if n.Realm != "" {
 		path.WriteString(quote(n.Realm))
-		path.WriteByte('/')
+		path.WriteString("::")
 	}
 	for i, part := range n.Parts {
 		if i > 0 {
@@ -277,7 +296,7 @@ func (b *tableBuilder) atom(a Atom) Element {
 	case a.Nominal != nil:
 		e = Element{Type: "nominalization", Elements: []Element{b.relation(a.Nominal)}}
 	case a.Arguments != nil:
-		e = Element{Type: "application", Schema: a.Name.Parts[0], AppliedSchemaID: b.schemaID(a.Name.Parts[0]), Path: a.Name.Parts, Elements: b.args(a.Arguments)}
+		e = Element{Type: "application", Schema: a.Name.Parts[0], AppliedSchemaID: b.schemaID(a, nil), Path: a.Name.Parts, PathWorld: a.Name.World, PathRealm: a.Name.Realm, Elements: b.args(a.Arguments)}
 	default:
 		e = b.name(a.Name)
 	}
@@ -371,6 +390,7 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 		if a.Emphasis != 0 {
 			e.Emphasis = a.Emphasis
 		}
+		e.Keyword = a.Keyword
 		e.Uncertain = e.Uncertain || a.Uncertain
 		out = append(out, e)
 	}
@@ -398,8 +418,8 @@ func (b *tableBuilder) emit(es []Entry) {
 					b.params[a.Name] = true
 				}
 			}
-			decl := Schema{Row: row, SchemaScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: modelPath(e.Like)}
-			decl.ID = b.schemaID(decl.Name)
+			decl := Declaration{Row: row, DeclarationScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: modelPath(e.Like)}
+			decl.ID = b.schemaID(*sig, sig)
 			decl.Elements = b.args(sig.Arguments)
 			if decl.Elements == nil {
 				decl.Elements = []Element{}
@@ -407,7 +427,7 @@ func (b *tableBuilder) emit(es []Entry) {
 			for _, d := range e.DocComments {
 				decl.Doc = append(decl.Doc, d.Text)
 			}
-			b.Schemas[decl.ID-1] = decl
+			b.Declarations[decl.ID-1] = decl
 			parent := b.owner
 			b.owner = decl.ID
 			b.emit(e.Children)

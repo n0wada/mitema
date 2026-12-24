@@ -6,15 +6,15 @@ import "encoding/json"
 // projection local to Tables: description keys also marshal Element directly.
 func (t Tables) MarshalJSON() ([]byte, error) {
 	out := struct {
-		Schemas    []jsonSchema    `json:"schemas"`
-		Statements []jsonStatement `json:"statements"`
+		Declarations []jsonDeclaration `json:"declarations"`
+		Statements   []jsonStatement   `json:"statements"`
 	}{
-		Schemas:    make([]jsonSchema, len(t.Schemas)),
-		Statements: make([]jsonStatement, len(t.Statements)),
+		Declarations: make([]jsonDeclaration, len(t.Declarations)),
+		Statements:   make([]jsonStatement, len(t.Statements)),
 	}
-	for i, s := range t.Schemas {
-		out.Schemas[i] = jsonSchema{
-			ID: s.ID, World: s.World, Realm: s.Realm, Theme: s.Theme,
+	for i, s := range t.Declarations {
+		out.Declarations[i] = jsonDeclaration{
+			Opens: s.Opens, ID: s.ID, World: s.World, Realm: s.Realm, Theme: s.Theme,
 			Section: s.Section, Subsections: jsonStrings(s.Subsections),
 			Kind: s.Kind, Name: s.Name, Elements: jsonElements(s.Elements),
 			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags),
@@ -31,7 +31,8 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-type jsonSchema struct {
+type jsonDeclaration struct {
+	Opens       []Open         `json:"opens,omitempty"`
 	ID          int            `json:"id"`
 	World       string         `json:"world"`
 	Realm       string         `json:"realm"`
@@ -97,6 +98,7 @@ type jsonOperator struct {
 }
 
 type jsonElement struct {
+	Keyword         string   `json:"keyword,omitempty"`
 	Type            string   `json:"type"`
 	Value           *string  `json:"value,omitempty"`
 	StatementID     int      `json:"statement_id,omitempty"`
@@ -125,7 +127,7 @@ func jsonElements(items []Element) []jsonElement {
 
 func projectJSONElement(e Element) jsonElement {
 	out := jsonElement{
-		Type: e.Type, Emphasis: e.Emphasis, Uncertain: e.Uncertain, Tags: e.Tags, Notes: e.Notes,
+		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertain: e.Uncertain, Tags: e.Tags, Notes: e.Notes,
 	}
 	switch e.Type {
 	case "name", "text", "parameter":

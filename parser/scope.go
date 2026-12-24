@@ -81,7 +81,7 @@ type declarationRef struct {
 	entry     *Entry
 }
 
-type declarations map[schemaKey]declarationRef
+type declarations map[schemaKey][]declarationRef
 
 // Resolve declarations before visiting bodies. An overwritten body must not
 // contribute statements or register names used only inside it.
@@ -93,7 +93,14 @@ func lastDeclarations(files []*File) declarations {
 				e := &h.entries[i]
 				if e.Kind == "define" {
 					key := schemaKey{h.key.world, h.key.realm, e.Signature.Name.Parts[0]}
-					last[key] = declarationRef{index, e}
+					refs := last[key]
+					ref := declarationRef{index, e}
+					j := slices.IndexFunc(refs, func(old declarationRef) bool { return sameSignature(old.entry.Signature, e.Signature) })
+					if j < 0 {
+						last[key] = append(refs, ref)
+					} else {
+						refs[j] = ref
+					}
 				}
 			}
 			return nil
@@ -107,7 +114,7 @@ func (d declarations) superseded(world, realm string, index int, e *Entry) bool 
 		return false
 	}
 	key := schemaKey{world, realm, e.Signature.Name.Parts[0]}
-	return d[key] != (declarationRef{index, e})
+	return !slices.Contains(d[key], declarationRef{index, e})
 }
 
 // Scope identifies a theme or an exact section path within a world and realm.
@@ -121,7 +128,7 @@ type Scope struct {
 }
 
 // Entries returns pointers into the original trees in file and source order.
-// Only the last declaration in the realm and last description in the scope
+// Only the last declaration per signature in the realm and last description in the scope
 // are visible. Relations and synonyms retain duplicates.
 func (s Scope) Entries(files ...*File) []*Entry {
 	var result []*Entry

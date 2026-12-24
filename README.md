@@ -82,7 +82,7 @@ In the chain `A -> ?? -> B`, both links share the same unknown term `??`. In `A 
 
 ## Parser, specification and license
 
-Use the [Go parser](parser/README.md) to build a syntax tree with `mitema.Parse` and project it into `Schema` and `Statement` tables with `file.Tables()`. The third argument of `~>` lists references to the mapping details. A built-in `Chain` row references the links of an ordinary chain.
+Use the [Go parser](parser/README.md) to build a syntax tree with `mitema.Parse` and project it into `Declaration` and `Statement` tables with `file.Tables()`. The third argument of `~>` lists references to the mapping details. A built-in `Chain` row references the links of an ordinary chain.
 
 - [Specification](SPEC.md) ([日本語](SPEC.ja.md)) — syntax, EBNF, data model, JSON interchange format and TypeScript types.
 - [MIT License](LICENSE)

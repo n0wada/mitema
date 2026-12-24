@@ -1,0 +1,992 @@
+{
+  "declarations": [
+    {
+      "id": 1,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "=",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象"
+        },
+        {
+          "type": "parameter",
+          "value": "説明"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "同義関係または説明を表す。"
+      ]
+    },
+    {
+      "id": 2,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": ":",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "全体"
+        },
+        {
+          "type": "parameter",
+          "value": "部分"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "右辺が左辺の構成要素である。"
+      ]
+    },
+    {
+      "id": 3,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": ">",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "上位語"
+        },
+        {
+          "type": "parameter",
+          "value": "下位語"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "右辺は左辺の下位語である。"
+      ]
+    },
+    {
+      "id": 4,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": ":>",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象"
+        },
+        {
+          "type": "parameter",
+          "value": "具体例"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "右辺を左辺の具体例として挙げる。"
+      ]
+    },
+    {
+      "id": 5,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "<>",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象1"
+        },
+        {
+          "type": "parameter",
+          "value": "対象2"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "二つの項の意味が対立する。"
+      ]
+    },
+    {
+      "id": 6,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "~",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象1"
+        },
+        {
+          "type": "parameter",
+          "value": "対象2"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "二つの項が似ている。"
+      ]
+    },
+    {
+      "id": 7,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "~>",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対応元"
+        },
+        {
+          "type": "parameter",
+          "value": "対応先"
+        },
+        {
+          "type": "parameter",
+          "value": "対応内訳"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "左辺を右辺に対応づける。対応内訳は省略できる。"
+      ]
+    },
+    {
+      "id": 8,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "|",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "同等下位語群"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "共通の上位語を明示せずに同等下位語を並べる。"
+      ]
+    },
+    {
+      "id": 9,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "->",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "連想元"
+        },
+        {
+          "type": "parameter",
+          "value": "連想先"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "左辺から右辺を連想する。"
+      ]
+    },
+    {
+      "id": 10,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "=>",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "象徴するもの"
+        },
+        {
+          "type": "parameter",
+          "value": "象徴されるもの"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "左辺が右辺の概念を象徴する。"
+      ]
+    },
+    {
+      "id": 11,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": ":=",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象"
+        },
+        {
+          "type": "parameter",
+          "value": "属性"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "対象に属性や機能を付与する。"
+      ]
+    },
+    {
+      "id": 12,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "-->",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "始点"
+        },
+        {
+          "type": "parameter",
+          "value": "終点"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "関係図で項どうしを結ぶ。ラベルは任意。"
+      ]
+    },
+    {
+      "id": 13,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "==>",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "変化前"
+        },
+        {
+          "type": "parameter",
+          "value": "変化後"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "左辺が右辺に変化する。ラベルは任意。"
+      ]
+    },
+    {
+      "id": 14,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "+",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象"
+        },
+        {
+          "type": "parameter",
+          "value": "要素"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "要素を加えて一つの項を作る。"
+      ]
+    },
+    {
+      "id": 15,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "-",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対象"
+        },
+        {
+          "type": "parameter",
+          "value": "要素"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "指定した要素を欠いた項を作る。"
+      ]
+    },
+    {
+      "id": 16,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "builtin",
+      "name": "Chain",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "辺群"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": [
+        "連鎖を構成する関係文を左から順に参照する。"
+      ]
+    },
+    {
+      "id": 17,
+      "world": "Mine",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "world",
+      "name": "Mine",
+      "elements": [],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": []
+    },
+    {
+      "opens": [
+        {
+          "world": "Science",
+          "realm": "Sociology",
+          "alias": "S"
+        },
+        {
+          "world": "Arts",
+          "realm": "Other",
+          "alias": "Other"
+        }
+      ],
+      "id": 18,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "__top_level__",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "realm",
+      "name": "Notes",
+      "elements": [],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": []
+    },
+    {
+      "id": 19,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "Study",
+      "section": "__top_level__",
+      "subsections": [],
+      "kind": "theme",
+      "name": "Study",
+      "elements": [],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": []
+    },
+    {
+      "id": 20,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "Study",
+      "section": "Examples",
+      "subsections": [
+        "Gifts",
+        "Local"
+      ],
+      "kind": "section",
+      "name": "Local",
+      "elements": [],
+      "metadata": [
+        {
+          "name": "source",
+          "value": "book",
+          "annotations": [
+            {
+              "tags": [
+                "review"
+              ],
+              "text": "confirmed"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "sample"
+      ],
+      "notes": [
+        "section note"
+      ],
+      "like": "",
+      "doc": [
+        "贈与の例"
+      ]
+    },
+    {
+      "id": 21,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "Study",
+      "section": "Examples",
+      "subsections": [
+        "Gifts",
+        "Local"
+      ],
+      "kind": "schema",
+      "name": "贈与",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "贈る者"
+        },
+        {
+          "type": "parameter",
+          "value": "受取人"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "recipient",
+      "doc": []
+    },
+    {
+      "id": 22,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "Study",
+      "section": "Examples",
+      "subsections": [
+        "Gifts",
+        "Local"
+      ],
+      "kind": "schema",
+      "name": "贈与",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "贈る者"
+        },
+        {
+          "type": "parameter",
+          "value": "品物"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "gift",
+      "doc": []
+    },
+    {
+      "id": 23,
+      "world": "Mine",
+      "realm": "Notes",
+      "theme": "Study",
+      "section": "Examples",
+      "subsections": [
+        "Gifts",
+        "Local"
+      ],
+      "kind": "schema",
+      "name": "F",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "X"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "notes": [],
+      "like": "",
+      "doc": []
+    }
+  ],
+  "statements": [
+    {
+      "id": 1,
+      "owner_id": 23,
+      "schema_id": 9,
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "X"
+        },
+        {
+          "type": "name",
+          "value": "B"
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 2,
+      "owner_id": 20,
+      "schema_id": 21,
+      "elements": [
+        {
+          "type": "name",
+          "value": "太郎"
+        },
+        {
+          "keyword": "受取人",
+          "type": "name",
+          "value": "花子"
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 3,
+      "owner_id": 20,
+      "schema_id": 22,
+      "elements": [
+        {
+          "keyword": "品物",
+          "type": "list",
+          "elements": [
+            {
+              "type": "name",
+              "value": "本"
+            },
+            {
+              "type": "name",
+              "value": "花"
+            }
+          ]
+        },
+        {
+          "keyword": "贈る者",
+          "type": "name",
+          "value": "太郎"
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 4,
+      "owner_id": 20,
+      "schema_id": 9,
+      "elements": [
+        {
+          "type": "name",
+          "value": "A"
+        },
+        {
+          "type": "unknown"
+        }
+      ],
+      "status": "positive",
+      "emphasis": 2,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 5,
+      "owner_id": 20,
+      "schema_id": 9,
+      "elements": [
+        {
+          "type": "unknown"
+        },
+        {
+          "type": "name",
+          "value": "B",
+          "uncertain": true
+        }
+      ],
+      "status": "negative",
+      "emphasis": 2,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 6,
+      "owner_id": 20,
+      "schema_id": 16,
+      "elements": [
+        {
+          "type": "statement",
+          "statement_id": 4
+        },
+        {
+          "type": "statement",
+          "statement_id": 5
+        }
+      ],
+      "status": "positive",
+      "emphasis": 2,
+      "metadata": [
+        {
+          "name": "source",
+          "value": "book",
+          "annotations": [
+            {
+              "tags": [
+                "review"
+              ],
+              "text": "page 3"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "tag"
+      ],
+      "notes": [
+        "note"
+      ]
+    },
+    {
+      "id": 7,
+      "owner_id": 20,
+      "schema_id": 7,
+      "elements": [
+        {
+          "type": "name",
+          "value": "A"
+        },
+        {
+          "type": "name",
+          "value": "B"
+        },
+        {
+          "type": "list",
+          "elements": [
+            {
+              "type": "statement",
+              "statement_id": 8
+            }
+          ]
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 8,
+      "owner_id": 20,
+      "schema_id": 7,
+      "elements": [
+        {
+          "type": "name",
+          "value": "C"
+        },
+        {
+          "type": "name",
+          "value": "D"
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 9,
+      "owner_id": 20,
+      "schema_id": 23,
+      "elements": [
+        {
+          "type": "list",
+          "elements": [
+            {
+              "type": "name",
+              "value": "火"
+            },
+            {
+              "type": "name",
+              "value": "人形"
+            },
+            {
+              "type": "path",
+              "path": [
+                "Theory",
+                "X"
+              ],
+              "path_world": "Science",
+              "path_realm": "Sociology"
+            }
+          ]
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 10,
+      "owner_id": 20,
+      "schema_id": 9,
+      "elements": [
+        {
+          "type": "name",
+          "value": "影"
+        },
+        {
+          "type": "application",
+          "schema": "+",
+          "applied_schema_id": 14,
+          "elements": [
+            {
+              "type": "name",
+              "value": "火",
+              "emphasis": 2
+            },
+            {
+              "type": "name",
+              "value": "人形"
+            }
+          ],
+          "uncertain": true
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 11,
+      "owner_id": 20,
+      "schema_id": 23,
+      "elements": [
+        {
+          "type": "list",
+          "elements": []
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 12,
+      "owner_id": 20,
+      "schema_id": 23,
+      "elements": [
+        {
+          "type": "definition",
+          "schema": "=",
+          "applied_schema_id": 1,
+          "elements": [
+            {
+              "type": "name",
+              "value": "A"
+            },
+            {
+              "type": "list",
+              "elements": [
+                {
+                  "type": "name",
+                  "value": "B"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    },
+    {
+      "id": 13,
+      "owner_id": 20,
+      "schema_id": 9,
+      "elements": [
+        {
+          "type": "name",
+          "value": "X"
+        },
+        {
+          "type": "nominalization",
+          "elements": [
+            {
+              "type": "relation",
+              "schema": "->",
+              "applied_schema_id": 9,
+              "elements": [
+                {
+                  "type": "name",
+                  "value": "A"
+                },
+                {
+                  "type": "name",
+                  "value": "B"
+                },
+                {
+                  "type": "name",
+                  "value": "D",
+                  "uncertain": true
+                }
+              ],
+              "operators": [
+                {
+                  "kind": "->",
+                  "negated": false
+                },
+                {
+                  "kind": "==>",
+                  "negated": true,
+                  "label": "F"
+                }
+              ],
+              "label_applications": {
+                "1": {
+                  "type": "application",
+                  "schema": "F",
+                  "applied_schema_id": 23,
+                  "path": [
+                    "F"
+                  ],
+                  "elements": [
+                    {
+                      "type": "name",
+                      "value": "C"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "status": "positive",
+      "emphasis": 0,
+      "metadata": [],
+      "tags": [],
+      "notes": []
+    }
+  ]
+}

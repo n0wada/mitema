@@ -32,7 +32,7 @@ match exactly, so `[A.B]` and `["A.B"]` are distinct.
 For files without a world declaration, access realms through
 `file.Worlds[0].Realms[i]`. In `Scope`, omit `World` to select the unnamed world.
 Pass literal source names to `Scope.Entries`. The encoding described below
-applies only to the projected schema columns.
+applies only to the projected declaration columns.
 
 Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
 When migrating older files, remove trailing `\` markers around operators
@@ -41,15 +41,34 @@ name or description. Join split names and unquoted descriptions on one line.
 
 ## Reference paths
 
-In `S.R/T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
-contains `T`, `A`, `X`. Omitted qualifiers stay empty. `R/T.A.X` uses the
-current world and `T.A.X` starts with the theme in the current realm.
-Quote a literal slash as in `"A/B"`. Section headings remain relative to
+In `S.R::T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
+contains `T`, `A`, `X`. Omitted qualifiers stay empty. `R::T.A.X` uses the
+current world unless `R` is an open alias, and `T.A.X` starts with the theme in the current realm.
+Quote literal separators as in `"A::B"`. The old `/` separator is invalid outside quotes in paths. Section headings remain relative to
 the current theme. The projection preserves explicit qualifiers in
 `Element.PathWorld` and `Element.PathRealm` for term references.
-For model paths, `Schema.Like` stores the entire path as one string.
+For model paths, `Declaration.Like` stores the entire path as one string.
 
-## Schema and Statement tables
+## Opening another realm
+
+```text
+open Science.Sociology as Soc
+[[Notes]]
+Soc::exchange(A, B)
+define Local(X, Y) like Soc::Theory.exchange
+```
+
+Before the first theme, `open` binds an alias until the next world or realm
+header or end of file. The realm name is the default alias. `Realm.Opens`
+records the bindings. Parsed names and `Declaration.Like` expand aliases to their
+target world and realm. Realm rows include `opens` in JSON when present.
+
+`Parse` does not load libraries. Pass both files to
+`BuildTables(notes, library)` or `scope.Resolve(call, notes, library)` to
+resolve external overloads. With only the notes, the statement still belongs
+to Notes and points to an unresolved schema in Science.Sociology.
+
+## Declaration and Statement tables
 
 Call `file.Tables()` after a successful parse to project the syntax tree into
 the two logical tables in [Section 9](../SPEC.md#9-data-model).
@@ -57,8 +76,8 @@ the two logical tables in [Section 9](../SPEC.md#9-data-model).
 ```go
 tables := file.Tables()
 for _, statement := range tables.Statements {
-    owner := tables.Schemas[statement.OwnerID-1]
-    target := tables.Schemas[statement.SchemaID-1]
+    owner := tables.Declarations[statement.OwnerID-1]
+    target := tables.Declarations[statement.SchemaID-1]
     fmt.Println(owner.Name, target.Name, statement.Elements, statement.Status)
 }
 ```
@@ -71,37 +90,37 @@ headings by file number (starting at 1), line and column. For validation
 without projection, call `mitema.ValidateHeadings(first, second)` before using
 `scope.Entries` across files.
 
-Filtering `Tables.Schemas` by `Kind` (`theme` or `section`) yields one row per theme and explicitly opened section
-in first appearance order, including empty headings. Heading notes stay on the heading schema.
-Schema rows, statement rows and elements expose tags and note text through
+Filtering `Tables.Declarations` by `Kind` (`theme` or `section`) yields one row per theme and explicitly opened section
+in first appearance order, including empty headings. Heading notes stay on the heading declaration.
+Declaration rows, statement rows and elements expose tags and note text through
 `Tags` and `Notes`. Source positions remain on the syntax tree.
 
 Rows of kind `world` and `realm` include unnamed and empty scopes. Worlds
 are shared by name and realms by (world, realm) across files. Their
 `Doc` slices collect comments from all occurrences in input order.
 
-Only schemas carry scope fields. The four string fields `World`, `Realm`,
+Only declarations carry scope fields. The four string fields `World`, `Realm`,
 `Theme` and `Section` use `mitema.TopLevel` (`"__top_level__"`) where a
 level does not apply. Unnamed worlds and realms use the empty string.
 Use `mitema.ScopeName(name)` to compare literal names with these fields.
 It doubles a leading marker to avoid collisions. `Section` holds the first
 path component and `Subsections` holds the remaining components.
 The AST and `Scope.Section` still use the full path. Access `Elements` on
-`Schema` or `Statement` directly.
+`Declaration` or `Statement` directly.
 
-Schema IDs start at 1. Look up an ID with `tables.Schemas[id-1]`.
-Built-ins come first. For `Kind == "builtin"`, `Schema.Name` holds the operator
+Declaration IDs start at 1. Look up an ID with `tables.Declarations[id-1]`.
+Built-ins come first. For `Kind == "builtin"`, `Declaration.Name` holds the operator
 symbol or `Chain`. An explicit call to `Chain(...)` uses ordinary name resolution.
-Named calls share a row by world, realm, and name
-across all input files. The last declaration in file and source order
-replaces the entire previous declaration, regardless of theme, section,
-or arity. Earlier calls use the same ID. `Scope.Entries` applies this rule
+Each overload has a separate row and body. Within a world and realm,
+only a later declaration with the same name, ordered parameter names
+and patterns replaces the previous declaration. Unresolved calls share
+a separate row per name in that namespace. `Scope.Entries` applies this rule
 before filtering by theme and section. The original trees and saved source
 retain the declarations as written.
 User schemas always have `Kind == "schema"`. Both undeclared schemas and
 zero-argument declarations have a non-nil empty `Elements` slice.
 For `Kind == "schema"`, `Theme == mitema.TopLevel` identifies an undeclared
-target. A later declaration fills the same row without changing its ID.
+or unresolved target. Earlier calls also see declarations in later files.
 A model path alone creates no row.
 
 `Statement.OwnerID` identifies the owning theme, section or declaration.
@@ -137,6 +156,9 @@ and annotations apply to the enumeration once. Item notes stay on the items.
 `Statement.Emphasis` holds only the explicit whole-statement level from
 `Entry.Emphasis`. In `**A -> B**` the statement has level 2. In `A -> **[B,C]**`
 only the list has level 2. All rows of an emphasized chain share its level.
+Both `A not-> B` and `A not -> B` negate the relation. Spaces and tabs
+are optional between `not` and the operator. Keep both on the same line.
+For a standalone application, write `not F(A)`.
 Every `Statement.Status` is `positive` or `negative`. Only a link or standalone
 application explicitly negated by `not` is `negative`. Definitions, mappings,
 mapping details and `Chain` rows are always `positive`. Evaluate uncertainty
@@ -207,7 +229,7 @@ the right-hand side is a nonempty list of names. `Entry.SynonymPaths` and
 `SynonymPaths[i]`. They become tags and comments on that list element
 in the tables, independently of annotations on the enclosing statement.
 For a single synonym, `SynonymPath` also holds that name and `Description`
-joins the parts with dots, preserving explicit qualifiers such as `S.R/`.
+joins the parts with dots, preserving explicit qualifiers such as `S.R::`.
 Use `SynonymPath` to distinguish literal dots from path separators.
 Both fields are empty for multiple
 synonyms. A description preserves quotation marks. A parameter reference uses
@@ -238,13 +260,25 @@ A `define` entry represents a schema declaration. The schema can be concrete or 
 for interpreting the body. Mitema specifies no return value for the application.
 
 A `define` entry holds its signature in `Signature` and its ordered body in
-`Children`. For `define F(X) like S.R/T.F`, `Entry.Like` retains the parsed
-name and `Schema.Like` holds `S.R/T.F` (empty when omitted). Both `like` and the braced body are optional.
-A bare `define F(X)` declares the signature alone. A model path may end at
-a theme, section, or schema. The parser never appends the local name.
+`Children`. For `define F(X) like S.R::T.F`, `Entry.Like` retains the parsed
+name and `Declaration.Like` holds `S.R::T.F` (empty when omitted). Both `like` and the braced body are optional.
+A bare `define F(X)` declares the signature alone. A model path always ends
+with a schema name. After `::`, both a theme and a schema are required.
+The parser never appends the local name.
 The parser does not load the model or inherit its parameters or body.
-To interpret a call, select its declaration and call
-`bindings, err := declaration.Bind(callAtom)`. For a body line such as
+Use `declaration, err := scope.Resolve(callAtom, files...)` to select an
+overload across the world and realm, then call `declaration.Bind(callAtom)`.
+Matching requires equal arity. Prefer a matching pattern over a simple name
+when it constrains a strict superset of argument positions. Ambiguous and
+unmatched calls remain in the tables and return an error from `Resolve`.
+
+Positional arguments precede keyword arguments. A keyword selects a simple
+formal parameter by name. `Argument.Keyword` and `Element.Keyword` preserve
+the keyword in source order (JSON `keyword`). In calls, change a definition
+argument such as `F(X = [Y])` to `F((X = [Y]))` to keep passing a definition.
+The original spelling now passes a list by keyword.
+
+For a body line such as
 `外すもの = 道具`, use `bindings[line.ParameterRef]` to obtain the actual
 argument. With `拘束解除([足の鎖, 首の鎖], 囚人)`, that value holds the entire
 list in `Term`. A quoted right-hand side such as `"道具"` stays in `Description`.

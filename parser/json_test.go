@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
-	"strings"
 	"testing"
 
 	"mitema"
@@ -28,59 +27,78 @@ func decodeJSON(t *testing.T, data []byte) any {
 	return v
 }
 
-func TestJSONSpecExample(t *testing.T) {
-	for _, path := range []string{"../SPEC.md", "../SPEC.ja.md"} {
-		t.Run(path, func(t *testing.T) {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+func TestJSONMappingAndChain(t *testing.T) {
+	tables := parseTables(t, `[[T]]
+A ~> B {
+    C -> D
+}
+A -> ?? not-> B?`)
+	// Keep only the declarations used here and give them stable IDs.
+	ids := make(map[int]int)
+	var declarations []mitema.Declaration
+	for i, name := range []string{"T", "~>", "->", "Chain"} {
+		for _, d := range tables.Declarations {
+			if d.Name == name {
+				ids[d.ID], d.ID = i+1, i+1
+				declarations = append(declarations, d)
 			}
-			_, section, ok := strings.Cut(strings.ReplaceAll(string(data), "\r\n", "\n"), "### 10.3 ")
-			if !ok {
-				t.Fatal("missing section 10.3")
-			}
-			block := func(lang string) string {
-				_, body, ok := strings.Cut(section, "```"+lang+"\n")
-				if !ok {
-					t.Fatalf("missing %s example", lang)
-				}
-				text, _, _ := strings.Cut(body, "\n```")
-				return text
-			}
-			tables := parseTables(t, block("text"))
-			want := decodeJSON(t, []byte(block("json"))).(map[string]any)
-			// The example includes only referenced schemas and renumbers them.
-			ids := make(map[int]int)
-			var schemas []mitema.Schema
-			for _, item := range want["schemas"].([]any) {
-				row := item.(map[string]any)
-				for _, s := range tables.Schemas {
-					if s.Kind == row["kind"] && s.Name == row["name"] {
-						id := int(row["id"].(float64))
-						ids[s.ID], s.ID = id, id
-						schemas = append(schemas, s)
-					}
-				}
-			}
-			tables.Schemas = schemas
-			for i, s := range tables.Statements {
-				tables.Statements[i].OwnerID = ids[s.OwnerID]
-				tables.Statements[i].SchemaID = ids[s.SchemaID]
-			}
-			got, err := json.MarshalIndent(tables, "", "  ")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(decodeJSON(t, got), want) {
-				t.Fatalf("output differs from section 10.3:\n%s", got)
-			}
-		})
+		}
+	}
+	tables.Declarations = declarations
+	for i, s := range tables.Statements {
+		tables.Statements[i].OwnerID = ids[s.OwnerID]
+		tables.Statements[i].SchemaID = ids[s.SchemaID]
+	}
+	checkJSONFile(t, tables, "testdata/mapping_chain.json")
+}
+
+func TestJSONDetailedTables(t *testing.T) {
+	tables := parseTables(t, `---- Mine
+=== Notes
+open Science.Sociology as S
+open Arts.Other
+[[Study]]
+@source(book) #review ## confirmed
+[Examples.Gifts.Local] #sample ## section note
+"""贈与の例"""
+define 贈与(贈る者, 受取人) like recipient
+define 贈与(贈る者, 品物) like gift
+define F(X) {
+    X -> B
+}
+贈与(太郎, 受取人=花子)
+贈与(品物=[本, 花], 贈る者=太郎)
+@source(book) #review ## page 3
+**A -> ?? not-> B?** #tag ## note
+A ~> B {
+    C -> D
+}
+F([火, 人形, S::Theory.X])
+影 -> **火** + 人形?
+F([])
+F((A = [B]))
+X -> (A -> B not=[F(C)]=> D?)`)
+	checkJSONFile(t, tables, "testdata/detailed_tables.json")
+}
+
+func checkJSONFile(t *testing.T, tables mitema.Tables, path string) {
+	t.Helper()
+	got, err := json.MarshalIndent(tables, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(decodeJSON(t, got), decodeJSON(t, want)) {
+		t.Fatalf("output differs from %s:\n%s", path, got)
 	}
 }
 
 func TestJSONEmptyTables(t *testing.T) {
 	got, err := json.Marshal(mitema.Tables{})
-	if err != nil || string(got) != `{"schemas":[],"statements":[]}` {
+	if err != nil || string(got) != `{"declarations":[],"statements":[]}` {
 		t.Fatal(string(got), err)
 	}
 }
@@ -91,9 +109,9 @@ func TestJSONNestedElements(t *testing.T) {
 @important #review ##
 @source(book)
 F()
-X -> (A not =[F()]=> B?)
-G(H(), [], W.R/T.X, A = [B])
-**A not -> B?** #tag ## note`)
+X -> (A not=[F()]=> B?)
+G(H(), [], W.R::T.X, (A = [B]))
+**A not-> B?** #tag ## note`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)

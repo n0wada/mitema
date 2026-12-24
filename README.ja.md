@@ -82,7 +82,7 @@ Mitema では、要素とその関係によって意味を表す図式をスキ�
 
 ## パーサー・仕様・ライセンス
 
-[Go パーサー](parser/README.md) の `mitema.Parse` で構文木を取得し、`file.Tables()` で `Schema` と `Statement` の二つのテーブルに変換できます。対応の内訳は `~>` の第三引数のリストから、通常の連鎖の各辺は組み込みの `Chain` 行から参照できます。
+[Go パーサー](parser/README.md) の `mitema.Parse` で構文木を取得し、`file.Tables()` で `Declaration` と `Statement` の二つのテーブルに変換できます。対応の内訳は `~>` の第三引数のリストから、通常の連鎖の各辺は組み込みの `Chain` 行から参照できます。
 
 - [日本語仕様](SPEC.ja.md)（[英語版](SPEC.md)）— 構文、文法（EBNF）、データモデル、JSON 交換形式と TypeScript 型定義。
 - [MIT ライセンス](LICENSE)

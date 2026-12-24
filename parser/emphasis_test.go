@@ -84,7 +84,7 @@ func TestWholeRelationEmphasis(t *testing.T) {
 **A -> B**
 **A** -> B
 @source(book)
-*** **[A,B]** not -> *****[*C*,D?]***** *** #tag
+*** **[A,B]** not-> *****[*C*,D?]***** *** #tag
     ## note
 ****A -> B
     => C****
