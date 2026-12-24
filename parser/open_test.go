@@ -104,6 +104,7 @@ open Other.R
 [[T]]
 R::F()
 ---- Next
+===
 [[T]]
 open -> as`)
 	if err != nil {

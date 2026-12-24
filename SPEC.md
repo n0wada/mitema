@@ -29,9 +29,9 @@ Sun => persuasion
 
 At the start of a line, `----` opens a world and `===` opens a realm in the current world. Both may be reopened. Every file begins in the unnamed realm of the unnamed world. An existing file starting with `=== Aesop’s Fables` therefore selects that realm in the unnamed world.
 
-Opening a world always resets the realm to the unnamed realm. A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of the current world. Both declarations close the active theme and section. Select a theme with `[[name]]` before writing further statements.
+After opening a world, explicitly declare a realm, even if it is unnamed. A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of the current world. Both declarations close the active theme and section. Select a theme with `[[name]]` before writing further statements.
 
-Horizontal whitespace may precede either marker. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. Doc comments may immediately follow either declaration (Section 7.1). Blank lines, annotations, and metadata for the next theme are also allowed before the theme.
+Horizontal whitespace may precede either marker. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. A world may contain only Doc comments (Section 7.1) and realm declarations. A realm may contain only Doc comments, `open` declarations, and theme declarations. Group Doc comments immediately after their header. Blank lines are allowed. Metadata may immediately precede the first theme declaration, including in the implicit realm at the start of a file. Standalone tags and annotations cannot precede the first theme.
 
 ### 1.2 Themes and sections
 
@@ -90,7 +90,7 @@ The North Wind and the Sun.Contest.North Wind => coercion
 
 ### 1.4 Opening a realm for reference
 
-Write `open world.realm as alias` to reference another realm. Omitting `as alias` uses the realm name as the alias. Write each declaration on its own line at the start of the file or after a world or realm header, before the first theme.
+Write `open world.realm as alias` to reference another realm. Omitting `as alias` uses the realm name as the alias. Write each declaration on its own line at the start of the file or after a realm header, before the first theme.
 
 ```text
 ---- My research

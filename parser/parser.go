@@ -1364,6 +1364,15 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
+		if theme == nil && p.tok.kind != "world" && p.tok.kind != "realm" && p.tok.kind != "doc_comment" {
+			// Declaration Doc comments are consumed with their header below.
+			if sawWorldMarker && !sawRealmMarker {
+				return nil, p.errorf("ワールド直下には Doc コメントとレルム宣言のみ置けます")
+			}
+			if p.tok.syntax() != "open" && p.tok.syntax() != "[[" && p.tok.syntax() != "@" {
+				return nil, p.errorf("レルム直下には Doc コメント、open 宣言、テーマ宣言のみ置けます")
+			}
+		}
 		if p.tok.kind == "comment" {
 			if e := p.lineEnd(); e != nil {
 				return nil, e
@@ -1473,9 +1482,6 @@ func Parse(src string) (*File, error) {
 				return nil, e
 			}
 			continue
-		}
-		if theme == nil {
-			return nil, p.errorf("記述の前にテーマ [[名前]] が必要です")
 		}
 		if p.tok.syntax() == "}" {
 			if block == nil || len(meta) > 0 {

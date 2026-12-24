@@ -388,6 +388,7 @@ define G(X) {
 
 func TestSchemaOwnershipAndResolution(t *testing.T) {
 	a, err := mitema.Parse(`---- A
+===
 [[T]]
 F()
 [S]
@@ -399,12 +400,13 @@ define H(X) {
  G(X)
 }
 ---- B
+===
 [[T]]
 F()`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := mitema.Parse("---- A\n[[T]]\nF()")
+	other, err := mitema.Parse("---- A\n===\n[[T]]\nF()")
 	if err != nil {
 		t.Fatal(err)
 	}

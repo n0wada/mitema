@@ -19,8 +19,8 @@ fmt.Println(entries[0] == &file.Worlds[0].Realms[0].Themes[0].Sections[0].Entrie
 ```
 
 `File.Worlds` and `World.Realms` preserve each namespace declaration.
-`----` selects a world and resets the realm. `===` selects a realm within
-the current world. Omitted names default to empty strings. Each `Realm.Themes` and
+`----` selects a world and requires an explicit realm declaration before any `open` or theme. `===` selects a realm within
+the current world. Use a bare `===` for the unnamed realm. Omitted names default to empty strings. Each `Realm.Themes` and
 `Theme.Sections` slice retains repeated headings and their own metadata.
 Use `scope.Entries(first, second)` to collect statements across parsed files
 in argument order and source order. The lookup scans the trees and returns
