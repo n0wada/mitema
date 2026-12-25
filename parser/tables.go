@@ -54,7 +54,6 @@ type Statement struct {
 	Row
 	Emphasis Emphasis
 	Elements []Element
-	Status   string // "negative" for explicit negation, otherwise "positive".
 }
 type Element struct {
 	Keyword              string `json:",omitempty"`
@@ -67,7 +66,7 @@ type Element struct {
 	Elements             []Element
 	Operators            []Operator // Original edge labels and negation in nested expressions.
 	Emphasis             Emphasis
-	Uncertain            bool
+	Uncertainty          Uncertainty
 	Annotations
 }
 
@@ -98,6 +97,10 @@ var builtins = []struct{ op, roles, doc string }{
 	{"+", "対象 要素", "要素を加えて一つの項を作る。"},
 	{"-", "対象 要素", "指定した要素を欠いた項を作る。"},
 	{"Chain", "辺群", "連鎖を構成する関係文を左から順に参照する。"},
+	{"x->", "連想元 連想先", "左辺から右辺を連想しない。"},
+	{"x=>", "象徴するもの 象徴されるもの", "左辺は右辺の概念を象徴しない。"},
+	{"x-->", "始点 終点", "項どうしの関係を否定する。ラベルは任意。"},
+	{"x==>", "変化前 変化後", "左辺は右辺に変化しない。ラベルは任意。"},
 }
 
 type tableBuilder struct {
@@ -293,8 +296,8 @@ func (b *tableBuilder) atom(a Atom) Element {
 	switch {
 	case a.Group != nil:
 		e = b.item(*a.Group)
-	case a.Nominal != nil:
-		e = Element{Type: "nominalization", Elements: []Element{b.relation(a.Nominal)}}
+	case a.RelationTerm != nil:
+		e = Element{Type: "relation_term", Elements: []Element{b.relation(a.RelationTerm)}}
 	case a.Arguments != nil:
 		e = Element{Type: "application", Schema: a.Name.Parts[0], AppliedSchemaID: b.schemaID(a, nil), Path: a.Name.Parts, PathWorld: a.Name.World, PathRealm: a.Name.Realm, Elements: b.args(a.Arguments)}
 	default:
@@ -324,7 +327,7 @@ func (b *tableBuilder) item(i Item) Element {
 			}
 		}
 	}
-	e.Uncertain = i.Uncertain
+	e.Uncertainty = i.Uncertainty
 	if i.Emphasis != 0 {
 		e.Emphasis = i.Emphasis
 	}
@@ -391,7 +394,9 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 			e.Emphasis = a.Emphasis
 		}
 		e.Keyword = a.Keyword
-		e.Uncertain = e.Uncertain || a.Uncertain
+		if a.Uncertainty != NoUncertainty {
+			e.Uncertainty = a.Uncertainty
+		}
 		out = append(out, e)
 	}
 	return
@@ -401,7 +406,7 @@ func (b *tableBuilder) emit(es []Entry) {
 		var row Row
 		row.Metadata = e.Metadata
 		row.Annotations = annotationsOf(e.Annotations)
-		s := Statement{Row: row, Emphasis: e.Emphasis, Status: status(e.Negated)}
+		s := Statement{Row: row, Emphasis: e.Emphasis}
 		switch e.Kind {
 		case "define":
 			sig := e.Signature
@@ -462,7 +467,7 @@ func (b *tableBuilder) emit(es []Entry) {
 			s = b.number(s)
 			b.Statements = append(b.Statements, s)
 			for i, c := range e.Children {
-				child := Statement{SchemaID: s.SchemaID, Status: "positive"}
+				child := Statement{SchemaID: s.SchemaID}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
 				if c.RightRelation != nil {
 					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
@@ -488,18 +493,12 @@ func (b *tableBuilder) number(s Statement) Statement {
 	s.OwnerID = b.owner
 	return s
 }
-func status(negated bool) string {
-	if negated {
-		return "negative"
-	}
-	return "positive"
-}
 func grouped(r *Relation) bool {
 	if len(r.Operators) < 2 {
 		return false
 	}
 	for _, op := range r.Operators {
-		if op.Kind != "|" || op.Negated {
+		if op.Kind != "|" {
 			return false
 		}
 	}
@@ -531,7 +530,6 @@ func (b *tableBuilder) expand(s Statement, r *Relation) (out []Statement) {
 		if len(left.Items) == 0 || len(right.Items) == 0 {
 			continue
 		}
-		s.Status = status(op.Negated)
 		s.Elements = []Element{b.term(left), b.term(right)}
 		if op.LabelApplication != nil {
 			s.Elements = append(s.Elements, b.atom(*op.LabelApplication))

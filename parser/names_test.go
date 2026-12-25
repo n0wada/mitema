@@ -90,13 +90,13 @@ func TestInvalidQualifiedPaths(t *testing.T) {
 func TestMultiwordNames(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"North  Wind -[blows\tat]-> weary traveler", `"North Wind" -["blows at"]-> "weary traveler"`},
-		{"North Wind\n not-> cold air?", `"North Wind" not-> "cold air"?`},
+		{"North Wind\n x-> cold air?", `"North Wind" x-> "cold air"?`},
 		{"cloaked traveler =[strong wind]=> traveler holding on", `"cloaked traveler" =["strong wind"]=> "traveler holding on"`},
 		{"old clock - minute hand + fine sand => still time", `"old clock" - "minute hand" + "fine sand" => "still time"`},
 		{"first act.last scene ~> final act.first scene", `"first act"."last scene" ~> "final act"."first scene"`},
 		{"**red apple** ~ [green apple, red pear?]", `**"red apple"** ~ ["green apple", "red pear"?]`},
 		{"do not enter -> warning sign", `"do not enter" -> "warning sign"`},
-		{"not take off(blue cloak)", `not "take off"("blue cloak")`},
+		{"not take off(blue cloak)", `"not take off"("blue cloak")`},
 		{"call by(first person, last name)", `"call by"("first person", "last name")`},
 		{"first name = keep  the\tspacing", `"first name" = keep  the` + "\tspacing"},
 	} {

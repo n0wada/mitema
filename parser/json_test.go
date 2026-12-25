@@ -32,11 +32,11 @@ func TestJSONMappingAndChain(t *testing.T) {
 A ~> B {
     C -> D
 }
-A -> ?? not-> B?`)
+A -> ?? x-> B?`)
 	// Keep only the declarations used here and give them stable IDs.
 	ids := make(map[int]int)
 	var declarations []mitema.Declaration
-	for i, name := range []string{"T", "~>", "->", "Chain"} {
+	for i, name := range []string{"T", "~>", "->", "Chain", "x->"} {
 		for _, d := range tables.Declarations {
 			if d.Name == name {
 				ids[d.ID], d.ID = i+1, i+1
@@ -69,7 +69,7 @@ define F(X) {
 贈与(太郎, 受取人=花子)
 贈与(品物=[本, 花], 贈る者=太郎)
 @source(book) #review ## page 3
-**A -> ?? not-> B?** #tag ## note
+**A -> ?? x-> B?** #tag ## note
 A ~> B {
     C -> D
 }
@@ -77,7 +77,7 @@ F([火, 人形, S::Theory.X])
 影 -> **火** + 人形?
 F([])
 F((A = [B]))
-X -> (A -> B not=[F(C)]=> D?)`)
+X -> (A -> B x=[F(C)]=> D?)`)
 	checkJSONFile(t, tables, "testdata/detailed_tables.json")
 }
 
@@ -109,9 +109,9 @@ func TestJSONNestedElements(t *testing.T) {
 @important #review ##
 @source(book)
 F()
-X -> (A not=[F()]=> B?)
+X -> (A x=[F()]=> B?)
 G(H(), [], W.R::T.X, (A = [B]))
-**A not-> B?** #tag ## note`)
+**A x-> B?** #tag ## note`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,10 @@ G(H(), [], W.R::T.X, (A = [B]))
 		case nil:
 			t.Fatal("unexpected null in tables")
 		case map[string]any:
-			for _, value := range x {
+			for key, value := range x {
+				if key == "status" || key == "negated" {
+					t.Fatalf("unexpected field %q", key)
+				}
 				check(value)
 			}
 		case []any:
@@ -150,12 +153,12 @@ G(H(), [], W.R::T.X, (A = [B]))
 	elements := func(i int) []any {
 		return rows[i].(map[string]any)["elements"].([]any)
 	}
-	nominal := elements(1)[1].(map[string]any)
-	rel := nominal["elements"].([]any)[0].(map[string]any)
-	if nominal["type"] != "nominalization" || rel["type"] != "relation" || rel["schema"] != "==>" {
-		t.Fatal(nominal)
+	relationTerm := elements(1)[1].(map[string]any)
+	rel := relationTerm["elements"].([]any)[0].(map[string]any)
+	if relationTerm["type"] != "relation_term" || rel["type"] != "relation" || rel["schema"] != "x==>" {
+		t.Fatal(relationTerm)
 	}
-	equal(rel["operators"], `[{"kind":"==>","negated":true,"label":"F"}]`)
+	equal(rel["operators"], `[{"kind":"x==>","label":"F"}]`)
 	label := rel["label_applications"].(map[string]any)["0"].(map[string]any)
 	if label["type"] != "application" || label["applied_schema_id"] != first["schema_id"] {
 		t.Fatal(label)
@@ -169,10 +172,10 @@ G(H(), [], W.R::T.X, (A = [B]))
 		t.Fatal(def)
 	}
 	last := rows[3].(map[string]any)
-	if last["status"] != "negative" || last["emphasis"] != float64(2) {
+	if last["emphasis"] != float64(2) {
 		t.Fatal(last)
 	}
 	equal(last["tags"], `["tag"]`)
 	equal(last["notes"], `["note"]`)
-	equal(elements(3)[1], `{"type":"name","value":"B","uncertain":true}`)
+	equal(elements(3)[1], `{"type":"name","value":"B","uncertain":"uncertain"}`)
 }

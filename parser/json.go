@@ -24,7 +24,7 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 	for i, s := range t.Statements {
 		out.Statements[i] = jsonStatement{
 			ID: s.ID, OwnerID: s.OwnerID, SchemaID: s.SchemaID,
-			Elements: jsonElements(s.Elements), Status: s.Status, Emphasis: s.Emphasis,
+			Elements: jsonElements(s.Elements), Emphasis: s.Emphasis,
 			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Notes: jsonStrings(s.Notes),
 		}
 	}
@@ -54,7 +54,6 @@ type jsonStatement struct {
 	OwnerID  int            `json:"owner_id"`
 	SchemaID int            `json:"schema_id"`
 	Elements []jsonElement  `json:"elements"`
-	Status   string         `json:"status"`
 	Emphasis Emphasis       `json:"emphasis"`
 	Metadata []jsonMetadata `json:"metadata"`
 	Tags     []string       `json:"tags"`
@@ -92,9 +91,8 @@ func jsonMetadataList(items []Metadata) []jsonMetadata {
 }
 
 type jsonOperator struct {
-	Kind    string `json:"kind"`
-	Negated bool   `json:"negated"`
-	Label   string `json:"label,omitempty"`
+	Kind  string `json:"kind"`
+	Label string `json:"label,omitempty"`
 }
 
 type jsonElement struct {
@@ -112,7 +110,7 @@ type jsonElement struct {
 	Operators         []jsonOperator      `json:"operators,omitempty"`
 	LabelApplications map[int]jsonElement `json:"label_applications,omitempty"`
 	Emphasis          Emphasis            `json:"emphasis,omitempty"`
-	Uncertain         bool                `json:"uncertain,omitempty"`
+	Uncertainty       Uncertainty         `json:"uncertain,omitempty"`
 	Tags              []string            `json:"tags,omitempty"`
 	Notes             []string            `json:"notes,omitempty"`
 }
@@ -127,7 +125,7 @@ func jsonElements(items []Element) []jsonElement {
 
 func projectJSONElement(e Element) jsonElement {
 	out := jsonElement{
-		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertain: e.Uncertain, Tags: e.Tags, Notes: e.Notes,
+		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertainty: e.Uncertainty, Tags: e.Tags, Notes: e.Notes,
 	}
 	switch e.Type {
 	case "name", "text", "parameter":
@@ -137,13 +135,13 @@ func projectJSONElement(e Element) jsonElement {
 		out.StatementID = e.StatementID
 	case "path":
 		out.Path, out.PathWorld, out.PathRealm = e.Path, e.PathWorld, e.PathRealm
-	case "list", "nominalization", "application", "definition", "relation":
+	case "list", "relation_term", "application", "definition", "relation":
 		children := jsonElements(e.Elements)
 		out.Elements = &children
 		out.Schema, out.AppliedSchemaID, out.Path = e.Schema, e.AppliedSchemaID, e.Path
 	}
 	for _, op := range e.Operators {
-		out.Operators = append(out.Operators, jsonOperator{Kind: op.Kind, Negated: op.Negated, Label: op.Label})
+		out.Operators = append(out.Operators, jsonOperator{Kind: op.Kind, Label: op.Label})
 	}
 	if len(e.LabelApplications) > 0 {
 		out.LabelApplications = make(map[int]jsonElement, len(e.LabelApplications))

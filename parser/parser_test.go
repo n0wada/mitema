@@ -164,8 +164,8 @@ func TestUnknownItem(t *testing.T) {
 	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	r := entries[0].Relation
 	items := r.Terms[1].Items
-	if !r.Terms[0].Items[0].Unknown || len(items) != 4 || !items[0].Unknown || items[0].Uncertain ||
-		items[1].Unknown || !items[1].Uncertain || items[2].Unknown || items[2].Atoms[0].Name.Parts[0] != "??" ||
+	if !r.Terms[0].Items[0].Unknown || len(items) != 4 || !items[0].Unknown || items[0].Uncertainty != NoUncertainty ||
+		items[1].Unknown || items[1].Uncertainty != Uncertain || items[2].Unknown || items[2].Atoms[0].Name.Parts[0] != "??" ||
 		!items[3].Unknown || entries[1].Description != "??" || entries[0].Annotations[0].Text != "??" {
 		t.Fatalf("unexpected unknown or uncertain term: %+v", entries)
 	}
@@ -231,7 +231,7 @@ func TestExample(t *testing.T) {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B not=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
+	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B x=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -241,7 +241,7 @@ func TestSyntax(t *testing.T) {
 		t.Fatalf("entries: %+v", s.Entries)
 	}
 	r := s.Entries[2].Relation
-	if len(r.Operators) != 2 || !r.Operators[1].Negated || r.Operators[1].Label != "儀式" {
+	if len(r.Operators) != 2 || r.Operators[1].Kind != "x==>" || r.Operators[1].Label != "儀式" {
 		t.Fatalf("relation: %+v", r)
 	}
 	if s.Entries[3].Description != "\"一行目\nC# と \"\"引用\"\"\"" {
@@ -290,7 +290,7 @@ func TestRejectPipeOperator(t *testing.T) {
 }
 
 func TestAntonymyAndCoHyponymy(t *testing.T) {
-	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 not<> 横ばい?"
+	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 <> 増加?"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -317,8 +317,8 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 	antonyms := entries[2].Relation
 	if antonyms == nil || len(antonyms.Operators) != 2 ||
 		antonyms.Operators[0] != (Operator{Kind: "<>"}) ||
-		antonyms.Operators[1] != (Operator{Kind: "<>", Negated: true}) ||
-		!antonyms.Terms[2].Items[0].Uncertain {
+		antonyms.Operators[1] != (Operator{Kind: "<>"}) ||
+		antonyms.Terms[2].Items[0].Uncertainty != Uncertain {
 		t.Fatalf("unexpected antonym chain: %+v", antonyms)
 	}
 }
@@ -468,29 +468,36 @@ F(氷=[融解]=>水, (外套=[マント]))
 	}
 }
 
-func TestNegationPrefix(t *testing.T) {
-	for _, op := range []string{":", ":>", ":=", ">", "<>", "|", "~", "->", "=>", "-->", "==>", "-[label]->", "=[F()]=>"} {
-		for _, gap := range []string{"", " ", "\t", "  \t "} {
-			src := "A not" + gap + op + " B"
-			f, err := Parse("[[T]]\n" + src)
-			if err != nil {
-				t.Fatalf("%q: %v", src, err)
-			}
-			if f.Tables().Statements[0].Status != "negative" {
-				t.Errorf("%q lost its negation", src)
-			}
+func TestNegativeArrows(t *testing.T) {
+	for _, tc := range []struct{ src, left, kind string }{
+		{"A x->B", "A", "x->"}, {"A\tx=> B", "A", "x=>"},
+		{"A x--> B", "A", "x-->"}, {"A x==> B", "A", "x==>"},
+		{"A x-[label]-> B", "A", "x-->"}, {"A x=[F()]=> B", "A", "x==>"},
+		{"A x-[]-> B", "A", "x-->"}, {"A x=[]=> B", "A", "x==>"},
+		{"x->y", "x", "->"}, {"x=>y", "x", "=>"}, {"box->container", "box", "->"}, {"A x -> B", "A x", "->"},
+		{"A x==>B?", "A", "x==>"}, {"A not-> B", "A not", "->"}, {"A x~ B", "A x", "~"},
+		{"A\nx=> B", "A", "x=>"}, {"A x\n-> B", "A x", "->"},
+	} {
+		f, err := Parse("[[T]]\n" + tc.src)
+		if err != nil {
+			t.Fatalf("%q: %v", tc.src, err)
+		}
+		r := f.Worlds[0].Realms[0].Themes[0].Entries[0].Relation
+		tables := f.Tables()
+		if plainName(r.Terms[0]) != tc.left || r.Operators[0].Kind != tc.kind || tables.Declarations[tables.Statements[0].SchemaID-1].Name != tc.kind {
+			t.Errorf("%q: %+v", tc.src, r)
 		}
 	}
-	for _, gap := range []string{"\n", "\r\n", " \n "} {
-		if _, err := Parse("[[T]]\nA not" + gap + "-> B"); err == nil {
-			t.Errorf("accepted gap %q after not", gap)
+	for _, src := range []string{"A x-[R]=> B", "A x=[R]-> B", "A x-[F()]-> B", "A x->"} {
+		if _, err := Parse("[[T]]\n" + src); err == nil {
+			t.Errorf("accepted %q", src)
 		}
 	}
 }
 
 func TestUnknownNegationAndChain(t *testing.T) {
 	f, err := Parse(`[[面会]]
-太郎 not-[会う]-> ??
+太郎 x-[会う]-> ??
 太郎 -[会う]-> ?? -[会う]-> 花子
 太郎 -[会う]-> ??
 ?? -[会う]-> 花子`)
@@ -503,7 +510,7 @@ func TestUnknownNegationAndChain(t *testing.T) {
 	}
 	neg := es[0].Relation
 	target := neg.Terms[1].Items[0]
-	if !neg.Operators[0].Negated || !target.Unknown || target.Uncertain {
+	if neg.Operators[0].Kind != "x-->" || !target.Unknown || target.Uncertainty != NoUncertainty {
 		t.Fatalf("negated meeting: %+v", neg)
 	}
 	chain := es[1].Relation
@@ -519,26 +526,26 @@ func TestUnknownNegationAndChain(t *testing.T) {
 }
 
 func TestUncertainLeftTerms(t *testing.T) {
-	f, err := Parse("[[X]]\nA? -> B?\nA -> B? -> C\n[A?, F()?, C + D?, E.F?, *G*?, H] not-> I\nF(A? -> B, C?)\n(A? -> B)? -> C\nA -> B ~> C? -> D")
+	f, err := Parse("[[X]]\nA? -> B?\nA -> B? -> C\n[A?, F()?, C + D?, E.F?, *G*?, H] x-> I\nF(A? -> B, C?)\n(A? -> B)? -> C\nA -> B ~> C? -> D")
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	both, chain := es[0].Relation.Terms, es[1].Relation.Terms
-	if !both[0].Items[0].Uncertain || !both[1].Items[0].Uncertain ||
-		chain[0].Items[0].Uncertain || !chain[1].Items[0].Uncertain || chain[2].Items[0].Uncertain {
+	if both[0].Items[0].Uncertainty != Uncertain || both[1].Items[0].Uncertainty != Uncertain ||
+		chain[0].Items[0].Uncertainty != NoUncertainty || chain[1].Items[0].Uncertainty != Uncertain || chain[2].Items[0].Uncertainty != NoUncertainty {
 		t.Fatal(both, chain)
 	}
 	for i, item := range es[2].Left.Items {
-		if item.Uncertain != (i < 5) {
+		if (item.Uncertainty == Uncertain) != (i < 5) {
 			t.Fatal(item)
 		}
 	}
 	args := es[3].Left.Items[0].Atoms[0].Arguments
-	nom := es[4].Left.Items[0]
-	if !args[0].Relation.Terms[0].Items[0].Uncertain || !args[1].Uncertain ||
-		!nom.Uncertain || !nom.Atoms[0].Nominal.Terms[0].Items[0].Uncertain ||
-		!es[5].RightRelation.Terms[0].Items[0].Uncertain {
+	relationTerm := es[4].Left.Items[0]
+	if args[0].Relation.Terms[0].Items[0].Uncertainty != Uncertain || args[1].Uncertainty != Uncertain ||
+		relationTerm.Uncertainty != Uncertain || relationTerm.Atoms[0].RelationTerm.Terms[0].Items[0].Uncertainty != Uncertain ||
+		es[5].RightRelation.Terms[0].Items[0].Uncertainty != Uncertain {
 		t.Fatal(es)
 	}
 	for _, s := range []string{"A ? -> B", "A? + B -> C", "[A, B]? -> C", "?? ? -> B", "A? = B", "A?=[B]", "F()?", "F(A? = [B])", "F([A?])", "A? ~> B", "A ~> B?", "(A + B?) -> C"} {
@@ -551,7 +558,7 @@ func TestUncertainLeftTerms(t *testing.T) {
 func TestUncertainValues(t *testing.T) {
 	f, err := Parse(`[[例]]
 人物 := 所有者(鍵)?
-影 not-> [火 + 人形?, **時計 - 針**?, 壁]
+影 x-> [火 + 人形?, **時計 - 針**?, 壁]
 F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 	if err != nil {
 		t.Fatal(err)
@@ -559,15 +566,15 @@ F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	call := es[0].Relation.Terms[1].Items[0]
 	items := es[1].Relation.Terms[1].Items
-	if !call.Uncertain || call.Atoms[0].Arguments[0].Uncertain ||
-		!items[0].Uncertain || len(items[0].Atoms) != 2 || !items[1].Uncertain ||
-		!items[1].Atoms[1].Absent || items[2].Uncertain {
+	if call.Uncertainty != Uncertain || call.Atoms[0].Arguments[0].Uncertainty != NoUncertainty ||
+		items[0].Uncertainty != Uncertain || len(items[0].Atoms) != 2 || items[1].Uncertainty != Uncertain ||
+		!items[1].Atoms[1].Absent || items[2].Uncertainty != NoUncertainty {
 		t.Fatalf("uncertain items: %+v %+v", call, items)
 	}
 	args := es[2].Left.Items[0].Atoms[0].Arguments
-	if !args[0].Uncertain || args[0].Term.Items[0].Atoms[0].Arguments == nil ||
-		!args[1].Uncertain || len(args[1].Term.Items[0].Atoms) != 2 ||
-		args[2].Uncertain || !args[2].Term.Items[0].Atoms[0].Arguments[0].Uncertain {
+	if args[0].Uncertainty != Uncertain || args[0].Term.Items[0].Atoms[0].Arguments == nil ||
+		args[1].Uncertainty != Uncertain || len(args[1].Term.Items[0].Atoms) != 2 ||
+		args[2].Uncertainty != NoUncertainty || args[2].Term.Items[0].Atoms[0].Arguments[0].Uncertainty != Uncertain {
 		t.Fatalf("arguments: %+v", args)
 	}
 	for _, s := range []string{"A -> B? + C", "A -> F() ?", "A -> [B, C]?", "A -> ?? ?", "A -> B + C ?"} {
@@ -585,7 +592,7 @@ func TestPrivation(t *testing.T) {
 描画(時計-表示(時刻))
 図 -> [時計-針, "A-B"]
 時計-針->静止
-時計 not-> 針`)
+時計 x-> 針`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -611,7 +618,7 @@ func TestPrivation(t *testing.T) {
 	if !items[0].Atoms[1].Absent || items[1].Atoms[0].Name.Parts[0] != "A-B" {
 		t.Fatalf("unexpected list: %+v", items)
 	}
-	if entries[5].Relation.Operators[0].Negated || !entries[6].Relation.Operators[0].Negated {
+	if entries[5].Relation.Operators[0].Kind != "->" || entries[6].Relation.Operators[0].Kind != "x->" {
 		t.Fatal("privation and relation negation must remain distinct")
 	}
 	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B? - C"} {
@@ -622,7 +629,7 @@ func TestPrivation(t *testing.T) {
 }
 
 func TestSimilarityAndMapping(t *testing.T) {
-	f, err := Parse("[[X]]\n父~息子~孫\nA not~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
+	f, err := Parse("[[X]]\n父~息子~孫\nA ~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -632,7 +639,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 		t.Fatalf("unexpected similarity chain: %+v", chain)
 	}
 	list := entries[1].Relation
-	if !list.Operators[0].Negated || !list.Terms[1].Items[1].Uncertain {
+	if list.Operators[0].Kind != "~" || list.Terms[1].Items[1].Uncertainty != Uncertain {
 		t.Fatalf("unexpected similarity list: %+v", list)
 	}
 	m := entries[2]
@@ -664,7 +671,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 }
 
 func TestExemplification(t *testing.T) {
-	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 not:> [帽子, 靴?]")
+	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 :> [帽子, 靴?]")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -679,7 +686,7 @@ func TestExemplification(t *testing.T) {
 		t.Fatalf("unexpected chain: %+v", chain)
 	}
 	list := entries[2].Relation
-	if !list.Operators[0].Negated || list.Operators[0].Kind != ":>" || !list.Terms[1].Items[1].Uncertain {
+	if list.Operators[0].Kind != ":>" || list.Terms[1].Items[1].Uncertainty != Uncertain {
 		t.Fatalf("unexpected example list: %+v", list)
 	}
 	for _, invalid := range []string{"衣服 : > 外套", "衣服 > 外套 :> 旅人の外套, 王の外套"} {
@@ -713,7 +720,7 @@ func TestReviewedGrammar(t *testing.T) {
 		len(child[1].Relation.Terms[1].Items) != 2 {
 		t.Fatalf("unexpected child entries: %+v", child)
 	}
-	for _, body := range []string{"A -> [B,\n]", "not A ~> B", "@ x(y)\nA -> B", "@x (y)\nA -> B",
+	for _, body := range []string{"A -> [B,\n]", "@ x(y)\nA -> B", "@x (y)\nA -> B",
 		"A ~> B {\nC -> D?\n}", "A ~> B {\nC -> D, E\n}", "A-[x] ->B"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)

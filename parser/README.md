@@ -35,9 +35,6 @@ Pass literal source names to `Scope.Entries`. The encoding described below
 applies only to the projected declaration columns.
 
 Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
-When migrating older files, remove trailing `\` markers around operators
-and inside argument lists. Otherwise the backslash can become part of a
-name or description. Join split names and unquoted descriptions on one line.
 
 ## Reference paths
 
@@ -78,7 +75,7 @@ tables := file.Tables()
 for _, statement := range tables.Statements {
     owner := tables.Declarations[statement.OwnerID-1]
     target := tables.Declarations[statement.SchemaID-1]
-    fmt.Println(owner.Name, target.Name, statement.Elements, statement.Status)
+    fmt.Println(owner.Name, target.Name, statement.Elements)
 }
 ```
 
@@ -146,24 +143,24 @@ IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
 are followed by a built-in `Chain` row. Its ordered `Elements` have type
 `"statement"` and refer to the links by `StatementID`. Adjacent links share
 the intermediate occurrence of `??`. Only the chain row carries the whole
-chain's metadata, tags and notes. Each link has its own status.
+chain's metadata, tags and notes. Each link references its own operator schema.
 The first link keeps the list as one element. A chain such as `A | B | C`
-forms one grouped row when every operator is `|` and there are no lists,
-negated links or uncertain items. No `Chain` row is added in that case.
+forms one grouped row when every operator is `|` and there are no lists
+or items marked for uncertainty or prediction. No `Chain` row is added in that case.
 
 Statement metadata
 and annotations apply to the enumeration once. Item notes stay on the items.
 `Statement.Emphasis` holds only the explicit whole-statement level from
 `Entry.Emphasis`. In `**A -> B**` the statement has level 2. In `A -> **[B,C]**`
 only the list has level 2. All rows of an emphasized chain share its level.
-Both `A not-> B` and `A not -> B` negate the relation. Spaces and tabs
-are optional between `not` and the operator. Keep both on the same line.
-For a standalone application, write `not F(A)`.
-Every `Statement.Status` is `positive` or `negative`. Only a link or standalone
-application explicitly negated by `not` is `negative`. Definitions, mappings,
-mapping details and `Chain` rows are always `positive`. Evaluate uncertainty
-for each pair using `Element.Uncertain` on its items. The `?` marker leaves
-the row's status unchanged. Keep the original tree for source
+
+The four negative arrows `x->`, `x=>`, `x-->` and `x==>` have their own
+built-in schema IDs. Write whitespace before the arrow and keep the
+lowercase `x` attached. In `A x-[R]-> B`, `Operator.Kind` is `x-->`
+and `Operator.Label` is `R`. In `A x=[F()]=> B`, the kind is `x==>`.
+Check each item's `Element.Uncertainty` independently of the operator.
+
+Keep the original tree for source
 details such as empty enumerations, which produce no rows. Treat shared
 metadata and paths as read-only.
 
@@ -202,20 +199,18 @@ absence of the head local to the horse.
 Lists preserve order and duplicates. `A -> []` records zero associations.
 `A ->` is a syntax error. Read a chain one link at a time.
 In `[A, B] -> C -> D`, only the first link expands, so `C -> D` occurs once.
-`Item.Uncertain` preserves `?` on either side. In `A -> B? -> C`, both
+`Item.Uncertainty` distinguishes `NoUncertainty` (A), `Uncertain` (A?) and `Prediction` (?A). In `A -> B? -> C`, both
 links share the marked item in `Relation.Terms[1]`.
 The same holds for `A -> ?? -> B`. Both links share one unknown term.
 Separate statements `A -> ??` and `?? -> B` retain independent occurrences.
 
 `Parse` returns a syntax tree in source order, with positions on entries and
 annotations. Relations retain their terms and operators, including lists,
-chains, labels, negation and uncertainty. Tags and comments are available on their
+chains, labels, negative arrows and uncertainty. Tags and comments are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
 
 Place metadata above a statement and tags and comments at its end or on
-consecutive lines below it. When migrating older files, move standalone
-annotations below their intended target, including list items. Put all tags
-before the first `##`. A blank line ends attachment. A line with just `##`
+consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment. A line with just `##`
 keeps an empty comment (`Annotation.HasComment`).
 Doc comments are stored in `DocComments` on their world, realm, theme, section,
 or enclosing `define` entry. `Realm.Header` exposes the first realm Doc comment.
@@ -234,9 +229,9 @@ Use `SynonymPath` to distinguish literal dots from path separators.
 Both fields are empty for multiple
 synonyms. A description preserves quotation marks. A parameter reference uses
 `Entry.ParameterRef`. `Bind` compares synonym lists in order, component by component.
-`Item.Uncertain` applies to the whole item, including applications and
+`Item.Uncertainty` applies to the whole item, including applications and
 combinations. A direct argument such as `F(G()?)` preserves the application
-in `Argument.Term` and sets `Argument.Uncertain`.
+in `Argument.Term` and sets `Argument.Uncertainty`.
 `Annotation.Tags` stores tag names in source order, including duplicates.
 For `#寓話 #教訓 ## 太陽との対照は #教訓 を参照`, the tags are `寓話` and `教訓`.
 `Annotation.Text` contains only `太陽との対照は #教訓 を参照`. Use `##` for comments, including those without tags.
@@ -247,12 +242,12 @@ for a name or application, the item for a whole combination or unknown,
 the term for a whole list, and the argument for a simple name in a call.
 Repeated theme and section headings remain in source order.
 
-A parenthesized relation such as `(A -> B)` is an `Atom.Nominal`. Its
-`nominalization` element contains a single `relation` element. The parser
+A parenthesized relation such as `(A -> B)` is a `Atom.RelationTerm`. Its
+`relation_term` element contains a single `relation` element. The parser
 keeps it inside the term without asserting it. In `X = (A -> B)`, the parser
 stores the literal text `(A -> B)` in the definition’s `Description` field.
 In `claim(A -> B)` the argument uses `Argument.Relation`. In `claim((A -> B))`
-it uses `Argument.Term` with an `Atom.Nominal`. Neither adds an outer entry.
+it uses `Argument.Term` with a `Atom.RelationTerm`. Neither adds an outer entry.
 An inner list stays inside the parenthesized relation, and the parser preserves operand order.
 
 A `define` entry represents a schema declaration. The schema can be concrete or abstract.

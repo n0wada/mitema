@@ -19,11 +19,11 @@ F(**"A*B"**?)
 		t.Fatalf("wrong emphasis scope: %+v", r)
 	}
 	list := entries[1].Relation.Terms[1]
-	if list.Emphasis != StronglyEmphasized || !list.Items[0].Uncertain || list.Items[0].Atoms[0].Emphasis != Emphasized || list.Items[1].Atoms[0].Name.Parts[0] != "**" || list.Items[1].Atoms[0].Emphasis != NoEmphasis || !list.Items[2].Unknown || list.Items[2].Emphasis != Emphasized {
+	if list.Emphasis != StronglyEmphasized || list.Items[0].Uncertainty != Uncertain || list.Items[0].Atoms[0].Emphasis != Emphasized || list.Items[1].Atoms[0].Name.Parts[0] != "**" || list.Items[1].Atoms[0].Emphasis != NoEmphasis || !list.Items[2].Unknown || list.Items[2].Emphasis != Emphasized {
 		t.Fatalf("wrong list: %+v", list)
 	}
 	a := entries[2].Left.Items[0].Atoms[0].Arguments[0]
-	if a.Name != "A*B" || a.Emphasis != StronglyEmphasized || !a.Uncertain {
+	if a.Name != "A*B" || a.Emphasis != StronglyEmphasized || a.Uncertainty != Uncertain {
 		t.Fatalf("wrong argument: %+v", a)
 	}
 	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != "*注釈*" {
@@ -52,12 +52,12 @@ A -> *****[****B****?, ***??***, "******"]*****
 		t.Fatalf("wrong name or combination emphasis: %+v", r)
 	}
 	list := entries[1].Relation.Terms[1]
-	if list.Emphasis != EmphasisLevel5 || !list.Items[0].Uncertain || list.Items[0].Atoms[0].Emphasis != EmphasisLevel4 || !list.Items[1].Unknown || list.Items[1].Emphasis != EmphasisLevel3 || list.Items[2].Atoms[0].Name.Parts[0] != "******" {
+	if list.Emphasis != EmphasisLevel5 || list.Items[0].Uncertainty != Uncertain || list.Items[0].Atoms[0].Emphasis != EmphasisLevel4 || !list.Items[1].Unknown || list.Items[1].Emphasis != EmphasisLevel3 || list.Items[2].Atoms[0].Name.Parts[0] != "******" {
 		t.Fatalf("wrong list emphasis: %+v", list)
 	}
 	call := entries[2].Left.Items[0].Atoms[0]
 	arg := call.Arguments[0]
-	if call.Emphasis != EmphasisLevel5 || arg.Emphasis != EmphasisLevel3 || !arg.Uncertain {
+	if call.Emphasis != EmphasisLevel5 || arg.Emphasis != EmphasisLevel3 || arg.Uncertainty != Uncertain {
 		t.Fatalf("wrong call or argument emphasis: %+v", call)
 	}
 	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != "******注釈******" {
@@ -84,7 +84,7 @@ func TestWholeRelationEmphasis(t *testing.T) {
 **A -> B**
 **A** -> B
 @source(book)
-*** **[A,B]** not-> *****[*C*,D?]***** *** #tag
+*** **[A,B]** x-> *****[*C*,D?]***** *** #tag
     ## note
 ****A -> B
     => C****
@@ -116,7 +116,7 @@ define G(X) {
 	}
 	r := rows[2]
 	if r.Elements[0].Emphasis != 2 || r.Elements[1].Emphasis != 5 || r.Elements[1].Elements[0].Emphasis != 1 ||
-		r.Status != "negative" || r.Tags[0] != "tag" || r.Notes[0] != "note" || r.Metadata[0].Value != "book" {
+		r.Tags[0] != "tag" || r.Notes[0] != "note" || r.Metadata[0].Value != "book" {
 		t.Fatal(r)
 	}
 }

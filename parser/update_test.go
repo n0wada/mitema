@@ -74,7 +74,7 @@ A -> [
  B, ## item
  C?, D
 ] #tag ## whole
-**[A,B]** not-> ***[C,D]***
+**[A,B]** x-> ***[C,D]***
 A -> B, C`)
 	if err != nil {
 		t.Fatal(err)
@@ -85,10 +85,10 @@ A -> B, C`)
 	}
 	r := rows[2]
 	items := r.Elements[1].Elements
-	if len(items) != 3 || !items[1].Uncertain || r.Status != "positive" || strings.Join(r.Notes, "") != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Notes[0] != "item" || len(items[1].Notes) != 0 {
+	if len(items) != 3 || items[1].Uncertainty != mitema.Uncertain || strings.Join(r.Notes, "") != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Notes[0] != "item" || len(items[1].Notes) != 0 {
 		t.Fatal(r)
 	}
-	if rows[3].Emphasis != 0 || rows[3].Elements[1].Emphasis != 3 || rows[3].Elements[0].Emphasis != 2 || rows[3].Status != "negative" || len(rows[4].Elements[1].Elements) != 2 {
+	if rows[3].Emphasis != 0 || rows[3].Elements[1].Emphasis != 3 || rows[3].Elements[0].Emphasis != 2 || len(rows[4].Elements[1].Elements) != 2 {
 		t.Fatal(rows)
 	}
 }

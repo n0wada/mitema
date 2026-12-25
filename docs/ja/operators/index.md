@@ -18,4 +18,11 @@
 - [`+` 組み合わせ](./combination)　`家 + 庭 -> 夏休み`
 - [`-` 欠如](./absence)　`時計 - 針 => 時間の停止`
 
+## [否定形のある矢印](../advanced/negation)
+
+- `x->` 連想の否定　`鳩 x-> 平和`
+- `x=>` 象徴の否定　`鳩 x=> 平和`
+- `x-->` 関係の否定　`太郎 x-[会う]-> 花子`
+- `x==>` 変化の否定　`蛹 x=[羽化]=> 蝶`
+
 [用例集を読む](https://github.com/n0wada/mitema/blob/main/training/operators.ja.mitema)

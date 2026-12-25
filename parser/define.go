@@ -8,7 +8,7 @@ import (
 )
 
 func plainName(t Term) string {
-	if t.List || len(t.Items) != 1 || t.Items[0].Uncertain || len(t.Items[0].Atoms) != 1 {
+	if t.List || len(t.Items) != 1 || t.Items[0].Uncertainty != NoUncertainty || len(t.Items[0].Atoms) != 1 {
 		return ""
 	}
 	a := t.Items[0].Atoms[0]
@@ -138,7 +138,7 @@ func (p *parser) argumentValue(pattern bool) (Argument, error) {
 			SynonymPaths: paths, SynonymAnnotations: annotations,
 		}}, nil
 	}
-	if isOp(p.tok.syntax()) || p.tok.syntax() == "not" {
+	if isOp(p.tok.syntax()) {
 		r, err := p.relation(left, argumentRelation)
 		return Argument{Relation: &r}, err
 	}
@@ -149,15 +149,15 @@ func (p *parser) directArgument(left Term) (Argument, error) {
 	if left.List && left.hasUncertainItem() {
 		return Argument{}, p.errorf("直接の引数のリスト内に ? は付けられません")
 	}
-	if !left.List && left.Items[0].Uncertain {
+	if !left.List && left.Items[0].Uncertainty != NoUncertainty {
 		if len(left.Items[0].Atoms) > 1 || left.Items[0].Atoms[0].Arguments != nil || len(left.Items[0].Atoms[0].Name.Parts) == 0 {
-			return Argument{Term: &left, Uncertain: true}, nil
+			return Argument{Term: &left, Uncertainty: left.Items[0].Uncertainty}, nil
 		}
 		atom := left.Items[0].Atoms[0]
 		if !atom.Name.simple() {
 			return Argument{}, p.errorf("引数の ? は名前に付けてください")
 		}
-		return Argument{Name: atom.Name.Parts[0], Uncertain: true, Emphasis: atom.Emphasis}, nil
+		return Argument{Name: atom.Name.Parts[0], Uncertainty: left.Items[0].Uncertainty, Emphasis: atom.Emphasis}, nil
 	}
 	if !left.List && left.Items[0].Unknown {
 		return Argument{}, p.errorf("不明の定数を直接の引数にはできません")
@@ -197,7 +197,7 @@ func (p *parser) declaration() (Entry, error) {
 			}
 		case arg.Definition != nil:
 			params = []string{plainName(arg.Definition.Left)}
-		case !arg.Uncertain:
+		case arg.Uncertainty == NoUncertainty:
 			params = []string{arg.Name}
 		default:
 			return e, p.errorf("仮引数に ? は付けられません")

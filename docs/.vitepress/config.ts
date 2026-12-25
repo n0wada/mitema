@@ -49,6 +49,9 @@ const sidebar = [
       { text: '概念の整理', link: '/ja/examples/concepts' },
       { text: '類推と比喩', link: '/ja/examples/analogy' },
       { text: 'アイデアの発想', link: '/ja/examples/ideas' },
+      { text: 'ハンバーガーショップの新人教育', link: '/ja/examples/burger-shop' },
+      { text: '学校演劇の引き継ぎ', link: '/ja/examples/school-play' },
+      { text: 'スーパーマーケットの分業', link: '/ja/examples/supermarket' },
     ],
   },
   {

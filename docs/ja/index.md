@@ -41,6 +41,9 @@
 - [概念の整理](/ja/examples/concepts)
 - [類推と比喩](/ja/examples/analogy)
 - [アイデアの発想](/ja/examples/ideas)
+- [ハンバーガーショップの新人教育](/ja/examples/burger-shop)
+- [学校演劇の引き継ぎ](/ja/examples/school-play)
+- [スーパーマーケットの分業](/ja/examples/supermarket)
 
 ## リファレンス
 

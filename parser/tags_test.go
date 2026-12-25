@@ -94,7 +94,7 @@ func TestPredicationTag(t *testing.T) {
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	for i, e := range es[:2] {
 		item := e.Relation.Terms[1].Items[0]
-		if !slices.Equal(item.Atoms[0].Name.Parts, []string{"#翼"}) || item.Uncertain != (i == 1) {
+		if !slices.Equal(item.Atoms[0].Name.Parts, []string{"#翼"}) || (item.Uncertainty == Uncertain) != (i == 1) {
 			t.Fatalf("tag term: %+v", item)
 		}
 	}

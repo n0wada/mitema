@@ -45,7 +45,7 @@ X -> C
 func TestOverloadResolution(t *testing.T) {
 	f := parseOverloads(t, `F(A => B)
 F(A -> B)
-F(A not-> B)
+F(A x-> B)
 F(A -[see]-> B)
 F(A <> B)
 F(A,B)
@@ -54,7 +54,7 @@ F((A = [B]))
 F((A => B))
 define F(X => Y) like symbol
 define F(X -> Y) like association
-define F(X not-> Y) like negative
+define F(X x-> Y) like negative
 define F(X -[see]-> Y) like labelled
 define F(X,Y) like pair
 define F(X = [B]) like synonym

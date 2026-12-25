@@ -9,8 +9,8 @@ import (
 func TestLineContinuation(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"北風\n -> 寒さ\n => 孤独", "北風 -> 寒さ => 孤独"},
-		{"A ->\n B\n not-> C", "A -> B not-> C"},
-		{"A\n not->\n B", "A not-> B"},
+		{"A ->\n B\n x-> C", "A -> B x-> C"},
+		{"A\n x->\n B", "A x-> B"},
 		{"序盤 ==> 中盤\n ==> いれかえ(\n[B,C],\nD\n) ==> 終盤", "序盤 ==> 中盤 ==> いれかえ([B,C], D) ==> 終盤"},
 		{"人間\n + (馬 -\n 頭)\n => ケンタウロス", "人間 + (馬 - 頭) => ケンタウロス"},
 		{"A +\n B\n - C -> D", "A + B - C -> D"},
@@ -41,12 +41,12 @@ func TestLineContinuation(t *testing.T) {
 }
 
 func TestContinuationBoundaries(t *testing.T) {
-	f, err := Parse("[[X]]\nA -> B\n => C\n #tag\n ## text\nnot F()\n説明 = 前半 \\\n次 = \"前半 \\\n後半\" ## 注釈 \\\n---- S\n=== R\n[[Y]]\nG()")
+	f, err := Parse("[[X]]\nA -> B\n => C\n #tag\n ## text\nF()\n説明 = 前半 \\\n次 = \"前半 \\\n後半\" ## 注釈 \\\n---- S\n=== R\n[[Y]]\nG()")
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	if len(f.Worlds) != 2 || len(es) != 4 || len(es[0].Annotations) != 2 || !es[1].Negated ||
+	if len(f.Worlds) != 2 || len(es) != 4 || len(es[0].Annotations) != 2 || es[1].Kind != "application" ||
 		es[2].Description != "前半 \\" || es[3].Description != "\"前半 \\\n後半\"" || es[3].Annotations[0].Text != "注釈 \\" {
 		t.Fatal(es)
 	}

@@ -43,29 +43,38 @@ const (
 	EmphasisLevel5
 )
 
+// Uncertainty records the marker on a whole item or argument.
+type Uncertainty string
+
+const (
+	NoUncertainty Uncertainty = ""
+	Uncertain     Uncertainty = "uncertain"  // A?
+	Prediction    Uncertainty = "prediction" // ?A
+)
+
 // Argument keeps simple names in Name. For other shapes exactly one pointer is set.
 type Argument struct {
-	Keyword    string // Empty for positional arguments.
-	Emphasis   Emphasis
-	Term       *Term
-	Relation   *Relation
-	Definition *ArgumentDefinition
-	Name       string
-	Uncertain  bool
+	Keyword     string // Empty for positional arguments.
+	Emphasis    Emphasis
+	Term        *Term
+	Relation    *Relation
+	Definition  *ArgumentDefinition
+	Name        string
+	Uncertainty Uncertainty
 }
 type Atom struct {
-	Group     *Item     // A parenthesized combination, preserving its own signs.
-	Nominal   *Relation // A parenthesized relation used as a term, without asserting it.
-	Emphasis  Emphasis
-	Absent    bool // Preceded by - in a combination.
-	Name      Name
-	Arguments []Argument // nil for a bare name, non-nil for a call (including F()).
+	Group        *Item     // A parenthesized combination, preserving its own signs.
+	RelationTerm *Relation // A parenthesized relation used as a term, without asserting it.
+	Emphasis     Emphasis
+	Absent       bool // Preceded by - in a combination.
+	Name         Name
+	Arguments    []Argument // nil for a bare name, non-nil for a call (including F()).
 }
 type Item struct {
 	Emphasis    Emphasis
 	Unknown     bool // An occurrence of ??, with no name or implied identity.
 	Atoms       []Atom
-	Uncertain   bool
+	Uncertainty Uncertainty
 	Annotations []Annotation
 }
 type Term struct {
@@ -77,7 +86,6 @@ type Operator struct {
 	Kind, Label      string
 	LabelCall        bool  // The transformation label is an application.
 	LabelApplication *Atom // The application, including its arguments, when LabelCall is true.
-	Negated          bool
 }
 type Relation struct {
 	Terms     []Term
@@ -124,7 +132,6 @@ type Entry struct {
 	Right              Term
 	RightRelation      *Relation
 	Children           []Entry
-	Negated            bool
 	Position           Position
 }
 type Section struct {
@@ -238,35 +245,34 @@ func (p *parser) scanWord() {
 	}
 }
 
+func (t token) canEndTerm() bool {
+	op := t.syntax()
+	return t.kind == "name" || t.kind == "quoted" || op == ")" || op == "]" || op == "?" || op == "??" || t.emphasis() != NoEmphasis
+}
+
 // A line break can separate an operator from either operand. Scan the
 // next token before deciding, so world/realm markers and quoted names
 // cannot be mistaken for operators. Never look past a blank line.
 func (p *parser) next() error {
 	prev := p.tok
-	if err := p.scan(); err != nil || p.tok.kind != "nl" {
+	if err := p.scanAfter(prev); err != nil || p.tok.kind != "nl" {
 		return err
 	}
 	op := prev.syntax()
-	if prev.joinsComponents() || op == "~>" || (isOp(op) && op != "-[" && op != "=[") {
+	if prev.joinsComponents() || op == "~>" || (isOp(op) && !strings.HasSuffix(op, "[")) {
 		// Preserve := as the preceding token for a #name operand.
 		p.tok = prev
 		return p.scan()
 	}
-	if prev.kind != "name" && prev.kind != "quoted" && op != ")" && op != "]" &&
-		op != "?" && op != "??" && prev.emphasis() == NoEmphasis {
+	if !prev.canEndTerm() {
 		return nil
 	}
 	look := *p
-	if look.scan() != nil {
+	if look.scanAfter(prev) != nil {
 		return nil
 	}
 	t := look.tok
-	if t.syntax() == "not" {
-		after := look
-		if after.scan() == nil && isOp(after.tok.syntax()) && !after.startsDefinition() {
-			*p = look
-		}
-	} else if t.joinsComponents() || t.syntax() == "~>" || (isOp(t.syntax()) && !look.startsDefinition()) {
+	if t.joinsComponents() || t.syntax() == "~>" || (isOp(t.syntax()) && !look.startsDefinition()) {
 		*p = look
 	}
 	return nil
@@ -284,6 +290,12 @@ func (p *parser) skipBreaks() error {
 }
 
 func (p *parser) scan() error {
+	return p.scanAfter(token{})
+}
+
+// A negative arrow can only follow a left operand separated by whitespace.
+// Keep x as a name in x->y, box->y and F( x->y).
+func (p *parser) scanAfter(prev token) error {
 	p.skipSpace()
 	pos := Position{p.line, p.col}
 	start := p.off
@@ -383,6 +395,15 @@ func (p *parser) scan() error {
 		p.tok = token{text: p.src[start:end], kind: "symbol", pos: pos, end: end}
 		return nil
 	}
+	if c == 'x' && start > prev.end && prev.canEndTerm() {
+		for _, arrow := range []string{"x-->", "x==>", "x-[", "x=[", "x->", "x=>"} {
+			if strings.HasPrefix(p.src[start:], arrow) {
+				p.advance(len(arrow))
+				p.tok = token{text: arrow, kind: "symbol", pos: pos, end: p.off}
+				return nil
+			}
+		}
+	}
 	for _, op := range []string{"~>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", "::", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
@@ -444,13 +465,6 @@ func (p *parser) readName(stopAtAs bool) (string, error) {
 	for p.tok.kind == "name" {
 		if stopAtAs && p.tok.syntax() == "as" {
 			break
-		}
-		// Leave "not" for the relation parser only when it introduces an operator.
-		if p.tok.syntax() == "not" {
-			look := *p
-			if look.next() == nil && isOp(look.tok.syntax()) {
-				break
-			}
 		}
 		b.WriteByte(' ')
 		b.WriteString(p.tok.text)
@@ -537,7 +551,7 @@ func (p *parser) parenthesized() (Atom, error) {
 	if err != nil {
 		return Atom{}, err
 	}
-	if !left.List && !left.Items[0].Uncertain && len(left.Items[0].Atoms) > 1 && (p.tok.kind == "nl" || p.tok.syntax() == ")") {
+	if !left.List && left.Items[0].Uncertainty == NoUncertainty && len(left.Items[0].Atoms) > 1 && (p.tok.kind == "nl" || p.tok.syntax() == ")") {
 		if err := p.skipBreaks(); err != nil {
 			return Atom{}, err
 		}
@@ -550,7 +564,7 @@ func (p *parser) parenthesized() (Atom, error) {
 	if err := p.skipBreaks(); err != nil {
 		return Atom{}, err
 	}
-	return Atom{Nominal: &r}, p.expect(")")
+	return Atom{RelationTerm: &r}, p.expect(")")
 }
 
 func (p *parser) callArguments(formal bool) ([]Argument, error) {
@@ -646,6 +660,16 @@ func (p *parser) component() (Item, error) {
 }
 
 func (p *parser) item() (Item, error) {
+	prediction := p.tok.syntax() == "?"
+	if prediction {
+		pos := p.tok.pos
+		if err := p.next(); err != nil {
+			return Item{}, err
+		}
+		if p.tok.pos.Line != pos.Line || p.tok.pos.Column != pos.Column+1 {
+			return Item{}, p.errorf("? は項の先頭に密着させてください")
+		}
+	}
 	i, e := p.component()
 	if e != nil {
 		return i, e
@@ -668,14 +692,19 @@ func (p *parser) item() (Item, error) {
 		part.Atoms[0].Absent = op == "-"
 		i.Atoms = append(i.Atoms, part.Atoms[0])
 	}
-	if p.tok.syntax() == "?" {
+	if prediction {
+		if i.Unknown || p.tok.syntax() == "?" {
+			return i, p.errorf("予測に ?? や末尾の ? は使えません")
+		}
+		i.Uncertainty = Prediction
+	} else if p.tok.syntax() == "?" {
 		if !p.adjacent() {
 			return i, p.errorf("? は項の末尾に密着させてください")
 		}
 		if i.Unknown {
 			return i, p.errorf("この項に ? は付けられません")
 		}
-		i.Uncertain = true
+		i.Uncertainty = Uncertain
 		e = p.next()
 	}
 	return i, e
@@ -693,14 +722,13 @@ func (p *parser) startsList() bool {
 
 func (t Term) hasUncertainItem() bool {
 	for _, i := range t.Items {
-		if i.Uncertain {
+		if i.Uncertainty != NoUncertainty {
 			return true
 		}
 	}
 	return false
 }
 
-// A mapping of terms does not carry a relation status.
 func (p *parser) mappingTerm() (Term, error) {
 	t, err := p.term(false)
 	if err == nil && t.hasUncertainItem() {
@@ -808,27 +836,20 @@ func (p *parser) listGap(notes *[]Annotation) error {
 
 func (p *parser) op() (Operator, bool, error) {
 	var o Operator
-	if p.tok.syntax() == "not" {
-		o.Negated = true
-		// Allow horizontal whitespace without continuing onto the next line.
-		if e := p.scan(); e != nil {
-			return o, false, e
-		}
-		if p.tok.kind == "nl" {
-			return o, false, p.errorf("not と関係演算子の間では改行できません")
-		}
-	}
 	switch p.tok.syntax() {
-	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>":
+	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "x->", "x=>", "x-->", "x==>":
 		o.Kind = p.tok.text
 		return o, true, p.next()
-	case "-[", "=[":
-		start := p.tok.text
+	case "-[", "=[", "x-[", "x=[":
+		start, negative := strings.CutPrefix(p.tok.text, "x")
 		o.Kind = "-->"
 		end := "->"
 		if start == "=[" {
 			o.Kind = "==>"
 			end = "=>"
+		}
+		if negative {
+			o.Kind = "x" + o.Kind
 		}
 		if e := p.next(); e != nil {
 			return o, false, e
@@ -861,9 +882,6 @@ func (p *parser) op() (Operator, bool, error) {
 			return o, false, e
 		}
 		return o, true, nil
-	}
-	if o.Negated {
-		return o, false, p.errorf("not の後に演算子が必要です")
 	}
 	return o, false, nil
 }
@@ -1005,7 +1023,7 @@ func (p *parser) synonymList() ([]Name, [][]Annotation, error) {
 	paths := make([]Name, 0, len(list.Items))
 	annotations := make([][]Annotation, 0, len(list.Items))
 	for _, item := range list.Items {
-		if len(item.Atoms) != 1 || item.Uncertain || item.Atoms[0].Emphasis != NoEmphasis ||
+		if len(item.Atoms) != 1 || item.Uncertainty != NoUncertainty || item.Atoms[0].Emphasis != NoEmphasis ||
 			item.Atoms[0].Arguments != nil || len(item.Atoms[0].Name.Parts) == 0 {
 			return nil, nil, p.errorf("同義語には名前または階層名が必要です")
 		}
@@ -1064,7 +1082,7 @@ func (p *parser) entry() (Entry, error) {
 			return Entry{}, err
 		}
 		left, err := look.term(false)
-		if err == nil && !look.startsDefinition() && (isOp(look.tok.syntax()) || look.tok.syntax() == "not") {
+		if err == nil && !look.startsDefinition() && isOp(look.tok.syntax()) {
 			*p = look
 			r, err := p.relation(left, statementRelation)
 			if err != nil {
@@ -1077,25 +1095,16 @@ func (p *parser) entry() (Entry, error) {
 
 	e := Entry{Position: p.tok.pos}
 	var err error
-	if p.tok.syntax() == "not" {
-		e.Negated = true
-		if err = p.next(); err != nil {
-			return e, err
-		}
-	}
 	e.Left, err = p.term(false)
 	if err != nil {
 		return e, err
 	}
 	definition := p.startsDefinition()
-	relation := isOp(p.tok.syntax()) || p.tok.syntax() == "not"
+	relation := isOp(p.tok.syntax())
 	if (definition || !relation) && e.Left.hasUncertainItem() {
 		return e, p.errorf("未確定の左辺には関係演算子が必要です")
 	}
 	if definition {
-		if e.Negated {
-			return e, p.errorf("定義を否定できません")
-		}
 		e.Kind = "definition"
 		if p.tok.syntax() == "=" {
 			p.skipSpace()
@@ -1114,9 +1123,6 @@ func (p *parser) entry() (Entry, error) {
 		return e, err
 	}
 	if p.tok.syntax() == "~>" {
-		if e.Negated {
-			return e, p.errorf("対応文を否定できません")
-		}
 		e.Kind = "mapping"
 		if err = p.next(); err != nil {
 			return e, err
@@ -1125,9 +1131,6 @@ func (p *parser) entry() (Entry, error) {
 		return e, err
 	}
 	if relation {
-		if e.Negated {
-			return e, p.errorf("関係の否定は演算子の直前に置いてください")
-		}
 		var r Relation
 		r, err = p.relation(e.Left, statementRelation)
 		if err != nil {
@@ -1184,7 +1187,7 @@ func (p *parser) mapChild() (Entry, error) {
 }
 func isOp(s string) bool {
 	switch s {
-	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "-[", "=[":
+	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "x->", "x=>", "x-->", "x==>", "-[", "=[", "x-[", "x=[":
 		return true
 	}
 	return false

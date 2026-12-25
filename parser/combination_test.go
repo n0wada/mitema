@@ -49,8 +49,8 @@ func TestGroupedCombination(t *testing.T) {
 		t.Fatal(r)
 	}
 	arg := es[2].Left.Items[0].Atoms[0].Arguments[0]
-	if !arg.Uncertain || arg.Term.Items[0].Atoms[0].Group.Atoms[1].Group == nil ||
-		es[3].Relation.Terms[1].Items[0].Atoms[0].Nominal == nil {
+	if arg.Uncertainty != Uncertain || arg.Term.Items[0].Atoms[0].Group.Atoms[1].Group == nil ||
+		es[3].Relation.Terms[1].Items[0].Atoms[0].RelationTerm == nil {
 		t.Fatal(arg)
 	}
 	for _, s := range []string{"A -> (B - )", "A -> (B)", "A = [(B + C)]", "A -> B ->", "F(A ->)", "A -> B ~> C ->"} {

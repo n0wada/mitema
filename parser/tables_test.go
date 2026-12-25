@@ -258,7 +258,7 @@ A -> ?? -> B`)
 func TestMixedChainTables(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
 A -> B > C
-A | B | C not=> D`)
+A | B | C x=> D`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ A | B | C not=> D`)
 	for _, group := range [][]mitema.Statement{rows[:3], rows[3:]} {
 		chain := group[len(group)-1]
 		schema := tables.Declarations[chain.SchemaID-1]
-		if schema.Kind != "builtin" || schema.Name != "Chain" || chain.Status != "positive" || len(chain.Elements) != len(group)-1 {
+		if schema.Kind != "builtin" || schema.Name != "Chain" || len(chain.Elements) != len(group)-1 {
 			t.Fatal(chain)
 		}
 		for i, ref := range chain.Elements {
@@ -279,9 +279,9 @@ A | B | C not=> D`)
 			}
 		}
 	}
-	for i, op := range []string{"->", ">", "Chain", "|", "|", "=>", "Chain"} {
+	for i, op := range []string{"->", ">", "Chain", "|", "|", "x=>", "Chain"} {
 		r := rows[i]
-		if tables.Declarations[r.SchemaID-1].Name != op || (r.Status == "negative") != (i == 5) {
+		if tables.Declarations[r.SchemaID-1].Name != op {
 			t.Fatal(i, r)
 		}
 	}
@@ -303,7 +303,7 @@ define F(A => B, C) {
 A -> ??
 ?? -> C
 A -> []
-A not-> B?
+A x-> B?
 A | B | C
 F(A => B, G([X,Y]))
 A ~> B {
@@ -328,8 +328,8 @@ A ~> B {
 	if owner.Realm != "R" || owner.Theme != "T" || owner.Subsections[0] != "X" || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Notes[0] != "note" || rows[2].Metadata[0].Value != "test" {
 		t.Fatal("scope, ordering or annotations")
 	}
-	if rows[5].Status != "negative" || len(rows[6].Elements) != 3 {
-		t.Fatal("status or grouping")
+	if tables.Declarations[rows[5].SchemaID-1].Name != "x->" || len(rows[6].Elements) != 3 {
+		t.Fatal("schema or grouping")
 	}
 	if rows[9].OwnerID != owner.ID || rows[9].SchemaID != rows[8].SchemaID {
 		t.Fatal("mapping child IDs")
@@ -372,7 +372,7 @@ define G(X) {
 	check(human.Elements[1], "-")
 	fire := rows[2].Elements[1]
 	check(fire, "+")
-	if !fire.Uncertain || fire.Elements[0].Emphasis != 2 || rows[2].Tags[0] != "タグ" {
+	if fire.Uncertainty != mitema.Uncertain || fire.Elements[0].Emphasis != 2 || rows[2].Tags[0] != "タグ" {
 		t.Fatal(fire)
 	}
 	if tables.Declarations[rows[3].OwnerID-1].Name != "G" {
@@ -553,42 +553,35 @@ F(A -> B, (X = [Y]), A + B - C)`)
 	}
 }
 
-func TestStatementStatus(t *testing.T) {
+func TestArrowSchemas(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
 A -> B
-A not-> B
+A x-> B
 A? -> B
-A not-> B?
+A x-> B?
 A = text
 A ~> B {
  C -> D
- E not-> F ~> G -> H
+ E x-> F ~> G -> H
 }
 F(A)
-not F(A)
 A | B | C
-A not-> B -> C`)
+A x-> B -> C`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := f.Tables().Statements
-	want := []string{
-		"positive", "negative", "positive", "negative",
-		"positive",                         // definition
-		"positive", "positive", "positive", // mapping and both details
-		"positive", "negative", // applications
-		"positive",                         // grouped co-hyponyms
-		"negative", "positive", "positive", // links and Chain
-	}
+	tables := f.Tables()
+	rows := tables.Statements
+	want := []string{"->", "x->", "->", "x->", "=", "~>", "~>", "~>", "F", "|", "x->", "->", "Chain"}
 	if len(rows) != len(want) {
 		t.Fatal(rows)
 	}
 	for i, row := range rows {
-		if row.Status != want[i] {
-			t.Errorf("row %d: got %q, want %q", i, row.Status, want[i])
+		if got := tables.Declarations[row.SchemaID-1].Name; got != want[i] {
+			t.Errorf("row %d: got %q, want %q", i, got, want[i])
 		}
 	}
-	if !rows[2].Elements[0].Uncertain || !rows[3].Elements[1].Uncertain {
+	if rows[2].Elements[0].Uncertainty != mitema.Uncertain || rows[3].Elements[1].Uncertainty != mitema.Uncertain {
 		t.Fatal(rows)
 	}
 }

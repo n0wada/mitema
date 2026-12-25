@@ -55,6 +55,7 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `:=` | Predication. Tag the subject with an attribute or capability. | `traveler := wearing(cloak)`, `bird := #wing` |
 | `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
+| `x->`, `x=>`, `x-->`, `x==>` | Negative association, symbolism, relationship and transformation arrows. Leave a space before the arrow. | `dove x-> peace`, `Taro x-[meets]-> Hanako` |
 
 ## Schema declarations and applications
 
