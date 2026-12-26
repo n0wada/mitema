@@ -928,8 +928,8 @@ A standalone relation containing an empty list on either side generates no row. 
 | Column | Type | Meaning |
 |---|---|---|
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
-| `owner_id` | ID | Owning theme, section or declaration ID |
 | `schema_id` | ID | Target schema ID, including undefined targets |
+| `owner_id` | ID | Owning theme, section or declaration ID |
 | `elements` | Element[] | Actual arguments in source order |
 | `emphasis` | integer | Explicit emphasis on an entire relation statement or standalone application (0–5, default 0) |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
@@ -1057,8 +1057,8 @@ export interface Declaration {
 
 export interface Statement {
   id: ID;
-  owner_id: ID;
   schema_id: ID;
+  owner_id: ID;
   elements: Element[];
   emphasis: Emphasis;
   metadata: Metadata[];

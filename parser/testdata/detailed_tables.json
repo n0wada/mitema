@@ -718,8 +718,8 @@
   "statements": [
     {
       "id": 1,
-      "owner_id": 27,
       "schema_id": 9,
+      "owner_id": 27,
       "elements": [
         {
           "type": "parameter",
@@ -737,8 +737,8 @@
     },
     {
       "id": 2,
-      "owner_id": 24,
       "schema_id": 25,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",
@@ -757,8 +757,8 @@
     },
     {
       "id": 3,
-      "owner_id": 24,
       "schema_id": 26,
+      "owner_id": 24,
       "elements": [
         {
           "keyword": "品物",
@@ -787,8 +787,8 @@
     },
     {
       "id": 4,
-      "owner_id": 24,
       "schema_id": 9,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",
@@ -805,8 +805,8 @@
     },
     {
       "id": 5,
-      "owner_id": 24,
       "schema_id": 17,
+      "owner_id": 24,
       "elements": [
         {
           "type": "unknown"
@@ -824,8 +824,8 @@
     },
     {
       "id": 6,
-      "owner_id": 24,
       "schema_id": 16,
+      "owner_id": 24,
       "elements": [
         {
           "type": "statement",
@@ -860,8 +860,8 @@
     },
     {
       "id": 7,
-      "owner_id": 24,
       "schema_id": 7,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",
@@ -888,8 +888,8 @@
     },
     {
       "id": 8,
-      "owner_id": 24,
       "schema_id": 7,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",
@@ -907,8 +907,8 @@
     },
     {
       "id": 9,
-      "owner_id": 24,
       "schema_id": 27,
+      "owner_id": 24,
       "elements": [
         {
           "type": "list",
@@ -940,8 +940,8 @@
     },
     {
       "id": 10,
-      "owner_id": 24,
       "schema_id": 9,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",
@@ -972,8 +972,8 @@
     },
     {
       "id": 11,
-      "owner_id": 24,
       "schema_id": 27,
+      "owner_id": 24,
       "elements": [
         {
           "type": "list",
@@ -987,8 +987,8 @@
     },
     {
       "id": 12,
-      "owner_id": 24,
       "schema_id": 27,
+      "owner_id": 24,
       "elements": [
         {
           "type": "definition",
@@ -1018,8 +1018,8 @@
     },
     {
       "id": 13,
-      "owner_id": 24,
       "schema_id": 9,
+      "owner_id": 24,
       "elements": [
         {
           "type": "name",

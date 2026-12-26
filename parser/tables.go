@@ -49,8 +49,8 @@ type Declaration struct {
 	Doc      []string
 }
 type Statement struct {
-	OwnerID  int // Owning theme, section or declaration.
 	SchemaID int // Applied schema.
+	OwnerID  int // Owning theme, section or declaration.
 	Row
 	Emphasis Emphasis
 	Elements []Element

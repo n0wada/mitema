@@ -23,7 +23,7 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 	}
 	for i, s := range t.Statements {
 		out.Statements[i] = jsonStatement{
-			ID: s.ID, OwnerID: s.OwnerID, SchemaID: s.SchemaID,
+			ID: s.ID, SchemaID: s.SchemaID, OwnerID: s.OwnerID,
 			Elements: jsonElements(s.Elements), Emphasis: s.Emphasis,
 			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Notes: jsonStrings(s.Notes),
 		}
@@ -51,8 +51,8 @@ type jsonDeclaration struct {
 
 type jsonStatement struct {
 	ID       int            `json:"id"`
-	OwnerID  int            `json:"owner_id"`
 	SchemaID int            `json:"schema_id"`
+	OwnerID  int            `json:"owner_id"`
 	Elements []jsonElement  `json:"elements"`
 	Emphasis Emphasis       `json:"emphasis"`
 	Metadata []jsonMetadata `json:"metadata"`

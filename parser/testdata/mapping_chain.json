@@ -33,32 +33,32 @@
   ],
   "statements": [
     {
-      "id": 1,"owner_id": 1,"schema_id": 2,
+      "id": 1,"schema_id": 2,"owner_id": 1,
       "elements": [{"type": "name","value": "A"},{"type": "name","value": "B"},{"type": "list",
       "elements": [{"type": "statement","statement_id": 2}]}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []
     },
     {
-      "id": 2,"owner_id": 1,"schema_id": 2,
+      "id": 2,"schema_id": 2,"owner_id": 1,
       "elements": [{"type": "name","value": "C"},{"type": "name","value": "D"}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []
     },
     {
-      "id": 3,"owner_id": 1,"schema_id": 3,
+      "id": 3,"schema_id": 3,"owner_id": 1,
       "elements": [{"type": "name","value": "A"},{"type": "unknown"}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []
     },
     {
-      "id": 4,"owner_id": 1,"schema_id": 5,
+      "id": 4,"schema_id": 5,"owner_id": 1,
       "elements": [{"type": "unknown"},{"type": "name","value": "B","uncertain": "uncertain"}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []
     },
     {
-      "id": 5,"owner_id": 1,"schema_id": 4,
+      "id": 5,"schema_id": 4,"owner_id": 1,
       "elements": [{"type": "statement","statement_id": 3},{"type": "statement","statement_id": 4}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []

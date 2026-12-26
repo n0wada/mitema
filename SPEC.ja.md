@@ -928,8 +928,8 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 | 列 | 型 | 内容 |
 |---|---|---|
 | `id` | ID | テーブル内で行を一意に識別する。利用者が書く `@id` メタデータとは独立している |
-| `owner_id` | ID | 所属するテーマ、セクション、または宣言の ID |
 | `schema_id` | ID | 適用先の Declaration 行の ID。未定義でも必ず持つ |
+| `owner_id` | ID | 所属するテーマ、セクション、または宣言の ID |
 | `elements` | Element[] | 記述順の実引数 |
 | `emphasis` | 整数 | 関係文全体または単独の適用文全体に明示した強調度（0～5）。指定なしは 0 |
 | `metadata` | Metadata[] | 名前と任意の値。メタデータ自身に付いた注釈も保持する |
@@ -1057,8 +1057,8 @@ export interface Declaration {
 
 export interface Statement {
   id: ID;
-  owner_id: ID;
   schema_id: ID;
+  owner_id: ID;
   elements: Element[];
   emphasis: Emphasis;
   metadata: Metadata[];
