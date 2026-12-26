@@ -311,8 +311,8 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 	if argument == nil || argument.Operators[0].Kind != "|" || plainName(argument.Terms[0]) != "A|B" {
 		t.Fatalf("unexpected relation argument: %+v", argument)
 	}
-	if _, err := Parse("[[天候]]\n凪 || 嵐"); err == nil {
-		t.Error("accepted a doubled co-hyponym operator")
+	if _, err := Parse("[[天候]]\n凪 | | 嵐"); err == nil {
+		t.Error("accepted consecutive co-hyponym operators")
 	}
 	antonyms := entries[2].Relation
 	if antonyms == nil || len(antonyms.Operators) != 2 ||

@@ -63,6 +63,7 @@ type Argument struct {
 	Uncertainty Uncertainty
 }
 type Atom struct {
+	Resource     string    // Flat external key, distinct from Name.
 	Group        *Item     // A parenthesized combination, preserving its own signs.
 	RelationTerm *Relation // A parenthesized relation used as a term, without asserting it.
 	Emphasis     Emphasis
@@ -114,6 +115,7 @@ const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	Pair               *[2]Cell // Left and right cells of a juxtaposition.
 	Emphasis           Emphasis // Explicit emphasis on the entire relation or standalone call.
 	DocComments        []DocComment
 	Signature          *Atom
@@ -247,7 +249,7 @@ func (p *parser) scanWord() {
 
 func (t token) canEndTerm() bool {
 	op := t.syntax()
-	return t.kind == "name" || t.kind == "quoted" || op == ")" || op == "]" || op == "?" || op == "??" || t.emphasis() != NoEmphasis
+	return t.kind == "name" || t.kind == "quoted" || t.kind == "resource" || op == ")" || op == "]" || op == "?" || op == "??" || t.emphasis() != NoEmphasis
 }
 
 // A line break can separate an operator from either operand. Scan the
@@ -265,6 +267,10 @@ func (p *parser) next() error {
 		return p.scan()
 	}
 	if !prev.canEndTerm() {
+		return nil
+	}
+	// A row starting with || is not a continuation with the | operator.
+	if _, _, ok := splitPair(p.src[p.off:]); ok {
 		return nil
 	}
 	look := *p
@@ -411,7 +417,7 @@ func (p *parser) scanAfter(prev token) error {
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,/+-?:=@\">|~", rune(c)) {
+	if strings.ContainsRune("[](){}.,/+-?:=@\"<>|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
@@ -518,7 +524,27 @@ func (p *parser) dottedName() (Name, error) {
 	return n, nil
 }
 func (p *parser) atom() (Atom, error) {
+	if p.tok.syntax() == "<" {
+		return p.resource()
+	}
 	return p.parseAtom(false)
+}
+
+func (p *parser) resource() (Atom, error) {
+	start := p.tok.pos
+	if err := p.scan(); err != nil {
+		return Atom{}, err
+	}
+	key, err := p.name()
+	if err != nil {
+		return Atom{}, err
+	}
+	if p.tok.syntax() != ">" || p.tok.pos.Line != start.Line {
+		return Atom{}, p.errorf("外部データ参照は <名前> と書いてください")
+	}
+	// The closing > ends an operand, unlike the hyponymy operator.
+	p.tok = token{kind: "resource", text: key, pos: start, end: p.off}
+	return Atom{Resource: key}, p.next()
 }
 
 func (p *parser) parseAtom(formal bool) (Atom, error) {
@@ -1229,6 +1255,13 @@ func (p *parser) nextStatement() error {
 	rest := p.src[p.off:]
 	line := strings.TrimLeft(rest, " \t")
 	if !strings.HasPrefix(line, docDelimiter) {
+		if raw, _, ok := splitPair(line); ok {
+			p.skipSpace()
+			pos := Position{p.line, p.col}
+			p.advance(len(raw))
+			p.tok = token{kind: "pair", text: raw, pos: pos, end: p.off}
+			return nil
+		}
 		return p.next()
 	}
 	indent := len(rest) - len(line)
@@ -1527,6 +1560,11 @@ func Parse(src string) (*File, error) {
 		var e error
 		if block != nil && block.Kind == "mapping" {
 			entry, e = p.mapChild()
+			if e != nil {
+				return nil, e
+			}
+		} else if p.tok.kind == "pair" {
+			entry, e = p.juxtaposition()
 			if e != nil {
 				return nil, e
 			}

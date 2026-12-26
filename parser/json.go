@@ -128,7 +128,7 @@ func projectJSONElement(e Element) jsonElement {
 		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertainty: e.Uncertainty, Tags: e.Tags, Notes: e.Notes,
 	}
 	switch e.Type {
-	case "name", "text", "parameter":
+	case "name", "text", "parameter", "resource":
 		value := e.Value
 		out.Value = &value
 	case "statement":

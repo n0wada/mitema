@@ -290,6 +290,23 @@ Taro -[believes]-> (A -> C)
 
 `claim(A -> B)` passes a relation expression. `claim((A -> B))` passes a parenthesized relation as a single term. At runtime, the argument can be resolved within the call. Neither form registers the inner relation as a separate statement in the enclosing scope. When reading the file, an anonymous expression cannot be referenced directly from outside the call.
 
+### 3.6 External data references
+
+`<North Wind>` denotes a concept grounded in external data. Its name is a lookup key. Do not infer the contents from the spelling of the key. The ordinary name `North Wind`, the quoted name `"<North Wind>"` and the reference `<North Wind>` are distinct terms.
+
+```text
+[[Materials]]
+North Wind ~ <North Wind>
+<Light> <> <Darkness>
+<Room> : [<Chair>, <Desk>]
+Compare(<Chair>, <"Chair.Front">)
+<North Wind> || Recorded on the coast in winter
+```
+
+Enclose one name in angle brackets on a single physical line. Keys are flat, have no namespace and are unaffected by `open` or parameter substitution. Reject `<Chair.Front>` but accept `<"Chair.Front">` as one literal key containing a period. `<>` remains the antonymy operator. References are atoms usable in lists, combinations and actual arguments. A reference alone is not a statement.
+
+Consumers manage the association between keys and data of any format. The parser performs no retrieval and retains unresolved references.
+
 ## 4. Definitions and relations
 
 ### 4.1 Relation operators
@@ -421,6 +438,26 @@ A trailing `?` applies to an entire combination. It cannot mark a whole list or 
 A leading `?` immediately before a term marks it as a **prediction target** whose value or state the runtime estimates from available information. For example, `ball -[landing point]-> ?position` predicts a position and `closed door =[pull]=> ?open door` predicts the state after an action. The parser records the marker and leaves estimation to the runtime.
 
 Prefix and suffix markers are allowed in the same positions and are mutually exclusive. `?A?` is invalid. In `?A + B` the whole combination is predicted. In `[?A, B?]`, A is predicted and the relation involving B is uncertain. Both links in `A -> ?B -> C` share the same prediction target B. Neither a whole list nor `??` can be marked.
+
+### 4.6 Juxtaposition
+
+`||` records an ordered pair without implying any particular relationship or simultaneity. Each row stands alone and requires no column declarations.
+
+```text
+[[Homecoming]]
+[Moving]
+Stop! || Doorframe := stationary
+      || He puts his back against the post.
+[Home]
+I'm home! ||
+Shoes! || Brother -[steps back]-> Threshold
+```
+
+Use exactly one unquoted pair of adjacent vertical bars on a single physical statement line. No continuation is allowed. Trim spaces and tabs from the ends of each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. A single `|` still denotes co-hyponymy. Ignore separators in world and realm declarations, Doc comments and annotations. A trailing `##` comment annotates the entire row.
+
+A whole-cell external data reference retains its type. Do not interpolate references in prose such as `Listen to <North Wind>`. Otherwise, parse each complete cell as a relation statement if possible, otherwise as text. In `A | B || "A > B"`, the left cell is a relation and the right is text. Double quotes around the whole cell force text, including literal separators as in `"A || B"`. Double embedded quotes as in quoted names. A malformed relation can therefore become text.
+
+Emit one Statement for the built-in `||` schema with two ordered Elements of type `text` (empty string for a blank), `resource` or `relation`. Do not expand embedded relations into separate statements.
 
 ## 5. Mappings
 
@@ -767,7 +804,8 @@ A realm's `body` may be empty. Consecutive `doc_line` entries immediately follow
 ### 8.2 Statements and relation expressions
 
 ```ebnf
-entry      ::= definition | relation_statement | mapping | call_statement ;
+entry      ::= definition | relation_statement | mapping | call_statement | juxtaposition ;
+juxtaposition ::= [ CELL ] "||" [ CELL ] ; (* §4.6 *)
 relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
 synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
@@ -803,7 +841,8 @@ name        ::= IDENT | QUOTED_IDENT ;
 model_path  ::= dotted_name | name [ "." name ] "::" name "." dotted_name ;
 path        ::= [ name [ "." name ] "::" ] dotted_name ;
 dotted_name ::= name { "." name } ;
-atom        ::= path | application | relation_term | group ;
+atom        ::= path | resource | application | relation_term | group ;
+resource    ::= "<" name ">" ;
 group       ::= "(" ( factor join factor { join factor } | emphasis plain_sum emphasis ) ")" ;
 relation_term ::= "(" relation ")" ;
 emphasis    ::= "*" | "**" | "***" | "****" | "*****" ;
@@ -961,6 +1000,7 @@ Each Element has a `type` and carries information appropriate to that type.
 | Kind | Information retained |
 |---|---|
 | Name, description, formal parameter | `value` holds a name or original text |
+| External data reference (`resource`) | `value` holds the decoded key without angle brackets or surrounding quotes. No path. |
 | List | `elements` holds the items in source order |
 | Path (`path`) | `path` holds the components. Include `path_world` and `path_realm` only for explicit qualifiers. |
 | Application or definition expression | `schema` and `applied_schema_id` identify the target. `elements` holds arguments or the two sides of the definition. |
@@ -1100,7 +1140,7 @@ interface ElementBase {
 }
 
 export interface ValueElement extends ElementBase {
-  type: "name" | "text" | "parameter";
+  type: "name" | "resource" | "text" | "parameter";
   value: string;
 }
 

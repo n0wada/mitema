@@ -101,6 +101,7 @@ var builtins = []struct{ op, roles, doc string }{
 	{"x=>", "象徴するもの 象徴されるもの", "左辺は右辺の概念を象徴しない。"},
 	{"x-->", "始点 終点", "項どうしの関係を否定する。ラベルは任意。"},
 	{"x==>", "変化前 変化後", "左辺は右辺に変化しない。ラベルは任意。"},
+	{"||", "左 右", "左右の内容を順に併記する。"},
 }
 
 type tableBuilder struct {
@@ -294,6 +295,8 @@ func (b *tableBuilder) name(n Name) Element {
 func (b *tableBuilder) atom(a Atom) Element {
 	var e Element
 	switch {
+	case a.Resource != "":
+		e = Element{Type: "resource", Value: a.Resource}
 	case a.Group != nil:
 		e = b.item(*a.Group)
 	case a.RelationTerm != nil:
@@ -408,6 +411,18 @@ func (b *tableBuilder) emit(es []Entry) {
 		row.Annotations = annotationsOf(e.Annotations)
 		s := Statement{Row: row, Emphasis: e.Emphasis}
 		switch e.Kind {
+		case "juxtaposition":
+			s.SchemaID = b.builtin["||"]
+			for _, c := range e.Pair {
+				el := Element{Type: "text", Value: c.Text}
+				if c.Resource != "" {
+					el = Element{Type: "resource", Value: c.Resource}
+				} else if c.Relation != nil {
+					el = b.relation(c.Relation)
+					el.Emphasis = c.Emphasis
+				}
+				s.Elements = append(s.Elements, el)
+			}
 		case "define":
 			sig := e.Signature
 			b.params = map[string]bool{}
