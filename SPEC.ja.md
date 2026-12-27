@@ -715,17 +715,16 @@ Doc コメント内の「道具」や「人物」は文章の一部で、呼び�
 
 ```text
 [[北風と太陽]]
-@id(contest)
+@topic(競争)
 [競争]
 @focus(goal)
 @source(aesop)
 勝利条件 = 旅人に外套を脱がせること
-@id("north_wind")
 @source(aesop)
 北風 -[強風を吹きつける]-> 旅人
 ```
 
-`@id(contest)` はセクションに、`@focus(goal)` と最初の `@source(aesop)` は勝利条件の定義に付く。`@id("north_wind")` と二つ目の `@source(aesop)` は北風の関係文に付く。子への継承はない。
+`@topic(競争)` はセクションに、`@focus(goal)` と最初の `@source(aesop)` は勝利条件の定義に付く。二つ目の `@source(aesop)` は北風の関係文に付く。子への継承はない。
 
 ### 7.5 テーマとセクションを開き直す場合
 

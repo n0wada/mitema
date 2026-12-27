@@ -715,17 +715,16 @@ Here `@prototype` marks the right side as a typical example of the left side. Th
 
 ```text
 [[The North Wind and the Sun]]
-@id(contest)
+@topic(contest)
 [Contest]
 @focus(goal)
 @source(aesop)
 winning condition = get the traveler to take off his cloak
-@id(north_wind)
 @source(aesop)
 North Wind -[blows at]-> traveler
 ```
 
-`@id(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. `@id(north_wind)` and the second `@source(aesop)` belong to the relation below them. Child entries do not inherit metadata.
+`@topic(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. The second `@source(aesop)` belongs to the relation below it. Child entries do not inherit metadata.
 
 ### 7.5 Reopening themes and sections
 
