@@ -132,7 +132,7 @@ type Scope struct {
 // are visible. Relations and synonyms retain duplicates.
 func (s Scope) Entries(files ...*File) []*Entry {
 	var result []*Entry
-	last := make(map[string]int)
+	last := make(map[[2]string]int)
 	decls := lastDeclarations(files)
 	add := func(index int, entries []Entry) {
 		for i := range entries {
@@ -140,7 +140,7 @@ func (s Scope) Entries(files ...*File) []*Entry {
 				continue
 			}
 			if len(files) > 1 && isDescription(entries[i]) {
-				k := termKey(entries[i].Left)
+				k := [2]string{termKey(entries[i].Left), entries[i].View}
 				if prev, ok := last[k]; ok {
 					result[prev] = nil
 				}

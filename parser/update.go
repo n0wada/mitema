@@ -7,8 +7,8 @@ import (
 )
 
 type descriptionKey struct {
-	world, realm, theme, path, term string
-	block                           Position // Each define body has its own descriptions.
+	world, realm, theme, path, term, view string
+	block                                 Position // Each define body has its own descriptions.
 }
 
 func isDescription(e Entry) bool {
@@ -91,5 +91,5 @@ func descriptionOwners(files []*File) map[descriptionKey]int {
 }
 
 func (h heading) descriptionKey(e Entry) descriptionKey {
-	return descriptionKey{world: h.key.world, realm: h.key.realm, theme: h.key.theme, path: h.key.path, term: termKey(e.Left)}
+	return descriptionKey{world: h.key.world, realm: h.key.realm, theme: h.key.theme, path: h.key.path, term: termKey(e.Left), view: e.View}
 }

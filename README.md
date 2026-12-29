@@ -27,12 +27,19 @@ Sun -[warms]-> traveler
 cloaked traveler =[strong wind]=> traveler clutching the cloak
 traveler clutching the cloak =[sunlight]=> traveler without a cloak
 
+[Outcome]
+Removing the cloak => Victory ^Sun
+Removing the cloak => Defeat ^North Wind
+Removing the cloak => Comfort ^Traveler
+
 [Moral]
 North Wind => coercion
 Sun => persuasion
 ```
 
 `-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
+
+Append `^name` to specify whose viewpoint the statement expresses. No declaration is required.
 
 ## Basic operators
 

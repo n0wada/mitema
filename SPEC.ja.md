@@ -51,7 +51,7 @@ Mitema は、概念どうしの関係を短い記法で表す言語である。�
 
 参照する階層名では、レルムとテーマを `::` で区切る。`::` がなければ現在のワールド・レルム内のテーマから書く。単独の名前 `旅人` は従来どおり概念を表す。
 
-`::` の左にはレルム名、または `ワールド名.レルム名` を書く。右にはテーマ名が必要である。名前自体に `::` を含む場合は `"A::B"` と引用する。旧区切りの `/` は引用符なしの名前には使えない。名前に含める場合は `"A/B"` と書く。セクション見出し `[A.B]` は現在のテーマ内の階層を表し、名前空間を指定できない。外部スキーマの適用には第 1.4 節の別名を使う。
+`::` の左にはレルム名、または `ワールド名.レルム名` を書く。右にはテーマ名が必要である。名前自体に `::` を含む場合は `"A::B"` と引用する。セクション見出し `[A.B]` は現在のテーマ内の階層を表し、名前空間を指定できない。外部スキーマの適用には第 1.4 節の別名を使う。
 
 | 階層名 | ワールド | レルム | テーマ |
 |---|---|---|---|
@@ -121,7 +121,11 @@ define 暗黙の交換(A, B, X, Y) like 社会学::交換理論.交換
 
 #### 名前に含まれるキーワード
 
-スキーマ宣言と紛らわしい名前は `"define" = 定義する` のように引用できる。
+スキーマ宣言と誤認される可能性のある名称をダブルクォートで囲うことで書ける（例：「"define" = 定義を与える」）。
+
+#### 視点
+
+視点は文末のタグや注釈の前に `^名前` と一つだけ書く。例は `外套を脱ぐこと => 勝利 ^太陽`。前後の空白は任意。名前は所属や宣言を持たず、省略は視点未指定を表す。名前や説明に文字として `^` を含める場合は引用する。連鎖では各辺と Chain 行に同じ視点を付ける。対応ブロック全体の視点は閉じる `}` の後に置き、内訳行は個別に指定する。
 
 ### 2.2 空白と改行
 
@@ -390,7 +394,7 @@ Mitema では、要素とその関係によって意味を表す図式を**ス�
 
 #### 同じ項に対する複数の定義
 
-同じ所属先（ワールド、レルム、テーマ、セクションの全階層）で同じ左辺の説明を追加すると、先の説明文を付随するメタデータや注釈ごと置き換える。解析結果と保存する原文には最後の説明文だけを残す。複数ファイルをまとめて読むときは入力順に適用する。左辺の照合では強調と注釈を無視する。所属先の異なる説明や各 `define` 本文は独立して扱う。同義語の定義と関係文は上書きの対象に含めず、重複も保持する。
+同じ所属先（ワールド、レルム、テーマ、セクションの全階層）で同じ視点かつ同じ左辺の説明を追加すると、先の説明文を付随するメタデータや注釈ごと置き換える。解析結果と保存する原文には最後の説明文だけを残す。複数ファイルをまとめて読むときは入力順に適用する。左辺の照合では強調と注釈を無視する。所属先の異なる説明や各 `define` 本文は独立して扱う。同義語の定義と関係文は上書きの対象に含めず、重複も保持する。
 
 ### 4.3 関係の列挙
 
@@ -764,7 +768,7 @@ Doc コメント内の「道具」や「人物」は文章の一部で、呼び�
 |---|---|
 | `IDENT` | 一語以上からなる引用符なしの名前（第 2.1 節）。階層の区切り `.` と `::` は含まない。`:=` 直後の `#` 付きの名前は第 7.2 節に従う |
 | `QUOTED_IDENT` | ダブルクォートで囲む非空の一行の名前（第 2.1 節） |
-| `DEFINITION_TEXT` | 文の `=` の後で読む、非空の説明。先頭に `[` は使えない。先頭の引用部分の外では注釈または行末の手前までを読む |
+| `DEFINITION_TEXT` | 文の `=` の後で読む、非空の説明。先頭に `[` は使えない。先頭の引用部分の外では視点、注釈または行末の手前までを読む |
 | `ANNOTATION` | 一つ以上のタグと任意の `##` 注釈、または `##` 注釈のみ。改行は含まない（第 7.2 節） |
 | `WORLD_HEADER` | `----` と任意のワールド名からなる行の内容（第 1.1 節） |
 | `REALM_HEADER` | `===` と任意のレルム名からなる行の内容（第 1.1 節） |
@@ -803,7 +807,8 @@ metadata_line ::= "@" name [ "(" name ")" ] [ ANNOTATION ] NL ;
 ### 8.2 文と関係式
 
 ```ebnf
-entry      ::= definition | relation_statement | mapping | call_statement | juxtaposition ;
+entry      ::= ( definition | relation_statement | mapping | call_statement | juxtaposition ) [ view ] ;
+view       ::= "^" name ;
 juxtaposition ::= [ CELL ] "||" [ CELL ] ; (* §4.6 *)
 relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
@@ -811,7 +816,7 @@ synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
 mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { spacer | map_line } "}" ;
-map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) ending ;
+map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ view ] ending ;
 
 relation   ::= single_edge { "," relation_item } | chain ;
 single_edge ::= left_term edge right_term ;
@@ -968,6 +973,7 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 | `id` | ID | テーブル内で行を一意に識別する。利用者が書く `@id` メタデータとは独立している |
 | `schema_id` | ID | 適用先の Declaration 行の ID。未定義でも必ず持つ |
 | `owner_id` | ID | 所属するテーマ、セクション、または宣言の ID |
+| `view` | string | 視点名。未指定なら JSON では省略 |
 | `elements` | Element[] | 記述順の実引数 |
 | `emphasis` | 整数 | 関係文全体または単独の適用文全体に明示した強調度（0～5）。指定なしは 0 |
 | `metadata` | Metadata[] | 名前と任意の値。メタデータ自身に付いた注釈も保持する |
@@ -1098,6 +1104,7 @@ export interface Statement {
   id: ID;
   schema_id: ID;
   owner_id: ID;
+  view?: string;
   elements: Element[];
   emphasis: Emphasis;
   metadata: Metadata[];

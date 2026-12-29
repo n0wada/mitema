@@ -51,7 +51,7 @@ Scope belongs to entries. Mitema does not track membership for individual identi
 
 In a reference path, `::` separates the realm from the theme. A path without `::` starts with the theme in the current world and realm. A single name such as `traveler` still denotes a concept.
 
-Write either a realm or `world.realm` before `::` and a theme immediately after it. Quote literal double colons in names, as in `"A::B"`. The old separator `/` is invalid in unquoted names. Write `"A/B"` for a literal slash. Section headings such as `[A.B]` remain relative to the current theme and cannot specify a namespace. Use an alias for external applications (Section 1.4).
+Write either a realm or `world.realm` before `::` and a theme immediately after it. Quote literal double colons in names, as in `"A::B"`. Section headings such as `[A.B]` remain relative to the current theme and cannot specify a namespace. Use an alias for external applications (Section 1.4).
 
 | Path | World | Realm | Theme |
 |---|---|---|---|
@@ -121,7 +121,11 @@ Identifiers with the same value after decoding are identical. For example, `Sun`
 
 #### Keywords in names
 
-Quote a name that could be mistaken for a schema declaration, as in `"define" = give a definition`.
+Names that might be mistaken for schema declarations can be written by enclosing them in double quotes (e.g., '"define" = provides a definition').
+
+#### Viewpoints
+
+A statement can end with one `^name` before tags or notes, as in `Removing the cloak => Victory ^Sun`. Spaces around `^` are optional. The name is unscoped and requires no declaration. Omission leaves the viewpoint unspecified. Quote names or descriptions containing a literal `^`. Chain rows and all their edges share the view. Put a mapping block’s view after its closing `}`. Detail rows have independent views.
 
 ### 2.2 Whitespace and line endings
 
@@ -390,7 +394,7 @@ A quoted phrase on its own is a description, including its quotation marks. In `
 
 #### Repeated definitions
 
-Adding a description for the same left term in the same world, realm, theme, and full section path replaces the previous description and its metadata and annotations. Keep only the last description in the parsed result and saved source. Process files in input order. Ignore emphasis and annotations when matching left terms. Other scopes and each `define` body are independent. Keep all synonym definitions and relations, including duplicates.
+Adding a description for the same left term and viewpoint in the same world, realm, theme, and full section path replaces the previous description and its metadata and annotations. Keep only the last description in the parsed result and saved source. Process files in input order. Ignore emphasis and annotations when matching left terms. Other scopes and each `define` body are independent. Keep all synonym definitions and relations, including duplicates.
 
 ### 4.3 Enumerating relations
 
@@ -764,7 +768,7 @@ Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The gra
 |---|---|
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separators `.` and `::`. See Section 7.2 for names starting with `#` immediately after `:=`. |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
-| `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before an annotation or the end of the line. |
+| `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before a viewpoint, an annotation or the end of the line. |
 | `ANNOTATION` | One or more tags with an optional `##` comment, or a `##` comment alone, excluding the line break (Section 7.2) |
 | `WORLD_HEADER` | A line with `----` and an optional world name (Section 1.1) |
 | `REALM_HEADER` | The content of a line with `===` and an optional realm name (Section 1.1) |
@@ -803,7 +807,8 @@ A realm's `body` may be empty. Consecutive `doc_line` entries immediately follow
 ### 8.2 Statements and relation expressions
 
 ```ebnf
-entry      ::= definition | relation_statement | mapping | call_statement | juxtaposition ;
+entry      ::= ( definition | relation_statement | mapping | call_statement | juxtaposition ) [ view ] ;
+view       ::= "^" name ;
 juxtaposition ::= [ CELL ] "||" [ CELL ] ; (* §4.6 *)
 relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
@@ -811,7 +816,7 @@ synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
 mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
 map_block  ::= "{" NL { spacer | map_line } "}" ;
-map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) ending ;
+map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ view ] ending ;
 
 relation   ::= single_edge { "," relation_item } | chain ;
 single_edge ::= left_term edge right_term ;
@@ -968,6 +973,7 @@ A standalone relation containing an empty list on either side generates no row. 
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
 | `schema_id` | ID | Target schema ID, including undefined targets |
 | `owner_id` | ID | Owning theme, section or declaration ID |
+| `view` | string | Viewpoint name. Omitted in JSON when unspecified |
 | `elements` | Element[] | Actual arguments in source order |
 | `emphasis` | integer | Explicit emphasis on an entire relation statement or standalone application (0–5, default 0) |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
@@ -1098,6 +1104,7 @@ export interface Statement {
   id: ID;
   schema_id: ID;
   owner_id: ID;
+  view?: string;
   elements: Element[];
   emphasis: Emphasis;
   metadata: Metadata[];

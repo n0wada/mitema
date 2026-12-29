@@ -115,6 +115,7 @@ const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	View               string   // Unscoped viewpoint, empty when omitted.
 	Pair               *[2]Cell // Left and right cells of a juxtaposition.
 	Emphasis           Emphasis // Explicit emphasis on the entire relation or standalone call.
 	DocComments        []DocComment
@@ -240,7 +241,7 @@ func (p *parser) skipSpace() {
 func (p *parser) scanWord() {
 	for p.off < len(p.src) {
 		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,/+?:=@\"#<>-|~", r) {
+		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,/+?:=@^\"#<>-|~", r) {
 			break
 		}
 		p.advance(n)
@@ -417,7 +418,7 @@ func (p *parser) scanAfter(prev token) error {
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,/+-?:=@\"<>|~", rune(c)) {
+	if strings.ContainsRune("[](){}.,/+-?:=@^\"<>|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
@@ -1088,7 +1089,7 @@ func (p *parser) definitionText() (string, error) {
 			return "", err
 		}
 	}
-	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' {
+	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' && p.src[p.off] != '^' {
 		_, n := utf8.DecodeRuneInString(p.src[p.off:])
 		p.advance(n)
 	}
@@ -1098,6 +1099,21 @@ func (p *parser) definitionText() (string, error) {
 	}
 	return s, p.scan()
 }
+func (p *parser) view(e *Entry) error {
+	if e.Kind == "define" || p.tok.syntax() != "^" {
+		return nil
+	}
+	if err := p.next(); err != nil {
+		return err
+	}
+	name, err := p.name()
+	if err != nil {
+		return err
+	}
+	e.View = name
+	return nil
+}
+
 func (p *parser) entry() (Entry, error) {
 	// A leading run can enclose the left term or the entire relation.
 	// Only commit to the latter once we see an operator inside the run.
@@ -1526,6 +1542,9 @@ func Parse(src string) (*File, error) {
 			if e := p.next(); e != nil {
 				return nil, e
 			}
+			if e := p.view(block); e != nil {
+				return nil, e
+			}
 			if e := p.annotatedEnd(&block.Annotations, nil); e != nil {
 				return nil, e
 			}
@@ -1582,11 +1601,14 @@ func Parse(src string) (*File, error) {
 				return nil, e
 			}
 		}
+		if e = p.view(&entry); e != nil {
+			return nil, e
+		}
 		entry.Metadata = meta
 		lastLine := p.tok.pos.Line
 		meta = nil
 
-		opens := (entry.Kind == "define" || entry.Kind == "mapping") && p.tok.syntax() == "{"
+		opens := (entry.Kind == "define" || entry.Kind == "mapping") && entry.View == "" && p.tok.syntax() == "{"
 		if opens {
 			if entry.Kind == "mapping" && entry.RightRelation != nil {
 				return nil, p.errorf("この対応にはブロックを置けません")
@@ -1610,7 +1632,7 @@ func Parse(src string) (*File, error) {
 			return nil, e
 		}
 		if isDescription(entry) {
-			key := descriptionKey{world: world.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left)}
+			key := descriptionKey{world: world.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left), view: entry.View}
 			if sec != nil {
 				key.path = fmt.Sprintf("%q", sec.Path.Parts)
 			}

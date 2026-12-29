@@ -296,7 +296,9 @@ if err := file.Add("[[T]]\n[S]\nA = revised"); err != nil {
 return file.Save("example.mitema")
 ```
 
-`Parse` and `Add` keep the last description for the same left term and full
+`Entry.View` and `Statement.View` hold the unscoped name following `^`. An empty string means the view was omitted. JSON omits `view` in that case.
+
+`Parse` and `Add` keep the last description for the same left term, viewpoint and full
 scope, including its own annotations and metadata. Each schema body is
 independent. The order of files passed to `BuildTables` or `Scope.Entries`
 determines which description wins, without modifying the input files.

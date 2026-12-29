@@ -49,6 +49,7 @@ type Declaration struct {
 	Doc      []string
 }
 type Statement struct {
+	View     string
 	SchemaID int // Applied schema.
 	OwnerID  int // Owning theme, section or declaration.
 	Row
@@ -409,7 +410,7 @@ func (b *tableBuilder) emit(es []Entry) {
 		var row Row
 		row.Metadata = e.Metadata
 		row.Annotations = annotationsOf(e.Annotations)
-		s := Statement{Row: row, Emphasis: e.Emphasis}
+		s := Statement{View: e.View, Row: row, Emphasis: e.Emphasis}
 		switch e.Kind {
 		case "juxtaposition":
 			s.SchemaID = b.builtin["||"]
@@ -482,7 +483,7 @@ func (b *tableBuilder) emit(es []Entry) {
 			s = b.number(s)
 			b.Statements = append(b.Statements, s)
 			for i, c := range e.Children {
-				child := Statement{SchemaID: s.SchemaID}
+				child := Statement{View: c.View, SchemaID: s.SchemaID}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
 				if c.RightRelation != nil {
 					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}

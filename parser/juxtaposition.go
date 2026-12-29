@@ -34,7 +34,7 @@ func splitPair(src string) (string, int, bool) {
 		if quoted {
 			continue
 		}
-		if strings.HasPrefix(line[i:], "##") {
+		if strings.HasPrefix(line[i:], "##") || line[i] == '^' {
 			return line[:i], at, at >= 0
 		}
 		if strings.HasPrefix(line[i:], "||") {
