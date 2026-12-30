@@ -1,10 +1,10 @@
 [[Basic operator examples]]
 
 ["+ Combination and - privation"]
-house + garden -> summer vacation  ## Picturing the house and garden together reminds me of summer vacation.
-clock - hands => time standing still  ## In this painting, a clock without hands symbolizes time standing still.
-bird - wings => loss of freedom  ## The wingless bird symbolizes the loss of freedom.
-clock - hands + sand => eternity  ## A clock with sand and no hands symbolizes eternity.
+house + garden -> summer vacation  ## Every summer I stayed at Grandpa’s house and played in the garden until dark.
+clock - hands => time standing still  ## The missing hands were the only things in the painting that could mark the passing hours.
+bird - wings => loss of freedom  ## The cage door is open, yet the bird cannot fly away.
+clock - hands + sand => eternity  ## The sand circles the dial again and again, but the hour never advances.
 book - text - illustrations -> blank pages  ## A book without text or illustrations brings blank pages to mind.
 house + garden =[renovation]=> house + garden - fence  ## After the renovation, the house still has a garden, but the fence is gone.
 motif :> [angel - wings, crown - jewels]  ## A wingless angel and a crown without jewels are two motifs built around absence.
@@ -455,16 +455,17 @@ pupa x==> butterfly  ## The pupa did not become a butterfly.
 seated(father)  ## The father has taken his seat.
 mother := not yet seated  ## The mother has yet to take her seat.
 
-[Annotation placement]  ## This annotation belongs to the heading.
-"""Compare annotation placement and tagging in this section."""
+[Reasons for choosing a relation]  ## This note belongs to the heading.
+"""Use ## to give the evidence behind a reading. Ordinary comments are also welcome."""
 @source(fable)
 nest => safety
     #fable #symbol
-    ## The bird returns to its nest at the end of the fable.
+    ## Everywhere in the forest, the bird took flight at the slightest sound.
     ##
-    ## Notice what the nest represents.
-lamp => hope  #staging #lighting ## See lighting for the use of light on stage.
-night sky -> star  ## Note This annotation has no tags.
+    ## Only back in the nest did it fold its wings and fall asleep.
+lamp => hope  #staging #lighting ## Seeing the lamp, the bird resumes a journey it had given up.
+little bird : wing  ## I chose the part–whole operator because a wing is part of the bird’s body.
+night sky -> star  ## Add a moon example next time.
 
 [Annotations in a list]
 night sky -> [
@@ -473,3 +474,82 @@ night sky -> [
     ## Emphasize only the star.
   stillness?  ## The association with stillness is uncertain.
 ]  ## This note belongs to the entire enumeration.
+
+["? prediction and uncertainty, ?? unknown"]
+little bird -[flies toward]-> ?destination  ## Predict the destination.
+little bird -[flies toward]-> nest?  ## It is uncertain whether the bird is heading home.
+little bird -[flies toward]-> ??  ## The destination is unknown.
+night sky -> [?moon, stars?]  ## Predict the moon. The association with stars is uncertain.
+backstage =[lights on]=> ?lamp + puppet  ## Predict the combination as a whole.
+nest --> ?waypoint --> forest  ## Both edges share one predicted waypoint.
+?wind direction -> ?flight path -> arrival time?  ## A prediction can also appear on the left.
+
+[External data references]
+little bird ~ <little bird>  ## Only the right side refers to external data.
+"<little bird>" = the words little bird in angle brackets  ## The quoted name is literal.
+<stage> : [<curtain>, <lamp>]
+compare(<little bird>, <"bird.profile">)  ## Quote a key containing a period.
+<lamp> + <puppet> -> shadow
+
+["|| Relations and explanations"]
+bicycle : pedal || A pedal is part of a bicycle.
+bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
+bicycle :> my red bicycle || My red bicycle is an example of a bicycle.  ## I used :> because this is one particular bicycle.
+
+["|| Relations and implementations"]
+"""Compare how a robot and a game implement the same act of tracking a ball by sight."""
+eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
+eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
+head -[turns toward]-> ball || Rotate the camera mount until the ball is centered in the image.  ## Turning the head represents changing the camera’s orientation.
+hand -[grasps]-> ball || Close the robot arm’s gripper around the ball.
+
+["|| Relations and observations"]
+rider -[sets in motion]-> bicycle || The rider pushes off with one foot and presses the pedal with the other.
+moving =[braking]=> stopped || The rider squeezes both levers and the wheels stop.  ## The bicycle is still moving when the rider squeezes the levers, so the transition ends when the wheels stop.
+moving =[braking]=> stopped || <braking video>
+bicycle := parked ||
+|| The rider pockets the key.
+<braking video> || "moving ==> stopped"  ## Keep the right side as text.
+
+---- Fables
+=== Aesop
+[[The North Wind and the Sun]]
+define contest(winner, loser) {
+  winner -[defeats]-> loser
+}
+
+@topic(contest)
+["^ Viewpoints"]
+"""A viewpoint needs no declaration. Put one before any trailing tags or notes."""
+removing the cloak => victory ^Sun #outcome ## The Sun wins.
+removing the cloak => defeat ^North Wind
+removing the cloak => comfort ^traveler
+removing the cloak => end of the contest  ## No viewpoint specified.
+strong wind -> cold -> cloak ^traveler  ## The chain and each edge share the view.
+contest(Sun, North Wind) ^narrator
+cloak = protection from the cold ^traveler
+cloak = obstacle to victory ^North Wind  ## Both descriptions remain because the views differ.
+"wind^2" -> strong wind ^"audience.front"  ## Quote literal punctuation in names.
+
+=== Theater
+[[Cast list]]
+define play(actor, role) {
+  actor -[plays]-> role
+}
+
+---- Rehearsals
+=== Act One
+open Fables.Aesop as Source
+open Fables.Theater
+
+[[Shadow play]]
+Source::contest(Sun, North Wind)  ## Apply a schema through the alias.
+Theater::play(Mio, Sun)  ## Without as, use the realm name.
+Source::The North Wind and the Sun ~> Shadow play {
+  Sun -> round lamp ^lighting designer
+  North Wind -> whistle ^sound designer
+} ^director  ## The view after the brace belongs to the mapping as a whole.
+define duet(senior, junior) like Source::The North Wind and the Sun.contest {
+  senior -[gives the spotlight to]-> junior
+}
+duet(Mio, Ren)  ## Apply the local schema modeled on the original.

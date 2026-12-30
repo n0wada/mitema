@@ -445,17 +445,21 @@ Prefix and suffix markers are allowed in the same positions and are mutually exc
 
 ### 4.6 Juxtaposition
 
-`||` records an ordered pair without implying any particular relationship or simultaneity. Each row stands alone and requires no column declarations.
+Use `||` to pair a relation with a plain-language explanation of its meaning or a description of how to implement the action it represents. For example, the same relation can describe tracking a ball with a camera or by reading its coordinates in a game.
 
 ```text
-[[Homecoming]]
-[Moving]
-Stop! || Doorframe := stationary
-      || He puts his back against the post.
-[Home]
-I'm home! ||
-Shoes! || Brother -[steps back]-> Threshold
+[[Bicycles]]
+[Relations and explanations]
+bicycle : pedal || A pedal is part of a bicycle.
+bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
+
+[[Tracking a ball]]
+[Relations and implementations]
+eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
+eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
 ```
+
+Each row is an independent ordered pair. No column declarations are required. `||` itself implies no particular relationship or simultaneity. The parser records the implementation descriptions above as text and does not execute them.
 
 Use exactly one unquoted pair of adjacent vertical bars on a single physical statement line. No continuation is allowed. Trim spaces and tabs from the ends of each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. A single `|` still denotes co-hyponymy. Ignore separators in world and realm declarations, Doc comments and annotations. A trailing `##` comment annotates the entire row.
 
@@ -656,6 +660,8 @@ The words `restraints` and `person` in the comment remain literal text when `rel
 
 ### 7.2 Tags and comments
 
+Use `##` primarily to explain why you wrote a particular relation. Give the observation behind an interpretation or the reason for choosing an operator. You can also leave ordinary comments. Both cells of `||` are part of the recorded pair. A trailing `##` annotates the pair as a whole.
+
 Write a tag as `#name` and a comment as `## text`. Either can appear alone. For each target, put all tags before the first comment, even across lines. Separate tags from one another and from `##` with spaces or tabs. The placement rules below use “annotation” for tags, a comment, or both.
 
 A tag name contains at least one character and excludes spaces, tabs, line breaks, and `#`. Keep names without the leading `#` in source order, including duplicates. A lone `#`, `# text`, and `#tag text` are invalid.
@@ -663,11 +669,12 @@ A tag name contains at least one character and excludes spaces, tabs, line break
 Skip spaces and tabs immediately after `##` and preserve the rest of the line as comment text. Any `#` or `##` in the text is literal. Tags alone have empty comment text. These rules do not apply inside doc comments, quoted identifiers, or initial quoted strings in definitions.
 
 ```text
-North Wind => coercion  #fable #moral ## See #moral for the contrast with the Sun.
-fire + puppet -> shadow  ## Record the fire#shadow connection.
+North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
+bicycle : pedal  ## A pedal is a component fitted to a bicycle, not a kind of bicycle.
+light => hope || A lighthouse beam appears over the dark sea.  ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
 ```
 
-The first line has tags `fable` and `moral` and the comment text “See #moral for the contrast with the Sun.” The second line has no tags.
+The first line has the tags `fable` and `moral`. The second explains the choice of `:`. In the third, the right cell describes the scene and the note explains why the light symbolizes hope.
 
 At the start of the right side of `:=`, a `#` immediately followed by one unquoted word forms a single name including the `#`. In `bird := #wing #classification ## A feature of birds`, `#wing` is the right-hand term, `classification` is the statement tag, and `A feature of birds` is the comment text.
 
