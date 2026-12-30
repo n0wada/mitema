@@ -15,8 +15,8 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 	for i, s := range t.Declarations {
 		out.Declarations[i] = jsonDeclaration{
 			Opens: s.Opens, ID: s.ID, World: s.World, Realm: s.Realm, Theme: s.Theme,
-			Section: s.Section, Subsections: jsonStrings(s.Subsections),
-			Kind: s.Kind, Name: s.Name, Elements: jsonElements(s.Elements),
+			Section: jsonStrings(s.Section),
+			Kind:    s.Kind, Name: s.Name, Elements: jsonElements(s.Elements),
 			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags),
 			Notes: jsonStrings(s.Notes), Like: s.Like, Doc: jsonStrings(s.Doc),
 		}
@@ -32,21 +32,20 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 }
 
 type jsonDeclaration struct {
-	Opens       []Open         `json:"opens,omitempty"`
-	ID          int            `json:"id"`
-	World       string         `json:"world"`
-	Realm       string         `json:"realm"`
-	Theme       string         `json:"theme"`
-	Section     string         `json:"section"`
-	Subsections []string       `json:"subsections"`
-	Kind        string         `json:"kind"`
-	Name        string         `json:"name"`
-	Elements    []jsonElement  `json:"elements"`
-	Metadata    []jsonMetadata `json:"metadata"`
-	Tags        []string       `json:"tags"`
-	Notes       []string       `json:"notes"`
-	Like        string         `json:"like"`
-	Doc         []string       `json:"doc"`
+	Opens    []Open          `json:"opens,omitempty"`
+	ID       int             `json:"id"`
+	World    string          `json:"world"`
+	Realm    string          `json:"realm"`
+	Theme    string          `json:"theme"`
+	Section  []string        `json:"section"`
+	Kind     string          `json:"kind"`
+	Name     string          `json:"name"`
+	Elements []jsonElement   `json:"elements"`
+	Metadata []jsonMetadata  `json:"metadata"`
+	Tags     []string        `json:"tags"`
+	Notes    []string        `json:"notes"`
+	Like     *ModelReference `json:"like,omitempty"`
+	Doc      []string        `json:"doc"`
 }
 
 type jsonStatement struct {
@@ -93,27 +92,24 @@ func jsonMetadataList(items []Metadata) []jsonMetadata {
 
 type jsonOperator struct {
 	Kind  string `json:"kind"`
-	Label string `json:"label,omitempty"`
+	Label any    `json:"label,omitempty"`
 }
 
 type jsonElement struct {
-	Keyword         string   `json:"keyword,omitempty"`
-	Type            string   `json:"type"`
-	Value           *string  `json:"value,omitempty"`
-	StatementID     int      `json:"statement_id,omitempty"`
-	Schema          string   `json:"schema,omitempty"`
-	AppliedSchemaID int      `json:"applied_schema_id,omitempty"`
-	Path            []string `json:"path,omitempty"`
-	PathWorld       string   `json:"path_world,omitempty"`
-	PathRealm       string   `json:"path_realm,omitempty"`
+	Keyword     string  `json:"keyword,omitempty"`
+	Type        string  `json:"type"`
+	Value       *string `json:"value,omitempty"`
+	StatementID int     `json:"statement_id,omitempty"`
+	Schema      string  `json:"schema,omitempty"`
+	SchemaID    int     `json:"schema_id,omitempty"`
+	Path        *Path   `json:"path,omitempty"`
 	// An empty list or call requires elements: []; leaf elements omit the key.
-	Elements          *[]jsonElement      `json:"elements,omitempty"`
-	Operators         []jsonOperator      `json:"operators,omitempty"`
-	LabelApplications map[int]jsonElement `json:"label_applications,omitempty"`
-	Emphasis          Emphasis            `json:"emphasis,omitempty"`
-	Uncertainty       Uncertainty         `json:"uncertain,omitempty"`
-	Tags              []string            `json:"tags,omitempty"`
-	Notes             []string            `json:"notes,omitempty"`
+	Elements    *[]jsonElement `json:"elements,omitempty"`
+	Operators   []jsonOperator `json:"operators,omitempty"`
+	Emphasis    Emphasis       `json:"emphasis,omitempty"`
+	Uncertainty Uncertainty    `json:"uncertainty,omitempty"`
+	Tags        []string       `json:"tags,omitempty"`
+	Notes       []string       `json:"notes,omitempty"`
 }
 
 func jsonElements(items []Element) []jsonElement {
@@ -135,20 +131,18 @@ func projectJSONElement(e Element) jsonElement {
 	case "statement":
 		out.StatementID = e.StatementID
 	case "path":
-		out.Path, out.PathWorld, out.PathRealm = e.Path, e.PathWorld, e.PathRealm
+		out.Path = e.Path
 	case "list", "relation_term", "application", "definition", "relation":
 		children := jsonElements(e.Elements)
 		out.Elements = &children
-		out.Schema, out.AppliedSchemaID, out.Path = e.Schema, e.AppliedSchemaID, e.Path
+		out.Schema, out.SchemaID = e.Schema, e.SchemaID
 	}
 	for _, op := range e.Operators {
-		out.Operators = append(out.Operators, jsonOperator{Kind: op.Kind, Label: op.Label})
-	}
-	if len(e.LabelApplications) > 0 {
-		out.LabelApplications = make(map[int]jsonElement, len(e.LabelApplications))
-		for i, label := range e.LabelApplications {
-			out.LabelApplications[i] = projectJSONElement(label)
+		label := op.Label
+		if call, ok := label.(*Element); ok {
+			label = projectJSONElement(*call)
 		}
+		out.Operators = append(out.Operators, jsonOperator{Kind: op.Kind, Label: label})
 	}
 	return out
 }

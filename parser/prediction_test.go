@@ -41,12 +41,12 @@ F(?A, ?G(), B?)
 		t.Fatal(err)
 	}
 	var out struct {
-		Statements []struct{ Elements []struct{ Uncertain string } }
+		Statements []struct{ Elements []struct{ Uncertainty string } }
 	}
 	if err := json.Unmarshal(data, &out); err != nil {
 		t.Fatal(err)
 	}
-	if len(out.Statements) == 0 || out.Statements[0].Elements[0].Uncertain != "prediction" {
+	if len(out.Statements) == 0 || out.Statements[0].Elements[0].Uncertainty != "prediction" {
 		t.Fatalf("missing prediction: %+v", out)
 	}
 }

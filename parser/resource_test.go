@@ -24,7 +24,7 @@ define 比較(X) {
 	rows := tables.Statements
 	check := func(e mitema.Element, kind, key string) {
 		t.Helper()
-		if e.Type != kind || e.Value != key || len(e.Path) != 0 {
+		if e.Type != kind || e.Value != key || e.Path != nil {
 			t.Fatalf("want %s %q, got %+v", kind, key, e)
 		}
 	}

@@ -63,7 +63,7 @@ define F(X) like general`)
 	for i, want := range []string{"symbol", "association", "negative", "labelled", "general", "pair", "", "synonym", "general"} {
 		row := tables.Statements[i]
 		schema := tables.Declarations[row.SchemaID-1]
-		if schema.Like != want || (schema.Theme == TopLevel) != (want == "") {
+		if modelName(schema.Like) != want || (schema.Theme == TopLevel) != (want == "") {
 			t.Fatalf("call %d: %+v", i, schema)
 		}
 	}
@@ -88,7 +88,7 @@ define 贈与(贈る者, 品物) like gift
 		call := entries[i+2].Left.Items[0].Atoms[0]
 		decl, err := (Scope{}).Resolve(call, f)
 		schema := tables.Declarations[tables.Statements[i].SchemaID-1]
-		if schema.Like != want || (err != nil) != (want == "") || (schema.Theme == TopLevel) != (want == "") {
+		if modelName(schema.Like) != want || (err != nil) != (want == "") || (schema.Theme == TopLevel) != (want == "") {
 			t.Fatalf("call %d: %+v, %v", i, schema, err)
 		}
 		if i == 1 {
@@ -141,7 +141,7 @@ A =[F(A -> B,C -> D)]=> B`)
 	}
 	rows = tables.Statements
 	id := rows[1].SchemaID
-	if tables.Declarations[id-1].Like != "both" || rows[5].Elements[0].AppliedSchemaID != id || rows[6].Elements[2].AppliedSchemaID != id {
+	if modelName(tables.Declarations[id-1].Like) != "both" || rows[5].Elements[0].SchemaID != id || rows[6].Elements[2].SchemaID != id {
 		t.Fatal(rows)
 	}
 }

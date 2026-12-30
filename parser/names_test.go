@@ -17,12 +17,12 @@ define F() like "A::B"::T."C::D"`)
 	tables := f.Tables()
 	for i, op := range []string{":", ":=", ":>"} {
 		row := tables.Statements[i]
-		if tables.Declarations[row.SchemaID-1].Name != op || row.Elements[0].PathRealm != "R" {
+		if tables.Declarations[row.SchemaID-1].Name != op || row.Elements[0].Path.Realm != "R" {
 			t.Fatal(row)
 		}
 	}
-	if tables.Statements[0].Elements[1].PathRealm != "S" ||
-		tables.Declarations[len(tables.Declarations)-1].Like != `"A::B"::T."C::D"` {
+	if tables.Statements[0].Elements[1].Path.Realm != "S" ||
+		!matchesModel(tables.Declarations[len(tables.Declarations)-1].Like, "", "A::B", []string{"T"}, "C::D") {
 		t.Fatal("lost a realm qualifier or a quoted separator")
 	}
 }
@@ -54,17 +54,17 @@ X = [S.R::Theme.X]`)
 	tables := f.Tables()
 	rows := tables.Statements
 	left, right := rows[0].Elements[0], rows[0].Elements[1]
-	if left.PathWorld != "S" || left.PathRealm != "R" || !reflect.DeepEqual(left.Path, []string{"Theme", "Section", "X"}) ||
-		right.PathWorld != "" || right.PathRealm != "R" || !reflect.DeepEqual(right.Path, []string{"Theme", "X"}) {
+	if left.Path.World != "S" || left.Path.Realm != "R" || !reflect.DeepEqual(left.Path.Parts, []string{"Theme", "Section", "X"}) ||
+		right.Path.World != "" || right.Path.Realm != "R" || !reflect.DeepEqual(right.Path.Parts, []string{"Theme", "X"}) {
 		t.Fatal(left, right)
 	}
 	local := rows[1].Elements[0]
-	if local.PathWorld != "" || local.PathRealm != "" || !reflect.DeepEqual(local.Path, left.Path) || rows[1].Elements[1].Value != "A/B" ||
+	if local.Path.World != "" || local.Path.Realm != "" || !reflect.DeepEqual(local.Path.Parts, left.Path.Parts) || rows[1].Elements[1].Value != "A/B" ||
 		rows[2].Elements[0].Elements[0].Type != "path" {
 		t.Fatal(rows[1:3])
 	}
 	d := tables.Declarations[rows[3].SchemaID-1]
-	if d.Like != `"S.1"."R/2"::Theme.Model` {
+	if !matchesModel(d.Like, "S.1", "R/2", []string{"Theme"}, "Model") {
 		t.Fatal(d)
 	}
 }

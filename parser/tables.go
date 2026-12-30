@@ -1,6 +1,9 @@
 package mitema
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Tables is the section 9 projection of a parsed file. IDs are local to this projection.
 type Tables struct {
@@ -22,11 +25,11 @@ type Row struct {
 const TopLevel = "__top_level__"
 
 type DeclarationScope struct {
-	World, Realm, Theme, Section string
-	Subsections                  []string
+	World, Realm, Theme string
+	Section             []string
 }
 
-// ScopeName encodes a literal name for comparisons with the four scope columns.
+// ScopeName encodes a literal name for comparisons with the world, realm and theme columns.
 func ScopeName(name string) string {
 	if strings.HasPrefix(name, TopLevel) {
 		return TopLevel + name
@@ -35,7 +38,7 @@ func ScopeName(name string) string {
 }
 
 func rootScope() DeclarationScope {
-	return DeclarationScope{World: TopLevel, Realm: TopLevel, Theme: TopLevel, Section: TopLevel, Subsections: []string{}}
+	return DeclarationScope{World: TopLevel, Realm: TopLevel, Theme: TopLevel, Section: []string{}}
 }
 
 type Declaration struct {
@@ -45,7 +48,7 @@ type Declaration struct {
 	Row
 	Elements []Element
 	Name     string
-	Like     string // Model path with explicit qualifiers, empty when omitted.
+	Like     *ModelReference
 	Doc      []string
 }
 type Statement struct {
@@ -56,18 +59,30 @@ type Statement struct {
 	Emphasis Emphasis
 	Elements []Element
 }
+
+// Path is a qualified term reference. Parts preserves the component boundaries.
+type Path struct {
+	World string   `json:"world"`
+	Realm string   `json:"realm"`
+	Parts []string `json:"parts"`
+}
+
+// ElementOperator is an operator in a projected relation.
+type ElementOperator struct {
+	Kind  string
+	Label any // nil, a string, or an application *Element.
+}
+
 type Element struct {
-	Keyword              string `json:",omitempty"`
-	StatementID          int    // Target row for type "statement".
-	AppliedSchemaID      int
-	LabelApplications    map[int]Element // Nested relation labels by operator index.
-	Type, Value, Schema  string
-	Path                 []string
-	PathWorld, PathRealm string
-	Elements             []Element
-	Operators            []Operator // Original edge labels and negation in nested expressions.
-	Emphasis             Emphasis
-	Uncertainty          Uncertainty
+	Keyword             string `json:",omitempty"`
+	StatementID         int    // Target row for type "statement".
+	SchemaID            int
+	Type, Value, Schema string
+	Path                *Path
+	Elements            []Element
+	Operators           []ElementOperator
+	Emphasis            Emphasis
+	Uncertainty         Uncertainty
 	Annotations
 }
 
@@ -184,8 +199,7 @@ func projectTables(files ...*File) Tables {
 			b.scope.Realm = ScopeName(h.key.realm)
 			b.scope.Theme = ScopeName(h.key.theme)
 			if len(h.path) > 0 {
-				b.scope.Section = ScopeName(h.path[0])
-				b.scope.Subsections = h.path[1:]
+				b.scope.Section = h.path
 			}
 			i, exists := index[h.key]
 			if !exists {
@@ -253,39 +267,50 @@ func (b *tableBuilder) schemaID(a Atom, declaration *Atom) int {
 	return id
 }
 
-// Quote individual components so literal path separators remain part of a name.
-func modelPath(n Name) string {
+// ModelReference records the prototype of a schema. Parts holds the theme and
+// sections, or an empty slice when the location is unknown or ambiguous.
+type ModelReference struct {
+	World string   `json:"world"`
+	Realm string   `json:"realm"`
+	Parts []string `json:"parts"`
+	Name  string   `json:"name"`
+}
+
+func (b *tableBuilder) modelReference(n Name) *ModelReference {
 	if len(n.Parts) == 0 {
-		return ""
+		return nil
 	}
-	quote := func(s string) string {
-		if strings.ContainsAny(s, "*[](){}.,/+?:=@\"#<>-|~\t") || strings.HasPrefix(s, "'") ||
-			strings.TrimSpace(s) != s || strings.Contains(s, "  ") {
-			return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+	last := len(n.Parts) - 1
+	key := b.namespace.target(n)
+	key.name = n.Parts[last]
+	model := &ModelReference{World: key.world, Realm: key.realm, Parts: []string{}, Name: key.name}
+	if last > 0 {
+		model.Parts = n.Parts[:last:last]
+		return model
+	}
+	// A bare model name carries no arguments to select an overload.
+	refs := b.decls[key]
+	if len(refs) == 0 {
+		return model
+	}
+	first := refs[0]
+	for _, ref := range refs[1:] {
+		if ref.theme != first.theme || !slices.Equal(ref.section, first.section) {
+			return model
 		}
-		return s
 	}
-	var path strings.Builder
-	if n.World != "" {
-		path.WriteString(quote(n.World))
-		path.WriteByte('.')
-	}
-	if n.Realm != "" {
-		path.WriteString(quote(n.Realm))
-		path.WriteString("::")
-	}
-	for i, part := range n.Parts {
-		if i > 0 {
-			path.WriteByte('.')
-		}
-		path.WriteString(quote(part))
-	}
-	return path.String()
+	model.Parts = append([]string{first.theme}, first.section...)
+	return model
+}
+
+func (b *tableBuilder) path(n Name) *Path {
+	k := b.namespace.target(n)
+	return &Path{World: k.world, Realm: k.realm, Parts: n.Parts}
 }
 
 func (b *tableBuilder) name(n Name) Element {
 	if !n.simple() {
-		return Element{Type: "path", Path: n.Parts, PathWorld: n.World, PathRealm: n.Realm}
+		return Element{Type: "path", Path: b.path(n)}
 	}
 	v := n.Parts[0]
 	if b.params[v] {
@@ -303,7 +328,11 @@ func (b *tableBuilder) atom(a Atom) Element {
 	case a.RelationTerm != nil:
 		e = Element{Type: "relation_term", Elements: []Element{b.relation(a.RelationTerm)}}
 	case a.Arguments != nil:
-		e = Element{Type: "application", Schema: a.Name.Parts[0], AppliedSchemaID: b.schemaID(a, nil), Path: a.Name.Parts, PathWorld: a.Name.World, PathRealm: a.Name.Realm, Elements: b.args(a.Arguments)}
+		e = Element{Type: "application", Schema: a.Name.Parts[0], SchemaID: b.schemaID(a, nil), Elements: b.args(a.Arguments)}
+		// Structural description keys have no schema IDs to distinguish namespaces.
+		if b.local == nil && a.Name.Realm != "" {
+			e.Path = b.path(a.Name)
+		}
 	default:
 		e = b.name(a.Name)
 	}
@@ -326,7 +355,7 @@ func (b *tableBuilder) item(i Item) Element {
 				op = "-"
 			}
 			e = Element{
-				Type: "application", Schema: op, AppliedSchemaID: b.builtin[op],
+				Type: "application", Schema: op, SchemaID: b.builtin[op],
 				Elements: []Element{e, b.atom(a)},
 			}
 		}
@@ -349,14 +378,16 @@ func (b *tableBuilder) term(t Term) Element {
 	return e
 }
 func (b *tableBuilder) relation(r *Relation) Element {
-	e := Element{Type: "relation", Operators: r.Operators, Schema: r.Operators[0].Kind}
-	e.AppliedSchemaID = b.builtin[e.Schema]
+	e := Element{Type: "relation", Operators: make([]ElementOperator, len(r.Operators)), Schema: r.Operators[0].Kind}
+	e.SchemaID = b.builtin[e.Schema]
 	for i, op := range r.Operators {
+		projected := &e.Operators[i]
+		projected.Kind = op.Kind
 		if op.LabelApplication != nil {
-			if e.LabelApplications == nil {
-				e.LabelApplications = make(map[int]Element)
-			}
-			e.LabelApplications[i] = b.atom(*op.LabelApplication)
+			call := b.atom(*op.LabelApplication)
+			projected.Label = &call
+		} else if op.Label != "" {
+			projected.Label = op.Label
 		}
 	}
 	for _, t := range r.Terms {
@@ -364,8 +395,8 @@ func (b *tableBuilder) relation(r *Relation) Element {
 	}
 	return e
 }
-func synonyms(paths []Name, annotations [][]Annotation) Element {
-	var literal tableBuilder
+func (b *tableBuilder) synonyms(paths []Name, annotations [][]Annotation) Element {
+	literal := tableBuilder{namespace: b.namespace}
 	e := Element{Type: "list"}
 	for i, n := range paths {
 		item := literal.name(n)
@@ -386,9 +417,9 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 			d := a.Definition
 			right := Element{Type: "text", Value: d.Description}
 			if len(d.SynonymPaths) > 0 {
-				right = synonyms(d.SynonymPaths, d.SynonymAnnotations)
+				right = b.synonyms(d.SynonymPaths, d.SynonymAnnotations)
 			}
-			e = Element{Type: "definition", Schema: "=", AppliedSchemaID: b.builtin["="], Elements: []Element{b.term(d.Left), right}}
+			e = Element{Type: "definition", Schema: "=", SchemaID: b.builtin["="], Elements: []Element{b.term(d.Left), right}}
 		case a.Term != nil:
 			e = b.term(*a.Term)
 		default:
@@ -439,7 +470,7 @@ func (b *tableBuilder) emit(es []Entry) {
 					b.params[a.Name] = true
 				}
 			}
-			decl := Declaration{Row: row, DeclarationScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: modelPath(e.Like)}
+			decl := Declaration{Row: row, DeclarationScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: b.modelReference(e.Like)}
 			decl.ID = b.schemaID(*sig, sig)
 			decl.Elements = b.args(sig.Arguments)
 			if decl.Elements == nil {
@@ -457,12 +488,12 @@ func (b *tableBuilder) emit(es []Entry) {
 			continue
 		case "application":
 			call := b.atom(e.Left.Items[0].Atoms[0])
-			s.SchemaID = call.AppliedSchemaID
+			s.SchemaID = call.SchemaID
 			s.Elements = call.Elements
 		case "definition":
 			right := Element{Type: "text", Value: e.Description}
 			if e.Synonym {
-				right = synonyms(e.SynonymPaths, e.SynonymAnnotations)
+				right = b.synonyms(e.SynonymPaths, e.SynonymAnnotations)
 			} else if e.ParameterRef != "" {
 				right = Element{Type: "parameter", Value: e.ParameterRef}
 			}

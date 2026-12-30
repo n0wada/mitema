@@ -1,8 +1,8 @@
 package mitema
 
 import (
+	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -41,8 +41,8 @@ like(本)`)
 	for _, st := range tables.Statements {
 		counts[st.OwnerID]++
 	}
-	if decls[0].Like != `a."b.c".d` || decls[0].Theme != "物語" || counts[decls[0].ID] != 0 ||
-		decls[1].Like != "贈与" || counts[decls[1].ID] != 1 {
+	if !matchesModel(decls[0].Like, "", "", []string{"a", "b.c"}, "d") || decls[0].Theme != "物語" || counts[decls[0].ID] != 0 ||
+		!matchesModel(decls[1].Like, "", "", []string{"物語", "交流"}, "贈与") || counts[decls[1].ID] != 1 {
 		t.Fatal(decls)
 	}
 }
@@ -80,7 +80,7 @@ define 終了()`)
 			}
 			tables := f.Tables()
 			d := tables.Declarations[tables.Statements[1].SchemaID-1]
-			if len(d.Elements) != 3 || d.Like != strings.TrimPrefix(tc.suffix, " like ") {
+			if len(d.Elements) != 3 || (d.Like == nil) != (tc.suffix == "") || (d.Like != nil && !matchesModel(d.Like, es[0].Like.World, es[0].Like.Realm, tc.path[:len(tc.path)-1], tc.path[len(tc.path)-1])) {
 				t.Fatal(d)
 			}
 			last := tables.Declarations[len(tables.Declarations)-1]
@@ -306,4 +306,14 @@ func TestInvalidDefine(t *testing.T) {
 			t.Errorf("accepted %q", body)
 		}
 	}
+}
+
+func matchesModel(got *ModelReference, world, realm string, parts []string, name string) bool {
+	return reflect.DeepEqual(got, &ModelReference{World: world, Realm: realm, Parts: parts, Name: name})
+}
+func modelName(ref *ModelReference) string {
+	if ref == nil {
+		return ""
+	}
+	return ref.Name
 }

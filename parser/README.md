@@ -42,9 +42,24 @@ In `S.R::T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
 contains `T`, `A`, `X`. Omitted qualifiers stay empty. `R::T.A.X` uses the
 current world unless `R` is an open alias, and `T.A.X` starts with the theme in the current realm.
 Quote literal separators as in `"A::B"`. The old `/` separator is invalid outside quotes in paths. Section headings remain relative to
-the current theme. The projection preserves explicit qualifiers in
-`Element.PathWorld` and `Element.PathRealm` for term references.
-For model paths, `Declaration.Like` stores the entire path as one string.
+the current theme.
+In projected tables, only elements of type `path` have a non-nil `Element.Path`
+(`*Path`). It fills omitted qualifiers from the current scope, using empty
+strings for unnamed scopes. For example, `T."A.B"` in world W and realm R
+produces `{"type":"path","path":{"world":"W","realm":"R","parts":["T","A.B"]}}`.
+
+For a nested application or a call in an arrow label, use `Element.Schema`
+and `tables.Declarations[element.SchemaID-1]`. The declaration identifies
+the target world and realm even for unresolved external calls. A top-level
+call uses `Statement.SchemaID`.
+
+`Declaration.Like` is a `*ModelReference`. A nil pointer omits `like` from JSON.
+The reference stores decoded names and fills omitted world and realm from the
+current scope. An explicit theme fixes the section path even without a loaded
+model. For a bare name, all effective declarations across the input files must
+share one location. `Parts` holds the theme followed by the section names.
+It is empty if no declarations exist or their locations differ. The schema
+name always stays in `Name`, even when `Parts` is empty.
 
 ## Opening another realm
 
@@ -96,13 +111,16 @@ Rows of kind `world` and `realm` include unnamed and empty scopes. Worlds
 are shared by name and realms by (world, realm) across files. Their
 `Doc` slices collect comments from all occurrences in input order.
 
-Only declarations carry scope fields. The four string fields `World`, `Realm`,
-`Theme` and `Section` use `mitema.TopLevel` (`"__top_level__"`) where a
-level does not apply. Unnamed worlds and realms use the empty string.
-Use `mitema.ScopeName(name)` to compare literal names with these fields.
-It doubles a leading marker to avoid collisions. `Section` holds the first
-path component and `Subsections` holds the remaining components.
-The AST and `Scope.Section` still use the full path. Access `Elements` on
+Only declarations carry scope fields. The string fields `World`, `Realm` and
+`Theme` use `mitema.TopLevel` (`"__top_level__"`) where a level does not apply.
+Unnamed worlds and realms use the empty string. Use `mitema.ScopeName(name)`
+to compare literal names with these three fields.
+
+`Declaration.Section` is a `[]string` containing the full path. For example,
+`[A.B]` produces `"section": ["A", "B"]`, while `["A.B"]` produces
+`"section": ["A.B"]`. Outside a section the array is empty. Compare path
+components directly, including a literal `__top_level__`. The lookup API
+still takes a `mitema.Name` in `Scope.Section`. Access `Elements` on
 `Declaration` or `Statement` directly.
 
 Declaration IDs start at 1. Look up an ID with `tables.Declarations[id-1]`.
@@ -127,10 +145,15 @@ and chain links. To read each source statement once, first collect the IDs
 referenced by mappings and chains. Then iterate in order, skipping those IDs
 and following their references from the enclosing rows.
 
-Nested applications use `Element.AppliedSchemaID`. For nested relations,
-`Element.Operators` retains the operators in order. Application labels are
-indexed by zero-based operator position in `Element.LabelApplications`.
-Nested chains stay inside the relation element.
+Both `Statement.SchemaID` and `Element.SchemaID` serialize as `schema_id`.
+On elements, `uncertainty` is `"prediction"` for `?A` and `"uncertain"` for
+`A?`. Unmarked elements omit this field. For nested relations,
+`Element.Operators` retains the operators in order. Each `ElementOperator.Label` is
+nil for an unlabelled operator, a string for a name, or an application
+`*Element` for a call. JSON omits an absent label and places a string or
+the full application object directly in `operators[i].label`. Nested chains
+stay inside the relation element. Standalone arrow statements keep the
+label in `Elements[2]` when present.
 
 Mapping details follow their parent in
 `Tables.Statements` in source order. The parent’s optional third element is
@@ -256,7 +279,8 @@ for interpreting the body. Mitema specifies no return value for the application.
 
 A `define` entry holds its signature in `Signature` and its ordered body in
 `Children`. For `define F(X) like S.R::T.F`, `Entry.Like` retains the parsed
-name and `Declaration.Like` holds `S.R::T.F` (empty when omitted). Both `like` and the braced body are optional.
+name and `Declaration.Like` serializes as
+`{"world":"S","realm":"R","parts":["T"],"name":"F"}`. Both `like` and the braced body are optional.
 A bare `define F(X)` declares the signature alone. A model path always ends
 with a schema name. After `::`, both a theme and a schema are required.
 The parser never appends the local name.

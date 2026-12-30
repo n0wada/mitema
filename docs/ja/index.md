@@ -45,6 +45,17 @@
 - [学校演劇の引き継ぎ](/ja/examples/school-play)
 - [スーパーマーケットの分業](/ja/examples/supermarket)
 
+## 題材から選ぶ
+
+| 試したいこと | 用例 |
+| --- | --- |
+| 同じ出来事を違う立場から読む | [ホテルの厨房の扉](/ja/operators/association#hotel) |
+| 物語を役割ごとに読み直す | [オイディプス神話](/ja/guide/design#myth)・[羅生門](/ja/examples/story#rashomon) |
+| 昔話から共通の型を取り出す | [馬と小舟](/ja/advanced/schemas#gift)・[シンデレラの異伝](/ja/advanced/mapping#slipper) |
+| たとえを選び、応用する | [議論と戦争](/ja/examples/analogy#argument)・[カワセミと新幹線](/ja/examples/analogy#kingfisher) |
+| 図柄と意味を分けて考える | [温泉マーク](/ja/operators/part#onsen)・[大学と学生自治会の紋章](/ja/operators/symbolization#arms) |
+| モチーフを形にする | [髑髏型時計](/ja/examples/ideas#watch)・[窓辺の設計](/ja/examples/ideas#window) |
+
 ## リファレンス
 
 - [言語仕様](https://github.com/n0wada/mitema/blob/main/SPEC.ja.md)

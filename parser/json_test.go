@@ -111,7 +111,8 @@ func TestJSONNestedElements(t *testing.T) {
 F()
 X -> (A x=[F()]=> B?)
 G(H(), [], W.R::T.X, (A = [B]))
-**A x-> B?** #tag ## note`)
+**A x-> B?** #tag ## note
+A -> ?B`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)
@@ -124,7 +125,7 @@ G(H(), [], W.R::T.X, (A = [B]))
 			t.Fatal("unexpected null in tables")
 		case map[string]any:
 			for key, value := range x {
-				if key == "status" || key == "negated" {
+				if key == "label_applications" || key == "status" || key == "negated" || key == "applied_schema_id" || key == "uncertain" {
 					t.Fatalf("unexpected field %q", key)
 				}
 				check(value)
@@ -158,17 +159,20 @@ G(H(), [], W.R::T.X, (A = [B]))
 	if relationTerm["type"] != "relation_term" || rel["type"] != "relation" || rel["schema"] != "x==>" {
 		t.Fatal(relationTerm)
 	}
-	equal(rel["operators"], `[{"kind":"x==>","label":"F"}]`)
-	label := rel["label_applications"].(map[string]any)["0"].(map[string]any)
-	if label["type"] != "application" || label["applied_schema_id"] != first["schema_id"] {
+	op := rel["operators"].([]any)[0].(map[string]any)
+	if op["kind"] != "x==>" {
+		t.Fatal(op)
+	}
+	label := op["label"].(map[string]any)
+	if label["type"] != "application" || label["schema_id"] != first["schema_id"] {
 		t.Fatal(label)
 	}
 	equal(label["elements"], "[]")
 	equal(elements(2)[0].(map[string]any)["elements"], "[]")
 	equal(elements(2)[1], `{"type":"list","elements":[]}`)
-	equal(elements(2)[2], `{"type":"path","path":["T","X"],"path_world":"W","path_realm":"R"}`)
+	equal(elements(2)[2], `{"type":"path","path":{"world":"W","realm":"R","parts":["T","X"]}}`)
 	def := elements(2)[3].(map[string]any)
-	if def["type"] != "definition" || def["schema"] != "=" || def["applied_schema_id"] == nil {
+	if def["type"] != "definition" || def["schema"] != "=" || def["schema_id"] == nil {
 		t.Fatal(def)
 	}
 	last := rows[3].(map[string]any)
@@ -177,5 +181,136 @@ G(H(), [], W.R::T.X, (A = [B]))
 	}
 	equal(last["tags"], `["tag"]`)
 	equal(last["notes"], `["note"]`)
-	equal(elements(3)[1], `{"type":"name","value":"B","uncertain":"uncertain"}`)
+	equal(elements(4)[1], `{"type":"name","value":"B","uncertainty":"prediction"}`)
+	equal(elements(3)[1], `{"type":"name","value":"B","uncertainty":"uncertain"}`)
+}
+
+func TestModelLocations(t *testing.T) {
+	parse := func(src string) *mitema.File {
+		f, err := mitema.Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	local := parse(`---- W
+=== R
+[[Local]]
+define Copy() like Base
+define Explicit() like Other."A.B".Base
+define Missing() like Unknown
+define Root() like Plain
+define Plain()
+define Base(X)
+`)
+	library := parse(`---- W
+=== R
+[[Library]]
+[A.B]
+define Base(X)
+define Base(X,Y)
+`)
+	extra := parse(`---- W
+=== R
+[[Library]]
+[C]
+define Base(X,Y,Z)
+`)
+	for _, tc := range []struct {
+		files []*mitema.File
+		want  string
+	}{
+		{[]*mitema.File{local, library}, `{"world":"W","realm":"R","parts":["Library","A","B"],"name":"Base"}`},
+		{[]*mitema.File{local, library, extra}, `{"world":"W","realm":"R","parts":[],"name":"Base"}`},
+	} {
+		tables, err := mitema.BuildTables(tc.files...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := json.Marshal(tables)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]any{}
+		for _, raw := range decodeJSON(t, data).(map[string]any)["declarations"].([]any) {
+			row := raw.(map[string]any)
+			if ref, ok := row["like"]; ok {
+				got[row["name"].(string)] = ref
+			}
+		}
+		want := decodeJSON(t, []byte(`{
+ "Copy":`+tc.want+`,
+ "Explicit":{"world":"W","realm":"R","parts":["Other","A.B"],"name":"Base"},
+ "Missing":{"world":"W","realm":"R","parts":[],"name":"Unknown"},
+ "Root":{"world":"W","realm":"R","parts":["Local"],"name":"Plain"}
+ }`))
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %#v, want %#v", got, want)
+		}
+	}
+}
+
+func TestPathNamespacesAndApplications(t *testing.T) {
+	tables := parseTables(t, `---- W
+=== R
+open Library.One as A
+open Library.Two as B
+[[T]]
+T."X.Y" -> Other::Theme
+X = [T.Y, A::Theme.Z]
+G(A::F(X), B::F(X))
+A::F(X) = first
+B::F(X) = second`)
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	if len(rows) != 5 {
+		t.Fatalf("expected both descriptions, got %d statements", len(rows))
+	}
+	elements := func(i int) []any { return rows[i].(map[string]any)["elements"].([]any) }
+	for _, tc := range []struct {
+		got  any
+		want string
+	}{
+		{elements(0)[0], `{"type":"path","path":{"world":"W","realm":"R","parts":["T","X.Y"]}}`},
+		{elements(0)[1], `{"type":"path","path":{"world":"W","realm":"Other","parts":["Theme"]}}`},
+		{elements(1)[1], `{"type":"list","elements":[{"type":"path","path":{"world":"W","realm":"R","parts":["T","Y"]}},{"type":"path","path":{"world":"Library","realm":"One","parts":["Theme","Z"]}}]}`},
+	} {
+		if !reflect.DeepEqual(tc.got, decodeJSON(t, []byte(tc.want))) {
+			t.Fatalf("got %#v, want %s", tc.got, tc.want)
+		}
+	}
+	for i, realm := range []string{"One", "Two"} {
+		call := elements(2)[i].(map[string]any)
+		id := int(call["schema_id"].(float64))
+		target := tables.Declarations[id-1]
+		if _, hasPath := call["path"]; hasPath || tables.Statements[2].Elements[i].Path != nil || call["schema"] != "F" || target.World != "Library" || target.Realm != realm {
+			t.Fatal(call, target)
+		}
+	}
+}
+
+func TestOperatorLabels(t *testing.T) {
+	tables := parseTables(t, `[[T]]
+A =[F(B)]=> C
+X -> (A =[F]=> B -> C =[F(B)]=> D)`)
+	edge := tables.Statements[0].Elements[2]
+	ops := tables.Statements[1].Elements[1].Elements[0].Operators
+	if edge.Type != "application" || len(ops) != 3 || ops[0].Label != "F" || ops[1].Label != nil || !reflect.DeepEqual(ops[2].Label, &edge) {
+		t.Fatal(edge, ops)
+	}
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	label := rows[0].(map[string]any)["elements"].([]any)[2]
+	term := rows[1].(map[string]any)["elements"].([]any)[1].(map[string]any)
+	rel := term["elements"].([]any)[0].(map[string]any)
+	want := []any{map[string]any{"kind": "==>", "label": "F"}, map[string]any{"kind": "->"}, map[string]any{"kind": "==>", "label": label}}
+	if !reflect.DeepEqual(rel["operators"], want) {
+		t.Fatalf("got %#v, want %#v", rel["operators"], want)
+	}
 }

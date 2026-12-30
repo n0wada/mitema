@@ -567,7 +567,7 @@ define 寄付(寄付者, 寄付先, 寄付品) like 贈与 {
 
 `like` の階層名の末尾は必ずスキーマ名とする。単独の `like 贈与` は現在のワールド・レルム内のスキーマ `贈与` を指す。複数の部分からなる場合、`::` の右側（`::` がなければ階層名全体）の先頭はテーマ名、末尾はスキーマ名、その間はセクション名である。たとえば `like a.b::c.交流` はテーマ `c` のスキーマ `交流` を指し、`like a.b::c.交流.贈与` はセクション `[交流]` のスキーマ `贈与` を指す。`like a.b::c` はスキーマ名がないため構文エラーとなる。宣言名は自動で補わない。
 
-たとえば `like 社会学.交換理論::贈与論.贈与` では、Declaration テーブルの `like` に `社会学.交換理論::贈与論.贈与` を一つの文字列として保持する。名前に含まれる `.` や `::` は区切りと区別できるよう、その名前を引用する。原型が別ファイルにあり、読み込まれていなくてもよい。原型の仮引数や本文は引き継がず、適用はこの宣言の仮引数だけで照合する。仮引数の個数や名前は原型と異なっていてもよい。`like` は宣言の仮引数リスト直後でのみキーワードとなる。
+名前に含まれる `.` や `::` は区切りと区別できるよう、その名前を引用する。原型が別ファイルにあり、読み込まれていなくてもよい。原型の仮引数や本文は引き継がず、適用はこの宣言の仮引数だけで照合する。仮引数の個数や名前は原型と異なっていてもよい。`like` は宣言の仮引数リスト直後でのみキーワードとなる。
 
 #### 宣言の有効範囲と上書き
 
@@ -911,11 +911,13 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 
 ### 9.1 階層を表す Declaration 行
 
-見出しの識別には `world`、`realm`、`theme`、`section`、`subsections` の組を使う。`__top_level` は通常の名前である。
+見出しの識別には `world`、`realm`、`theme`、`section` の組を使う。`__top_level` は通常の名前である。
 
-`world`、`realm`、`theme`、`section` のうち該当する階層がない列には定数 `TOP_LEVEL`（Go では `mitema.TopLevel`、JSON では `"__top_level__"`）を使う。無名のワールド・レルムは `""` とする。組み込みでは4列すべて、ワールド行ではレルム以下、レルム行ではテーマ以下、テーマ行とテーマ直下の宣言では `section` にこの定数を入れる。
+`world`、`realm`、`theme` のうち該当する階層がない列には定数 `TOP_LEVEL`（Go では `mitema.TopLevel`、JSON では `"__top_level__"`）を使う。無名のワールド・レルムは `""` とする。組み込みでは3列すべて、ワールド行では `realm` と `theme`、レルム行では `theme` にこの定数を入れる。
 
-実際の名前が `__top_level__` で始まる場合は、この4列に限り先頭に同じ定数をもう一つ付けて区別する。Go で名前を検索するときは `mitema.ScopeName(name)` を使う。`name` と `subsections` は元の表記を保つ。
+実際の名前が `__top_level__` で始まる場合は、この3列に限り先頭に同じ定数をもう一つ付けて区別する。Go で名前を検索するときは `mitema.ScopeName(name)` を使う。`name` と `section` は元の表記を保つ。
+
+`section` はテーマからの相対パスで、セクションに属さない宣言では常に `[]` とする。各要素は引用符を外した名前で、先頭の要素にも `ScopeName` を適用しない。
 
 ワールドは名前ごとに、レルムはワールド名とレルム名の組ごとに一行を保持する。無名の階層やテーマのない階層も含める。`name` はその階層の名前とし、無名なら空文字列とする。複数ファイルを通じて同じ階層を開き直した場合も、各宣言の Doc コメントを入力順に `doc` に追加する。
 
@@ -923,12 +925,13 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 
 見出しを開き直しても行は増えない。`metadata`、`tags`、`notes`、`doc` は第 7.5 節の規則に従って一つの見出しから取得する。該当する情報がない列は空リストとする。
 
-| 見出し | world | realm | theme | section | subsections |
-|---|---|---|---|---|---|
-| `[[T]]` | W | R | T | `TOP_LEVEL` | `[]` |
-| `[A]` | W | R | T | A | `[]` |
-| `[A.B.C]` | W | R | T | A | `["B", "C"]` |
-| `["A.B"]` | W | R | T | A.B | `[]` |
+| 見出し | world | realm | theme | section |
+|---|---|---|---|---|
+| `[[T]]` | W | R | T | `[]` |
+| `[A]` | W | R | T | `["A"]` |
+| `[A.B.C]` | W | R | T | `["A", "B", "C"]` |
+| `["A.B"]` | W | R | T | `["A.B"]` |
+| `[__top_level__]` | W | R | T | `["__top_level__"]` |
 
 ### 9.2 Declaration テーブル
 
@@ -940,24 +943,30 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 | `world` | string | ワールド名。無名の場合は空文字列。該当しない場合は `TOP_LEVEL` |
 | `realm` | string | レルム名。無名の場合は空文字列。該当しない場合は `TOP_LEVEL` |
 | `theme` | string | テーマ名。該当しない場合は `TOP_LEVEL` |
-| `section` | string | セクションの先頭の名前。該当しない場合は `TOP_LEVEL` |
-| `subsections` | string[] | 残りの階層を上から順に並べたもの。残りがなければ空リスト |
+| `section` | string[] | 最上位から末尾までのセクション名の配列。セクション外は `[]` |
 | `kind` | string | `builtin`, `world`, `realm`, `theme`, `section`, `schema` |
 | `name` | string | スキーマ名。組み込みでは演算子の記号または `Chain` |
 | `elements` | Element[] | 宣言順の仮引数。未宣言のスキーマでは `[]` |
 | `metadata` | Metadata[] | 名前と任意の値。メタデータ自身に付いた注釈も保持する |
 | `tags` | string[] | 先頭の `#` を除いたタグ名 |
 | `notes` | string[] | `##` に続く注釈本文 |
-| `like` | string | 明示したワールド・レルムを含む原型の階層名。指定がなければ空文字列（`""`） |
+| `like` | object | 原型の参照。指定がなければ省略 |
 | `doc` | string[] | 見出し、宣言、組み込みスキーマの Doc コメント |
 
 ラベル付きの矢印も `name` には `-->` または `==>` を使い、ラベルは適用時の引数として保持する。入れ子の式の `schema` にも同じ記号を使う。同名のユーザー定義スキーマとは `kind` と ID で区別する。
 
 レルム行の `opens` は `open` の参照先と別名を入力順に保持する。指定がなければ省略する。階層名と `like` は別名をワールド名とレルム名に展開して保持する。外部の適用のスキーマ ID は、未解決の場合も参照先のワールドとレルムに属する。
 
+原型を指定した宣言の `like` は次の4フィールドを持つ。名前は引用符を外した値を使い、`TOP_LEVEL` のエスケープは行わない。
+
+- `world` と `realm` は別名を展開し、省略した部分には現在のワールド・レルムを使う。無名の場合は空文字列とする。
+- `name` は原型のスキーマ名である。
+- `parts` はテーマ名から始まる所属パスで、セクション名を上の階層から順に続ける。末尾のスキーマ名は `name` にのみ格納する。明示した所属は原型を読み込んでいなくても保持する。たとえば `like 贈与論.贈与` では `parts` は `["贈与論"]` となる。
+- 名前だけの場合は、全入力で同一シグネチャの上書きを反映した後、同じワールド・レルム内の同名の宣言を調べる。宣言が一つ以上あり、すべてのテーマとセクションの組が一致すれば、その所属を使う。候補がない場合や所属が複数ある場合は `parts` を `[]` とする。派生側の仮引数では候補を絞らない。
+
 #### 適用名からスキーマを特定する規則
 
-`define` による宣言と未定義の適用先はどちらも `kind = schema` とする。未定義の行はワールドとレルムを保持し、`theme` と `section` を `TOP_LEVEL`、`elements` を `[]` とする。`kind = schema` かつ `theme = TOP_LEVEL` で未定義の行を検索できる。ワールド、レルム、テーマ、セクションでは `elements = []` とする。
+`define` による宣言と未定義の適用先はどちらも `kind = schema` とする。未定義の行はワールドとレルムを保持し、`theme` を `TOP_LEVEL`、`section` と `elements` を `[]` とする。`kind = schema` かつ `theme = TOP_LEVEL` で未定義の行を検索できる。ワールド、レルム、テーマ、セクションでは `elements = []` とする。
 
 有効なシグネチャごとに Declaration 行を一つ作る。全入力を通じて第 6.2 節に従い適用先を選ぶ。未解決の適用は、ワールド・レルム・名前の組ごとに宣言とは別の未定義の行を共有する。実引数から仮引数を推定しない。入れ子の適用や矢印ラベルの適用も同じ規則に従う。`like` の原型は適用に含めない。
 
@@ -996,7 +1005,7 @@ Mitema は `Declaration` と `Statement` の二つの論理テーブルを使う
 | `A -> B?` | `->` | 未確定（肯定形） |
 | `A x-> B?` | `x->` | 未確定（否定形） |
 
-各矢印は別の組み込みスキーマであり、Statement の `schema_id` から区別できる。ラベル付きの `x-[内容]->` と `x=[内容]=>` はそれぞれ `x-->` と `x==>` を参照する。`?` は各 Element の `uncertain` に保持する。肯定形と否定形の両方があれば両方の行を保持する。記述がなければ未定義であり、行は生成しない。
+各矢印は別の組み込みスキーマであり、Statement の `schema_id` から区別できる。ラベル付きの `x-[内容]->` と `x=[内容]=>` はそれぞれ `x-->` と `x==>` を参照する。`?` は各 Element の `uncertainty` に保持する。肯定形と否定形の両方があれば両方の行を保持する。記述がなければ未定義であり、行は生成しない。
 前置は `"prediction"`、後置は `"uncertain"` として記録し、無印なら省略する。
 
 組み込みスキーマ `~>` の仮引数は「対応元」「対応先」「対応内訳」である。関係式どうしの対応を含め、ブロックがなければ実引数は二つとする。明示した空ブロックでは第三引数を空リストとする。
@@ -1014,16 +1023,16 @@ Element 自体は所属階層を持たない。引数、項化、対応の左右
 | 名前、説明文、仮引数 | `value` に名前または原文を保持する |
 | 外部データ参照（`resource`） | `value` に山括弧と引用符を除いたキーを保持する。パスは持たない |
 | リスト | `elements` に各項目を記述順に保持する |
-| 階層名（`path`） | `path` に名前の各部分を保持し、明示した場合だけ `path_world` と `path_realm` を加える |
-| 適用・定義式 | `schema` と `applied_schema_id` で適用先を示し、`elements` に引数または定義の左右の項を保持する |
-| 関係式（`relation`） | `schema` と `applied_schema_id` は先頭の演算子を示す。`elements` に項、`operators` に演算子を記述順に保持する。ラベルは演算子ごとに保持する |
+| 階層名（`path`） | `path` に `world`、`realm`、`parts` を持つオブジェクトを格納する |
+| 適用・定義式 | `schema` と `schema_id` で適用先を示し、`elements` に引数または定義の左右の項を保持する |
+| 関係式（`relation`） | `schema` と `schema_id` は先頭の演算子を示す。`elements` に項、`operators` に演算子を記述順に保持する。ラベルは演算子ごとに保持する |
 | 項化（Term formation） | `type` は `"relation_term"`。`elements` に一つの `relation` を保持する。項化自体にはスキーマ ID を付けない |
 | Statement 参照（`statement`） | `statement_id` に同じテーブル内の Statement 行の ID を保持する。配列順は対応内訳（第 9.3 節）や連鎖の辺（第 9.5 節）の記述順を表す |
 | 不明な項 | `??` の出現を表す。連鎖内での共有は第 9.5 節に従う |
 
 `+` と `-` はそれぞれ「組み合わせ」と「欠如」の二項スキーマの適用（`type` は `application`）として保持する。括弧内を先にまとめ、同じ階層では左から順に適用する。たとえば `時計 - 針 + 砂` は `+(-(時計, 針), 砂)`、`人間 + (馬 - 頭)` は `+(人間, -(馬, 頭))` となる。この順序は記述を保存するためのもので、第 3.1 節の意味上の並べ替え規則は変わらない。
 
-強調度（`emphasis`）、未確定・予測の指定（`uncertain`）、タグ、注釈は付いた要素ごとに保持する。リストの長さに固定上限は設けない。各構文で許される要素と個数は第 3～6 節に従う。
+強調度（`emphasis`）、未確定・予測の指定（`uncertainty`）、タグ、注釈は付いた要素ごとに保持する。リストの長さに固定上限は設けない。各構文で許される要素と個数は第 3～6 節に従う。
 
 キーワード引数は値の Element に `keyword` として指定名を保持する。位置引数では省略する。照合後も実引数の記述順を変えない。
 
@@ -1095,15 +1104,19 @@ export interface Declaration {
   world: string;
   realm: string;
   theme: string;
-  section: string;
-  subsections: string[];
+  section: string[];
   kind: DeclarationKind;
   name: string;
   elements: Element[];
   metadata: Metadata[];
   tags: string[];
   notes: string[];
-  like: string;
+  like?: {
+    world: string;
+    realm: string;
+    parts: string[];
+    name: string;
+  };
   doc: string[];
 }
 
@@ -1122,7 +1135,7 @@ export interface Statement {
 
 各行は第 9.2 節または第 9.3 節の列名をそのままキーとし、全列を含める。オブジェクトのキー順は問わない。配列は順序と重複を保持する。空文字列は `""`、空リストは `[]` とする。未宣言のスキーマも引数のない宣言も `elements` は `[]` とする。
 
-ID は正の整数で、同じ文書内の参照先テーブルごとに解決する。`owner_id`、`schema_id`、`applied_schema_id` は `declarations` の `id`、`statement_id` は `statements` の `id` を指す。配列の添字とは独立し、後に現れる行も参照できる。
+ID は正の整数で、同じ文書内の参照先テーブルごとに解決する。`owner_id` と `schema_id` は `declarations` の `id`、`statement_id` は `statements` の `id` を指す。配列の添字とは独立し、後に現れる行も参照できる。
 
 Go パーサーでは `json.Marshal(file.Tables())` または `json.MarshalIndent(file.Tables(), "", "  ")` でこの形式を出力できる。複数ファイルの場合は `mitema.BuildTables` が返す `Tables` を渡す。この変換は `Tables` 全体に適用される。
 
@@ -1130,7 +1143,11 @@ Go パーサーでは `json.Marshal(file.Tables())` または `json.MarshalInden
 
 #### 要素の種類
 
-`type` で要素の種類を判別する。例えば `list` は `elements` に子要素を持ち、`statement` は `statement_id` で別の行を参照する。`unknown` は `??` の一出現を表す。`path_world` と `path_realm` は明示された場合だけ含める。
+`type` で要素の種類を判別する。例えば `list` は `elements` に子要素を持ち、`statement` は `statement_id` で別の行を参照する。`unknown` は `??` の一出現を表す。
+
+`type: "path"` のときだけ `path` を出力する。別名を展開し、省略した `world` と `realm` には現在の値を補う。無名の場合は空文字列とする。各値は引用符を外した名前で、`TOP_LEVEL` のエスケープは行わない。`parts` はテーマ名から始まる空でない配列で、引用された名前に含まれるピリオドは区切りにならない。
+
+`application` は `schema` にスキーマ名を保持し、参照先のワールドとレルムは `schema_id` が指す宣言行から取得する。未解決の適用でも同じ規則を使う。
 
 ```typescript
 export type Element =
@@ -1147,7 +1164,7 @@ export type Element =
 interface ElementBase {
   keyword?: string;
   emphasis?: Emphasis;
-  uncertain?: "uncertain" | "prediction";
+  uncertainty?: "uncertain" | "prediction";
   tags?: string[];
   notes?: string[];
 }
@@ -1159,9 +1176,7 @@ export interface ValueElement extends ElementBase {
 
 export interface PathElement extends ElementBase {
   type: "path";
-  path: string[];
-  path_world?: string;
-  path_realm?: string;
+  path: { world: string; realm: string; parts: string[] };
 }
 
 export interface UnknownElement extends ElementBase {
@@ -1180,13 +1195,12 @@ export interface StatementReference extends ElementBase {
 
 interface ExpressionElement extends ElementBase {
   schema: string;
-  applied_schema_id: ID;
+  schema_id: ID;
   elements: Element[];
 }
 
 export interface ApplicationElement extends ExpressionElement {
   type: "application";
-  path?: string[];
 }
 
 export interface DefinitionElement extends ExpressionElement {
@@ -1198,12 +1212,11 @@ export interface DefinitionElement extends ExpressionElement {
 export interface RelationElement extends ExpressionElement {
   type: "relation";
   operators: Operator[];
-  label_applications?: Record<string, ApplicationElement>;
 }
 
 export interface Operator {
   kind: string;
-  label?: string;
+  label?: string | ApplicationElement;
 }
 
 export interface RelationTermElement extends ElementBase {
@@ -1212,9 +1225,9 @@ export interface RelationTermElement extends ElementBase {
 }
 ```
 
-各 Element の `emphasis`（整数 0～5）、`uncertain`（文字列）、`tags` と `notes`（文字列配列）は省略できる。既定値は順に `0`、指定なし、`[]`、`[]` である。
+各 Element の `emphasis`（整数 0～5）、`uncertainty`（文字列）、`tags` と `notes`（文字列配列）は省略できる。既定値は順に `0`、指定なし、`[]`、`[]` である。
 
-`relation` では先頭の演算子を `schema` と `applied_schema_id` で示す。`operators` は隣接する項ごとの配列で、各要素は `kind`（演算子の文字列）、任意の `label`（文字列）を持つ。適用をラベルに使う場合は `label_applications` に、0 始まりの演算子位置を十進文字列のキー、適用の Element を値として格納する。
+`relation` では先頭の演算子を `schema` と `schema_id` で示す。`operators` は隣接する項ごとの配列で、各要素は `kind`（演算子の文字列）と任意の `label` を持つ。ラベルがなければ `label` を省略する。名前は文字列、適用は引数がゼロでも適用の Element とする。たとえば `=[F]=>` のラベルは文字列 `"F"`、`=[F()]=>` のラベルは `type: "application"`、`schema: "F"`、参照先の `schema_id`、`elements: []` を持つ。一方、単独の矢印の文ではラベルを Statement の第3要素に保持する。
 
 #### メタデータと注釈
 

@@ -3,6 +3,7 @@ package mitema
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,7 +31,7 @@ Alias=[S::Theory.X]`)
 		t.Fatal(realm.Opens)
 	}
 	es := realm.Themes[0].Entries
-	if modelPath(es[1].Like) != "Science.Sociology::Theory.F" || es[8].Description != "Science.Sociology::Theory.X" {
+	if es[1].Like.World != "Science" || es[1].Like.Realm != "Sociology" || !slices.Equal(es[1].Like.Parts, []string{"Theory", "F"}) || es[8].Description != "Science.Sociology::Theory.X" {
 		t.Fatal(es[1].Like, es[8].Description)
 	}
 	tables := local.Tables()
@@ -60,7 +61,7 @@ define F(X) like other`)
 		t.Fatal("fell back to local declaration")
 	}
 	d, err := scope.Resolve(call, local, library)
-	if err != nil || modelPath(d.Like) != "symbol" {
+	if err != nil || !slices.Equal(d.Like.Parts, []string{"symbol"}) {
 		t.Fatal(d, err)
 	}
 	if len(scope.Entries(local, library)) != len(es) {
@@ -73,19 +74,19 @@ define F(X) like other`)
 		}
 		rows := tables.Statements
 		for i, want := range []string{"local", "symbol", "other"} {
-			if tables.Declarations[rows[i].SchemaID-1].Like != want {
+			if modelName(tables.Declarations[rows[i].SchemaID-1].Like) != want {
 				t.Fatal(rows[i])
 			}
 		}
-		id := rows[3].Elements[0].AppliedSchemaID
-		if tables.Declarations[id-1].Like != "general" || rows[4].Elements[2].AppliedSchemaID != id {
+		id := rows[3].Elements[0].SchemaID
+		if modelName(tables.Declarations[id-1].Like) != "general" || rows[4].Elements[2].SchemaID != id {
 			t.Fatal(rows)
 		}
-		if rows[5].Elements[0].PathWorld != "Science" || rows[5].Elements[1].PathWorld != "Arts" {
+		if rows[5].Elements[0].Path.World != "Science" || rows[5].Elements[1].Path.World != "Arts" {
 			t.Fatal(rows[5])
 		}
 		data, err := json.Marshal(tables)
-		if err != nil || !strings.Contains(string(data), `"opens":[{"world":"Science","realm":"Sociology","alias":"S"}`) || !strings.Contains(string(data), `"like":"Science.Sociology::Theory.F"`) {
+		if err != nil || !strings.Contains(string(data), `"opens":[{"world":"Science","realm":"Sociology","alias":"S"}`) || !strings.Contains(string(data), `"like":{"world":"Science","realm":"Sociology","parts":["Theory"],"name":"F"}`) {
 			t.Fatal(err, string(data))
 		}
 	}

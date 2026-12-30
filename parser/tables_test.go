@@ -2,6 +2,7 @@ package mitema_test
 
 import (
 	"mitema"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -142,7 +143,7 @@ G()
 	counts := map[string]int{}
 	for i, s := range tables.Declarations {
 		counts[s.Kind]++
-		if s.ID != i+1 || s.Elements == nil || s.Subsections == nil {
+		if s.ID != i+1 || s.Elements == nil || s.Section == nil {
 			t.Fatalf("unexpected ID or signature: %+v", s)
 		}
 		switch s.Kind {
@@ -204,12 +205,12 @@ C -> D
 		t.Fatal(err)
 	}
 	rows := headings(tables)
-	if len(rows) != 6 || rows[0].Section != mitema.TopLevel || rows[0].Doc[0] != "theme doc" || rows[0].Tags[0] != "theme" ||
-		rows[2].Section != "S.X.Y" || rows[3].Section != "__top_level" || rows[4].Theme != "Empty" || rows[5].Realm != "Other" {
+	if len(rows) != 6 || len(rows[0].Section) != 0 || rows[0].Doc[0] != "theme doc" || rows[0].Tags[0] != "theme" ||
+		!slices.Equal(rows[2].Section, []string{"S.X.Y"}) || !slices.Equal(rows[3].Section, []string{"__top_level"}) || rows[4].Theme != "Empty" || rows[5].Realm != "Other" {
 		t.Fatal(rows)
 	}
 	s := rows[1]
-	if s.ID != rows[0].ID+1 || s.Section != "S" || strings.Join(s.Subsections, ".") != "X.Y" || s.Metadata[0].Value != "book" ||
+	if s.ID != rows[0].ID+1 || !slices.Equal(s.Section, []string{"S", "X", "Y"}) || s.Metadata[0].Value != "book" ||
 		s.Tags[0] != "tag" || s.Notes[0] != "note" || strings.Join(s.Doc, ",") != "one,two" {
 		t.Fatal(s)
 	}
@@ -219,7 +220,7 @@ C -> D
 		t.Fatal(st)
 	}
 	for _, r := range []mitema.Row{d.Row, st[2].Row, st[3].Row} {
-		if d.Section != "S" || d.Subsections[1] != "Y" || len(r.Metadata)+len(r.Tags)+len(r.Notes) != 0 {
+		if !slices.Equal(d.Section, []string{"S", "X", "Y"}) || len(r.Metadata)+len(r.Tags)+len(r.Notes) != 0 {
 			t.Fatal(r)
 		}
 	}
@@ -325,7 +326,7 @@ A ~> B {
 		t.Fatal("duplicated chain annotations")
 	}
 	owner := tables.Declarations[rows[0].OwnerID-1]
-	if owner.Realm != "R" || owner.Theme != "T" || owner.Subsections[0] != "X" || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Notes[0] != "note" || rows[2].Metadata[0].Value != "test" {
+	if owner.Realm != "R" || owner.Theme != "T" || !slices.Equal(owner.Section, []string{"S", "X"}) || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Notes[0] != "note" || rows[2].Metadata[0].Value != "test" {
 		t.Fatal("scope, ordering or annotations")
 	}
 	if tables.Declarations[rows[5].SchemaID-1].Name != "x->" || len(rows[6].Elements) != 3 {
@@ -425,10 +426,10 @@ F()`)
 	}
 	f := tables.Declarations[rows[0].SchemaID-1]
 	g := tables.Declarations[rows[1].SchemaID-1]
-	if f.Kind != "schema" || f.Elements == nil || len(f.Elements) != 0 || rows[1].Elements[0].AppliedSchemaID != f.ID {
+	if f.Kind != "schema" || f.Elements == nil || len(f.Elements) != 0 || rows[1].Elements[0].SchemaID != f.ID {
 		t.Fatal(f)
 	}
-	if g.Kind != "schema" || g.Elements == nil || len(g.Elements) != 0 || g.Theme != mitema.TopLevel || g.Name != "G" || rows[2].SchemaID != g.ID || rows[3].Elements[2].AppliedSchemaID != g.ID || rows[4].SchemaID != g.ID {
+	if g.Kind != "schema" || g.Elements == nil || len(g.Elements) != 0 || g.Theme != mitema.TopLevel || g.Name != "G" || rows[2].SchemaID != g.ID || rows[3].Elements[2].SchemaID != g.ID || rows[4].SchemaID != g.ID {
 		t.Fatal(g)
 	}
 	if tables.Declarations[rows[3].SchemaID-1].Name != "==>" || tables.Declarations[rows[4].OwnerID-1].Name != "H" {
@@ -491,7 +492,7 @@ define F(X,Y) like model {
 F(X,Y)`)
 	one := a.Tables()
 	first := one.Declarations[one.Statements[0].SchemaID-1]
-	if first.Theme != "B" || first.Like != "" || len(one.Statements) != 5 || one.Statements[1].OwnerID != first.ID {
+	if first.Theme != "B" || first.Like != nil || len(one.Statements) != 5 || one.Statements[1].OwnerID != first.ID {
 		t.Fatal(first, one.Statements)
 	}
 	tables, err := mitema.BuildTables(a, b)
@@ -503,7 +504,7 @@ F(X,Y)`)
 		t.Fatal(rows)
 	}
 	d := tables.Declarations[rows[0].SchemaID-1]
-	if d.Theme != "C" || d.Section != "New" || d.Like != "model" || len(d.Elements) != 2 || d.Metadata[0].Value != "last" ||
+	if d.Theme != "C" || !slices.Equal(d.Section, []string{"New"}) || d.Like == nil || d.Like.Name != "model" || len(d.Elements) != 2 || d.Metadata[0].Value != "last" ||
 		rows[4].OwnerID != d.ID || rows[5].SchemaID != d.ID || rows[1].SchemaID == d.ID || rows[3].SchemaID == d.ID {
 		t.Fatal(d, rows)
 	}
@@ -547,7 +548,7 @@ F(A -> B, (X = [Y]), A + B - C)`)
 	}
 	for i, name := range []string{"->", "=", "-"} {
 		e := rows[6].Elements[i]
-		if e.Schema != name || tables.Declarations[e.AppliedSchemaID-1].Name != name {
+		if e.Schema != name || tables.Declarations[e.SchemaID-1].Name != name {
 			t.Fatal(e)
 		}
 	}
@@ -594,17 +595,18 @@ func TestTopLevelScope(t *testing.T) {
 	tables := f.Tables()
 	top := mitema.TopLevel
 	for _, s := range tables.Declarations {
-		if s.Like != "" {
-			t.Fatalf("%s %q: expected empty Like, got %q", s.Kind, s.Name, s.Like)
+		if s.Like != nil {
+			t.Fatalf("%s %q: expected nil Like, got %+v", s.Kind, s.Name, s.Like)
 		}
-		want := [4]string{"", "", "T", top}
+		want := [3]string{"", "", "T"}
+		wantSection := []string{}
 		switch s.Kind {
 		case "builtin":
-			want = [4]string{top, top, top, top}
+			want = [3]string{top, top, top}
 		case "world":
-			want = [4]string{"", top, top, top}
+			want = [3]string{"", top, top}
 		case "realm":
-			want = [4]string{"", "", top, top}
+			want = [3]string{"", "", top}
 		case "schema":
 			if s.Name == "G" {
 				want[2] = top
@@ -613,12 +615,15 @@ func TestTopLevelScope(t *testing.T) {
 				t.Fatal(s)
 			}
 		case "section":
-			want[3] = mitema.ScopeName(top)
-			if s.Name != top || s.Section == top {
+			wantSection = []string{top}
+			if s.Name != top {
 				t.Fatal(s)
 			}
 		}
-		if got := [4]string{s.World, s.Realm, s.Theme, s.Section}; got != want {
+		if s.Section == nil || !slices.Equal(s.Section, wantSection) {
+			t.Fatalf("%s %q: section %q, want %q", s.Kind, s.Name, s.Section, wantSection)
+		}
+		if got := [3]string{s.World, s.Realm, s.Theme}; got != want {
 			t.Fatalf("%s %q: %q, want %q", s.Kind, s.Name, got, want)
 		}
 	}

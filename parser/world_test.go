@@ -2,6 +2,7 @@ package mitema_test
 
 import (
 	"mitema"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -127,7 +128,7 @@ X = local`)
 	}
 	d := tables.Declarations[len(tables.Declarations)-1]
 	for _, r := range []mitema.Declaration{headings(tables)[1], d, tables.Declarations[tables.Statements[2].OwnerID-1], tables.Declarations[tables.Statements[3].OwnerID-1]} {
-		if r.World != "A" || r.Realm != "D" || r.Theme != "T" || r.Section != "S" || r.Subsections[0] != "X" {
+		if r.World != "A" || r.Realm != "D" || r.Theme != "T" || !slices.Equal(r.Section, []string{"S", "X"}) {
 			t.Fatal(r)
 		}
 	}

@@ -53,7 +53,7 @@ func TestSynonymItemAnnotations(t *testing.T) {
 	}
 	row := f.Tables().Statements[0]
 	items := row.Elements[1].Elements
-	if len(items) != 3 || !slices.Equal(items[0].Path, []string{"服装", "マント"}) ||
+	if len(items) != 3 || !slices.Equal(items[0].Path.Parts, []string{"服装", "マント"}) ||
 		!slices.Equal(items[0].Tags, []string{"分類", "西洋"}) ||
 		!slices.Equal(items[0].Notes, []string{"一つ目", "補足"}) ||
 		len(items[1].Tags)+len(items[1].Notes) != 0 ||

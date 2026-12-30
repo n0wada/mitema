@@ -567,7 +567,7 @@ define donation(donor, recipient, gift) like giving {
 
 A `like` path must end with a schema name. A single name such as `like giving` refers to a schema in the current world and realm. For longer paths, the first component after `::` (or the first component overall if `::` is absent) names the theme. Any components between the theme and the schema name identify sections. For example, `like a.b::c.Exchange` names the schema `Exchange` in theme `c`, while `like a.b::c.Exchange.giving` names the schema `giving` in section `[Exchange]`. `like a.b::c` is a syntax error because the schema name is missing. The parser does not append the declaration name.
 
-For example, `like Sociology.Exchange::Gifts.giving` stores `Sociology.Exchange::Gifts.giving` as a single string in the `like` column of the Declaration table. Quote components containing literal dots or double colons to distinguish them from separators. The model may be in an unloaded file. The declaration inherits neither parameters nor body. Applications match the local signature alone, which may differ from the model in parameter count and names. Only the position immediately after a declaration's parameter list treats `like` as a keyword.
+Quote components containing literal dots or double colons to distinguish them from separators. The model may be in an unloaded file. The declaration inherits neither parameters nor body. Applications match the local signature alone, which may differ from the model in parameter count and names. Only the position immediately after a declaration's parameter list treats `like` as a keyword.
 
 #### Declaration scope and replacement
 
@@ -911,11 +911,13 @@ Lists preserve source order and duplicates. Section 1 determines scope and Secti
 
 ### 9.1 Declaration rows for the hierarchy
 
-The tuple `world`, `realm`, `theme`, `section`, `subsections` identifies a heading. `__top_level` is an ordinary name.
+The tuple `world`, `realm`, `theme`, `section` identifies a heading. `__top_level` is an ordinary name.
 
-Use the constant `TOP_LEVEL` (Go: `mitema.TopLevel`, JSON: `"__top_level__"`) for any inapplicable level in `world`, `realm`, `theme` and `section`. An unnamed world or realm still uses `""`. Built-ins use the constant in all four columns. World rows use it below the world, realm rows below the realm, and theme rows and declarations directly under a theme in `section`.
+Use `TOP_LEVEL` (Go: `mitema.TopLevel`, JSON: `"__top_level__"`) for inapplicable levels in `world`, `realm` and `theme`. Unnamed worlds and realms use `""`. Built-ins use the constant in all three columns, world rows in `realm` and `theme`, and realm rows in `theme`.
 
-To distinguish literal names beginning with `__top_level__`, prefix those names with one more copy of the constant in these four columns only. Use `mitema.ScopeName(name)` for literal name queries. The original `name` and `subsections` are unchanged.
+To distinguish literal names beginning with `__top_level__`, prefix those names with one more copy of the constant in these three columns only. Use `mitema.ScopeName(name)` for literal name queries. The original `name` and `section` are unchanged.
+
+`section` is a path relative to the theme. Declarations outside sections always use `[]`. Each component is the decoded name, with no `ScopeName` encoding even for the first component.
 
 Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Use the scope’s own name for `name`, or the empty string for an unnamed scope. Append doc comments from repeated declarations in input order, including across files.
 
@@ -923,12 +925,13 @@ Store one row per distinct theme and explicitly opened section, including those 
 
 Reopening a heading creates no additional row. Take `metadata`, `tags`, `notes`, and `doc` from a single occurrence as specified in Section 7.5. Use an empty list for each absent field.
 
-| Heading | world | realm | theme | section | subsections |
-|---|---|---|---|---|---|
-| `[[T]]` | W | R | T | `TOP_LEVEL` | `[]` |
-| `[A]` | W | R | T | A | `[]` |
-| `[A.B.C]` | W | R | T | A | `["B", "C"]` |
-| `["A.B"]` | W | R | T | A.B | `[]` |
+| Heading | world | realm | theme | section |
+|---|---|---|---|---|
+| `[[T]]` | W | R | T | `[]` |
+| `[A]` | W | R | T | `["A"]` |
+| `[A.B.C]` | W | R | T | `["A", "B", "C"]` |
+| `["A.B"]` | W | R | T | `["A.B"]` |
+| `[__top_level__]` | W | R | T | `["__top_level__"]` |
 
 ### 9.2 Declaration table
 
@@ -940,24 +943,30 @@ Use the theme name for a theme and the final path component for a section.
 | `world` | string | World name, or the empty string for the unnamed world. Use `TOP_LEVEL` when inapplicable |
 | `realm` | string | Realm name, or the empty string for the unnamed realm. Use `TOP_LEVEL` when inapplicable |
 | `theme` | string | Theme name. Use `TOP_LEVEL` when inapplicable |
-| `section` | string | First section path component or `TOP_LEVEL` |
-| `subsections` | string[] | Remaining path components in order, or an empty list if none |
+| `section` | string[] | Full section path in order from outermost to innermost, or `[]` outside sections |
 | `kind` | string | `builtin`, `world`, `realm`, `theme`, `section`, `schema` |
 | `name` | string | Schema name. Built-ins use an operator symbol or `Chain` |
 | `elements` | Element[] | Formal parameters in signature order. Use `[]` for undeclared schemas |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
 | `tags` | string[] | Tag names without the leading `#` |
 | `notes` | string[] | Note text following `##` |
-| `like` | string | Model path including any explicit world and realm. Use `""` when omitted |
+| `like` | object | Model reference. Omit when absent |
 | `doc` | string[] | Documentation for headings, declarations or built-ins |
 
 Labeled arrows use `-->` or `==>` as their `name` and carry the label as an argument. Nested expressions use the same symbols in `schema`. The row kind and ID distinguish built-ins from user schemas with the same name.
 
 The optional `opens` array on realm rows preserves targets and aliases in input order. Omit it when empty. Store paths and `like` with aliases expanded to the target world and realm. An external application references a schema ID in the target world and realm even when unresolved.
 
+When present, `like` has four fields. Use decoded names without `TOP_LEVEL` escaping.
+
+- Expand aliases in `world` and `realm`. Default omitted qualifiers to the current world and realm. Use the empty string for unnamed scopes.
+- `name` is the model schema name.
+- `parts` contains the theme followed by the section names in order. Store the schema name only in `name`. Keep an explicit location even if the model is not loaded. For example, `like Gifts.giving` yields `["Gifts"]` in `parts`.
+- For a bare name, consider all effective declarations of that name in the same world and realm after signature replacement across all inputs. If they share a single theme and section path, use that location. With no candidates or multiple locations, set `parts` to `[]`. The derived schema's parameters do not narrow the candidates.
+
 #### Resolving named applications
 
-Both declared and undeclared user schemas have `kind = schema`. Undeclared schemas retain their world and realm, with `theme = section = TOP_LEVEL` and `elements = []`. To find them, select `kind = schema` and `theme = TOP_LEVEL`. Worlds, realms, themes and sections use `elements = []`.
+Both declared and undeclared user schemas have `kind = schema`. Undeclared schemas retain their world and realm, with `theme = TOP_LEVEL`, `section = []` and `elements = []`. To find them, select `kind = schema` and `theme = TOP_LEVEL`. Worlds, realms, themes and sections use `elements = []`.
 
 Create one Declaration row per effective signature. Resolve applications across all inputs under Section 6.2. Unresolved calls share an undeclared row per world, realm and name, separate from all declarations. Never infer parameters from actual arguments. Nested calls and arrow label calls follow the same rule. A `like` path alone is not an application.
 
@@ -996,7 +1005,7 @@ Read the scope from the Declaration row identified by `owner_id` and the applica
 | `A -> B?` | `->` | Uncertain, affirmative form |
 | `A x-> B?` | `x->` | Uncertain, negative form |
 
-Each arrow has a distinct built-in schema identified by the Statement’s `schema_id`. Labelled `x-[label]->` and `x=[label]=>` reference `x-->` and `x==>` respectively. Keep `?` in each Element’s `uncertain` field. Preserve both rows if both forms occur. An unstated relation is undefined and produces no row.
+Each arrow has a distinct built-in schema identified by the Statement’s `schema_id`. Labelled `x-[label]->` and `x=[label]=>` reference `x-->` and `x==>` respectively. Keep `?` in each Element’s `uncertainty` field. Preserve both rows if both forms occur. An unstated relation is undefined and produces no row.
 Use `"prediction"` for a prefix and `"uncertain"` for a suffix. Omit the field for unmarked items.
 
 The built-in `~>` takes a source, a target and an optional list of mapping details. Without a block, including for mappings between relations, supply only the first two arguments. An explicit empty block gives an empty list as the third argument.
@@ -1014,16 +1023,16 @@ Each Element has a `type` and carries information appropriate to that type.
 | Name, description, formal parameter | `value` holds a name or original text |
 | External data reference (`resource`) | `value` holds the decoded key without angle brackets or surrounding quotes. No path. |
 | List | `elements` holds the items in source order |
-| Path (`path`) | `path` holds the components. Include `path_world` and `path_realm` only for explicit qualifiers. |
-| Application or definition expression | `schema` and `applied_schema_id` identify the target. `elements` holds arguments or the two sides of the definition. |
-| Relation (`relation`) | `schema` and `applied_schema_id` identify the first operator. Store terms in `elements` and operators in `operators`, each in source order. Each operator retains its kind and label. |
+| Path (`path`) | `path` is an object containing `world`, `realm` and `parts`. |
+| Application or definition expression | `schema` and `schema_id` identify the target. `elements` holds arguments or the two sides of the definition. |
+| Relation (`relation`) | `schema` and `schema_id` identify the first operator. Store terms in `elements` and operators in `operators`, each in source order. Each operator retains its kind and label. |
 | Term formation | `type` is `"relation_term"`. `elements` contains one `relation`. The wrapper has no schema ID. |
 | Statement reference (`statement`) | `statement_id` identifies a Statement row in the same projection. Array order preserves mapping details (Section 9.3) and chain links (Section 9.5) |
 | Unknown term | An occurrence of `??`. Section 9.5 specifies sharing in chains |
 
 Represent `+` and `-` as binary applications of the Combination and Privation schemas, respectively (`type` is `application`). Process parentheses first and fold each level from left to right. For example, `clock - hands + sand` becomes `+(-(clock, hands), sand)`, while `human + (horse - head)` becomes `+(human, -(horse, head))`. This preserves source order without changing the semantic reordering rules in Section 3.1.
 
-Keep emphasis (`emphasis`), uncertainty markers (`uncertain`), tags, and notes on the element where they occur. Lists have no fixed capacity. Sections 3–6 govern the elements and argument counts allowed in each construct.
+Keep emphasis (`emphasis`), uncertainty markers (`uncertainty`), tags, and notes on the element where they occur. Lists have no fixed capacity. Sections 3–6 govern the elements and argument counts allowed in each construct.
 
 Store a keyword argument’s name in `keyword` on the value Element. Omit it for positional arguments. Preserve the written order of actual arguments after matching.
 
@@ -1095,15 +1104,19 @@ export interface Declaration {
   world: string;
   realm: string;
   theme: string;
-  section: string;
-  subsections: string[];
+  section: string[];
   kind: DeclarationKind;
   name: string;
   elements: Element[];
   metadata: Metadata[];
   tags: string[];
   notes: string[];
-  like: string;
+  like?: {
+    world: string;
+    realm: string;
+    parts: string[];
+    name: string;
+  };
   doc: string[];
 }
 
@@ -1122,7 +1135,7 @@ export interface Statement {
 
 Include every column from Section 9.2 or 9.3 under its exact column name. Object key order is immaterial. Arrays preserve order and duplicates. Encode an empty string as `""` and an empty list as `[]`. Both undeclared schemas and declarations with no parameters have `elements: []`.
 
-IDs are positive integers scoped to the target table in the same document. Resolve `owner_id`, `schema_id` and `applied_schema_id` against `declarations` and `statement_id` against `statements` by `id`. IDs are independent of array indices. Forward references are allowed.
+IDs are positive integers scoped to the target table in the same document. Resolve `owner_id` and `schema_id` against `declarations` and `statement_id` against `statements` by `id`. IDs are independent of array indices. Forward references are allowed.
 
 The Go parser produces this format with `json.Marshal(file.Tables())` or `json.MarshalIndent(file.Tables(), "", "  ")`. For multiple files, pass the `Tables` returned by `mitema.BuildTables`. The conversion applies to the whole `Tables` value.
 
@@ -1130,7 +1143,11 @@ The Go parser produces this format with `json.Marshal(file.Tables())` or `json.M
 
 #### Element types
 
-Use `type` to distinguish variants. A `list` holds child elements in `elements`, while a `statement` references a row by `statement_id`. Each `unknown` represents an occurrence of `??`. Include `path_world` and `path_realm` only when explicit.
+Use `type` to distinguish variants. A `list` holds child elements in `elements`, while a `statement` references a row by `statement_id`. Each `unknown` represents an occurrence of `??`.
+
+Only elements with `type: "path"` carry a `path` object. Expand aliases and fill omitted `world` and `realm` from the current scope. Use empty strings for unnamed scopes. Use decoded names without `TOP_LEVEL` escaping. The nonempty `parts` array starts with the theme. A dot inside a quoted name stays within one component.
+
+An `application` stores the schema name in `schema`. Read the target world and realm from the declaration identified by `schema_id`, including for unresolved calls.
 
 ```typescript
 export type Element =
@@ -1147,7 +1164,7 @@ export type Element =
 interface ElementBase {
   keyword?: string;
   emphasis?: Emphasis;
-  uncertain?: "uncertain" | "prediction";
+  uncertainty?: "uncertain" | "prediction";
   tags?: string[];
   notes?: string[];
 }
@@ -1159,9 +1176,7 @@ export interface ValueElement extends ElementBase {
 
 export interface PathElement extends ElementBase {
   type: "path";
-  path: string[];
-  path_world?: string;
-  path_realm?: string;
+  path: { world: string; realm: string; parts: string[] };
 }
 
 export interface UnknownElement extends ElementBase {
@@ -1180,13 +1195,12 @@ export interface StatementReference extends ElementBase {
 
 interface ExpressionElement extends ElementBase {
   schema: string;
-  applied_schema_id: ID;
+  schema_id: ID;
   elements: Element[];
 }
 
 export interface ApplicationElement extends ExpressionElement {
   type: "application";
-  path?: string[];
 }
 
 export interface DefinitionElement extends ExpressionElement {
@@ -1198,12 +1212,11 @@ export interface DefinitionElement extends ExpressionElement {
 export interface RelationElement extends ExpressionElement {
   type: "relation";
   operators: Operator[];
-  label_applications?: Record<string, ApplicationElement>;
 }
 
 export interface Operator {
   kind: string;
-  label?: string;
+  label?: string | ApplicationElement;
 }
 
 export interface RelationTermElement extends ElementBase {
@@ -1212,9 +1225,9 @@ export interface RelationTermElement extends ElementBase {
 }
 ```
 
-An Element may also carry `emphasis` (integer 0–5), `uncertain` (string), `tags` and `notes` (string arrays). Their defaults are `0`, unmarked, `[]` and `[]` respectively.
+An Element may also carry `emphasis` (integer 0–5), `uncertainty` (string), `tags` and `notes` (string arrays). Their defaults are `0`, unmarked, `[]` and `[]` respectively.
 
-For `relation`, `schema` and `applied_schema_id` identify the first operator. The `operators` array has one object per adjacent pair of terms, with `kind` (operator string) and an optional `label` (string). For application labels, `label_applications` maps a zero-based operator index written as a decimal string to an application Element.
+For `relation`, `schema` and `schema_id` identify the first operator. Each entry in `operators` corresponds to one adjacent pair of terms. It has a `kind` string and an optional `label`. Omit `label` for an unlabelled operator. Use a string for a name and an application Element for a call, including a call with no arguments. For example, `=[F]=>` has the string label `"F"`, while `=[F()]=>` has a label with `type: "application"`, `schema: "F"`, its `schema_id` and `elements: []`. A standalone arrow statement keeps its label as its third element.
 
 #### Metadata and annotations
 

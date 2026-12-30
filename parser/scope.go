@@ -79,6 +79,8 @@ type schemaKey struct{ world, realm, name string }
 type declarationRef struct {
 	fileIndex int
 	entry     *Entry
+	theme     string
+	section   []string
 }
 
 type declarations map[schemaKey][]declarationRef
@@ -94,7 +96,7 @@ func lastDeclarations(files []*File) declarations {
 				if e.Kind == "define" {
 					key := schemaKey{h.key.world, h.key.realm, e.Signature.Name.Parts[0]}
 					refs := last[key]
-					ref := declarationRef{index, e}
+					ref := declarationRef{fileIndex: index, entry: e, theme: h.key.theme, section: h.path}
 					j := slices.IndexFunc(refs, func(old declarationRef) bool { return sameSignature(old.entry.Signature, e.Signature) })
 					if j < 0 {
 						last[key] = append(refs, ref)
@@ -114,7 +116,7 @@ func (d declarations) superseded(world, realm string, index int, e *Entry) bool 
 		return false
 	}
 	key := schemaKey{world, realm, e.Signature.Name.Parts[0]}
-	return !slices.Contains(d[key], declarationRef{index, e})
+	return !slices.ContainsFunc(d[key], func(ref declarationRef) bool { return ref.fileIndex == index && ref.entry == e })
 }
 
 // Scope identifies a theme or an exact section path within a world and realm.

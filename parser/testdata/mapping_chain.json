@@ -1,34 +1,34 @@
 {
   "declarations": [
     {
-      "id": 1,"world": "","realm": "","theme": "T","section": "__top_level__",
-      "subsections": [],"kind": "theme","name": "T",
+      "id": 1,"world": "","realm": "","theme": "T","section": [],
+      "kind": "theme","name": "T",
       "elements": [],
-      "metadata": [],"tags": [],"notes": [],"like": "","doc": []
+      "metadata": [],"tags": [],"notes": [],"doc": []
     },
     {
-      "id": 2,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": "__top_level__",
-      "subsections": [],"kind": "builtin","name": "~>",
+      "id": 2,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
+      "kind": "builtin","name": "~>",
       "elements": [{"type": "parameter","value": "対応元"},{"type": "parameter","value": "対応先"},{"type": "parameter","value": "対応内訳"}],
-      "metadata": [],"tags": [],"notes": [],"like": "","doc": ["左辺を右辺に対応づける。対応内訳は省略できる。"]
+      "metadata": [],"tags": [],"notes": [],"doc": ["左辺を右辺に対応づける。対応内訳は省略できる。"]
     },
     {
-      "id": 3,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": "__top_level__",
-      "subsections": [],"kind": "builtin","name": "->",
+      "id": 3,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
+      "kind": "builtin","name": "->",
       "elements": [{"type": "parameter","value": "連想元"},{"type": "parameter","value": "連想先"}],
-      "metadata": [],"tags": [],"notes": [],"like": "","doc": ["左辺から右辺を連想する。"]
+      "metadata": [],"tags": [],"notes": [],"doc": ["左辺から右辺を連想する。"]
     },
     {
-      "id": 4,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": "__top_level__",
-      "subsections": [],"kind": "builtin","name": "Chain",
+      "id": 4,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
+      "kind": "builtin","name": "Chain",
       "elements": [{"type": "parameter","value": "辺群"}],
-      "metadata": [],"tags": [],"notes": [],"like": "","doc": ["連鎖を構成する関係文を左から順に参照する。"]
+      "metadata": [],"tags": [],"notes": [],"doc": ["連鎖を構成する関係文を左から順に参照する。"]
     },
     {
-      "id": 5,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": "__top_level__",
-      "subsections": [],"kind": "builtin","name": "x->",
+      "id": 5,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
+      "kind": "builtin","name": "x->",
       "elements": [{"type": "parameter","value": "連想元"},{"type": "parameter","value": "連想先"}],
-      "metadata": [],"tags": [],"notes": [],"like": "","doc": ["左辺から右辺を連想しない。"]
+      "metadata": [],"tags": [],"notes": [],"doc": ["左辺から右辺を連想しない。"]
     }
   ],
   "statements": [
@@ -53,7 +53,7 @@
     },
     {
       "id": 4,"schema_id": 5,"owner_id": 1,
-      "elements": [{"type": "unknown"},{"type": "name","value": "B","uncertain": "uncertain"}],
+      "elements": [{"type": "unknown"},{"type": "name","value": "B","uncertainty": "uncertain"}],
       "emphasis": 0,
       "metadata": [],"tags": [],"notes": []
     },

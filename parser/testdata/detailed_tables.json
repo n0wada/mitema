@@ -5,8 +5,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "=",
       "elements": [
@@ -22,7 +21,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "同義関係または説明を表す。"
       ]
@@ -32,8 +30,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": ":",
       "elements": [
@@ -49,7 +46,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "右辺が左辺の構成要素である。"
       ]
@@ -59,10 +55,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "\u003e",
+      "name": ">",
       "elements": [
         {
           "type": "parameter",
@@ -76,7 +71,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "右辺は左辺の下位語である。"
       ]
@@ -86,10 +80,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": ":\u003e",
+      "name": ":>",
       "elements": [
         {
           "type": "parameter",
@@ -103,7 +96,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "右辺を左辺の具体例として挙げる。"
       ]
@@ -113,10 +105,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "\u003c\u003e",
+      "name": "<>",
       "elements": [
         {
           "type": "parameter",
@@ -130,7 +121,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "二つの項の意味が対立する。"
       ]
@@ -140,8 +130,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "~",
       "elements": [
@@ -157,7 +146,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "二つの項が似ている。"
       ]
@@ -167,10 +155,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "~\u003e",
+      "name": "~>",
       "elements": [
         {
           "type": "parameter",
@@ -188,7 +175,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺を右辺に対応づける。対応内訳は省略できる。"
       ]
@@ -198,8 +184,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "|",
       "elements": [
@@ -211,7 +196,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "共通の上位語を明示せずに同等下位語を並べる。"
       ]
@@ -221,10 +205,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "-\u003e",
+      "name": "->",
       "elements": [
         {
           "type": "parameter",
@@ -238,7 +221,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺から右辺を連想する。"
       ]
@@ -248,10 +230,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "=\u003e",
+      "name": "=>",
       "elements": [
         {
           "type": "parameter",
@@ -265,7 +246,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺が右辺の概念を象徴する。"
       ]
@@ -275,8 +255,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": ":=",
       "elements": [
@@ -292,7 +271,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "対象に属性や機能を付与する。"
       ]
@@ -302,10 +280,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "--\u003e",
+      "name": "-->",
       "elements": [
         {
           "type": "parameter",
@@ -319,7 +296,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "関係図で項どうしを結ぶ。ラベルは任意。"
       ]
@@ -329,10 +305,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "==\u003e",
+      "name": "==>",
       "elements": [
         {
           "type": "parameter",
@@ -346,7 +321,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺が右辺に変化する。ラベルは任意。"
       ]
@@ -356,8 +330,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "+",
       "elements": [
@@ -373,7 +346,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "要素を加えて一つの項を作る。"
       ]
@@ -383,8 +355,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "-",
       "elements": [
@@ -400,7 +371,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "指定した要素を欠いた項を作る。"
       ]
@@ -410,8 +380,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "Chain",
       "elements": [
@@ -423,7 +392,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "連鎖を構成する関係文を左から順に参照する。"
       ]
@@ -433,10 +401,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "x-\u003e",
+      "name": "x->",
       "elements": [
         {
           "type": "parameter",
@@ -450,7 +417,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺から右辺を連想しない。"
       ]
@@ -460,10 +426,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "x=\u003e",
+      "name": "x=>",
       "elements": [
         {
           "type": "parameter",
@@ -477,7 +442,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺は右辺の概念を象徴しない。"
       ]
@@ -487,10 +451,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "x--\u003e",
+      "name": "x-->",
       "elements": [
         {
           "type": "parameter",
@@ -504,7 +467,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "項どうしの関係を否定する。ラベルは任意。"
       ]
@@ -514,10 +476,9 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
-      "name": "x==\u003e",
+      "name": "x==>",
       "elements": [
         {
           "type": "parameter",
@@ -531,7 +492,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左辺は右辺に変化しない。ラベルは任意。"
       ]
@@ -541,8 +501,7 @@
       "world": "__top_level__",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "builtin",
       "name": "||",
       "elements": [
@@ -558,7 +517,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": [
         "左右の内容を順に併記する。"
       ]
@@ -568,15 +526,13 @@
       "world": "Mine",
       "realm": "__top_level__",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "world",
       "name": "Mine",
       "elements": [],
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": []
     },
     {
@@ -596,15 +552,13 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "__top_level__",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "realm",
       "name": "Notes",
       "elements": [],
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": []
     },
     {
@@ -612,15 +566,13 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
-      "section": "__top_level__",
-      "subsections": [],
+      "section": [],
       "kind": "theme",
       "name": "Study",
       "elements": [],
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": []
     },
     {
@@ -628,8 +580,8 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
-      "section": "Examples",
-      "subsections": [
+      "section": [
+        "Examples",
         "Gifts",
         "Local"
       ],
@@ -656,7 +608,6 @@
       "notes": [
         "section note"
       ],
-      "like": "",
       "doc": [
         "贈与の例"
       ]
@@ -666,8 +617,8 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
-      "section": "Examples",
-      "subsections": [
+      "section": [
+        "Examples",
         "Gifts",
         "Local"
       ],
@@ -686,7 +637,7 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "recipient",
+      "like": {"world": "Mine", "realm": "Notes", "parts": [], "name": "recipient"},
       "doc": []
     },
     {
@@ -694,8 +645,8 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
-      "section": "Examples",
-      "subsections": [
+      "section": [
+        "Examples",
         "Gifts",
         "Local"
       ],
@@ -714,7 +665,7 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "gift",
+      "like": {"world": "Mine", "realm": "Notes", "parts": [], "name": "gift"},
       "doc": []
     },
     {
@@ -722,8 +673,8 @@
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
-      "section": "Examples",
-      "subsections": [
+      "section": [
+        "Examples",
         "Gifts",
         "Local"
       ],
@@ -738,7 +689,6 @@
       "metadata": [],
       "tags": [],
       "notes": [],
-      "like": "",
       "doc": []
     }
   ],
@@ -841,7 +791,7 @@
         {
           "type": "name",
           "value": "B",
-          "uncertain": "uncertain"
+          "uncertainty": "uncertain"
         }
       ],
       "emphasis": 2,
@@ -950,12 +900,11 @@
             },
             {
               "type": "path",
-              "path": [
-                "Theory",
-                "X"
-              ],
-              "path_world": "Science",
-              "path_realm": "Sociology"
+              "path": {
+                "world": "Science",
+                "realm": "Sociology",
+                "parts": ["Theory", "X"]
+              }
             }
           ]
         }
@@ -977,7 +926,7 @@
         {
           "type": "application",
           "schema": "+",
-          "applied_schema_id": 14,
+          "schema_id": 14,
           "elements": [
             {
               "type": "name",
@@ -989,7 +938,7 @@
               "value": "人形"
             }
           ],
-          "uncertain": "uncertain"
+          "uncertainty": "uncertain"
         }
       ],
       "emphasis": 0,
@@ -1020,7 +969,7 @@
         {
           "type": "definition",
           "schema": "=",
-          "applied_schema_id": 1,
+          "schema_id": 1,
           "elements": [
             {
               "type": "name",
@@ -1057,8 +1006,8 @@
           "elements": [
             {
               "type": "relation",
-              "schema": "-\u003e",
-              "applied_schema_id": 9,
+              "schema": "->",
+              "schema_id": 9,
               "elements": [
                 {
                   "type": "name",
@@ -1071,34 +1020,28 @@
                 {
                   "type": "name",
                   "value": "D",
-                  "uncertain": "uncertain"
+                  "uncertainty": "uncertain"
                 }
               ],
               "operators": [
                 {
-                  "kind": "-\u003e"
+                  "kind": "->"
                 },
                 {
-                  "kind": "x==\u003e",
-                  "label": "F"
+                  "kind": "x==>",
+                  "label": {
+                    "type": "application",
+                    "schema": "F",
+                    "schema_id": 28,
+                    "elements": [
+                      {
+                        "type": "name",
+                        "value": "C"
+                      }
+                    ]
+                  }
                 }
-              ],
-              "label_applications": {
-                "1": {
-                  "type": "application",
-                  "schema": "F",
-                  "applied_schema_id": 28,
-                  "path": [
-                    "F"
-                  ],
-                  "elements": [
-                    {
-                      "type": "name",
-                      "value": "C"
-                    }
-                  ]
-                }
-              }
+              ]
             }
           ]
         }
