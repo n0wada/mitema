@@ -153,7 +153,9 @@ still takes a `mitema.Name` in `Scope.Section`. Access `Elements` on
 
 Declaration IDs start at 1. Look up an ID with `tables.Declarations[id-1]`.
 Built-ins come first. For `Kind == "builtin"`, `Declaration.Name` holds the operator
-symbol, `Text` or `Chain`. Explicit calls to `Text(...)` and `Chain(...)` use ordinary name resolution.
+symbol, `Text` or `Chain`. The [language specification](../SPEC.md#92-declaration-table)
+defines their meaning. `Declaration.Note` explains it to readers without adding
+any rows to `Statements`. Explicit calls to `Text(...)` and `Chain(...)` use ordinary name resolution.
 Each overload has a separate row and body. Within a world and realm,
 only a later declaration with the same name, ordered parameter names
 and patterns replaces the previous declaration. Unresolved calls share
@@ -168,6 +170,10 @@ A model path alone creates no row.
 
 `Statement.OwnerID` identifies the owning theme, section or declaration.
 `Statement.SchemaID` identifies the applied schema, including undefined targets.
+Each prose paragraph in a `define` body contributes one `Text` statement
+owned by that declaration. `Declaration.Note` is always an annotation.
+A declaration with only a note has no body statements.
+
 Selecting rows with `statement.OwnerID == owner.ID` includes mapping details
 and chain links. To read each source statement once, first collect the IDs
 referenced by mappings and chains. Then iterate in order, skipping those IDs

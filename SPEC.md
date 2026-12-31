@@ -564,7 +564,7 @@ define giving(giver, recipient, object)
 
 To add a body, follow the signature or model path with `{ ... }`. The body can include definition statements using `=` to record synonyms or descriptions (Section 4.2).
 
-A declaration can appear directly under a theme or within a section. Its body accepts prose, definitions, relations, standalone applications, `~>` statements, annotations, and metadata. Prose alone can form the body.
+A declaration can appear directly under a theme or within a section. Its body accepts prose, definitions, relations, standalone applications, and `~>` statements. Prose alone can form the body. Section 7 describes how to attach tags, notes, and metadata.
 
 A schema declaration has meaning even without an application. The following declaration describes giving in general. The signature declares three formal parameters, and the body describes how they relate.
 
@@ -698,7 +698,7 @@ Start world and realm tags and notes on the line immediately following the heade
 
 The first note belongs to the section and the second to the first relation.
 
-A `define` body may consist solely of a note.
+A note immediately below the opening `{` of a `define` block applies to the declaration as a whole.
 
 ```text
 define release(restraints, person) {
@@ -707,7 +707,7 @@ define release(restraints, person) {
 }
 ```
 
-The words `restraints` and `person` in the comment remain literal text when `release` is called.
+Both lines go in the declaration’s `note`. The body is empty. The words `restraints` and `person` in the comment remain literal text when `release` is called. To define the schema in prose, write a paragraph without the `##` prefix (Section 2.4).
 
 ### 7.2 Tags and comments
 
@@ -1035,7 +1035,11 @@ Earlier calls reference the selected declaration’s ID. For repeated declaratio
 
 Select rows with the declaration’s ID in `owner_id` to read its body. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`. To recover top-level statements in order, skip rows referenced as mapping details or chain links and read them through the enclosing row (Sections 9.3 and 9.5).
 
-When the body is empty, `note` supplies the natural-language definition. This is how built-in operators describe their meaning. When the body contains statements, they define the schema and `note` provides supplementary comments. For a `define` with both empty, only the signature is declared. Applications in a declaration belong to its body and do not create independent applications in the enclosing scope.
+The statements in a `define` body define the schema. Each paragraph of prose contributes one `Text` statement to that body. Applications in a declaration belong to its body and do not create independent applications in the enclosing scope.
+
+Treat `note` as an annotation in all cases. An empty body stays empty even when the declaration has a note.
+
+This specification defines the meaning of each built-in schema. Store a description for readers in the declaration’s `note` without generating any `Statement` rows for it. For example, `afternoon sun -> warmth` produces one relation statement. Its `schema_id` refers to the built-in `->` declaration, whose `note` explains that the left term brings the right term to mind.
 
 ### 9.3 Statement table
 

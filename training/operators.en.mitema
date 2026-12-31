@@ -321,11 +321,11 @@ define cueStart(person) {
     cueStart(stage manager)  ## The note and the relation describe the same person’s role.
 
 define raiseCurtain(curtain, cue) {
-  ## The curtain covers the front of the stage.
-  ## Raise it when the cue arrives.
+  The curtain covers the front of the stage.
+  Raise it when the cue arrives.
 }
 
-    raiseCurtain(main curtain, opening bell)  ## A note alone describes how to raise the curtain.
+    raiseCurtain(main curtain, opening bell)  ## Prose alone defines the procedure for raising the curtain.
 
 [Final curtain]
 ## Record what happens between the fall of the curtain and the audience’s departure.

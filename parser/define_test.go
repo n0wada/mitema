@@ -199,12 +199,22 @@ func TestDefineNote(t *testing.T) {
 	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].Annotations) != 2 {
 		t.Fatal("unexpected define or section scope")
 	}
+	const wantNote = "Aが抜けるメンバー\nBが加入メンバー"
 	note := entries[0].Annotations[0]
-	if annotationsOf(entries[0].Annotations).Note != "Aが抜けるメンバー\nBが加入メンバー" || note.Position.Line != 4 {
+	if annotationsOf(entries[0].Annotations).Note != wantNote || note.Position.Line != 4 {
 		t.Fatalf("unexpected comment: %+v", note)
 	}
 	if _, err = entries[0].Bind(entries[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
+	}
+	tables := file.Tables()
+	if len(tables.Statements) != 1 {
+		t.Fatalf("expected only the application, got %+v", tables.Statements)
+	}
+	call := tables.Statements[0]
+	decl := tables.Declarations[call.SchemaID-1]
+	if decl.Name != "入替" || decl.Note != wantNote || call.Note != "" {
+		t.Fatalf("unexpected declaration or application note: %+v %+v", decl, call)
 	}
 	for _, body := range []string{"define F(A) {\n\"\"\"\n本文\n}", "define F(A) {\n===\n本文\n===\n}", "    A ~> B {\n    \"\"\"\n本文\n\"\"\"\n}"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
