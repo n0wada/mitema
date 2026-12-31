@@ -116,7 +116,7 @@ define G(X) {
 	}
 	r := rows[2]
 	if r.Elements[0].Emphasis != 2 || r.Elements[1].Emphasis != 5 || r.Elements[1].Elements[0].Emphasis != 1 ||
-		r.Tags[0] != "tag" || r.Notes[0] != "note" || r.Metadata[0].Value != "book" {
+		r.Tags[0] != "tag" || r.Note != "note" || r.Metadata[0].Value != "book" {
 		t.Fatal(r)
 	}
 }

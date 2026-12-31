@@ -4,7 +4,6 @@ import (
 	"mitema"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -37,7 +36,7 @@ func TestSaveLatestDescription(t *testing.T) {
 	}
 	for _, file := range []*mitema.File{f, again} {
 		rows := file.Tables().Statements
-		if len(rows) != 4 || rows[3].Elements[1].Value != "new" || rows[3].Notes[0] != "now" {
+		if len(rows) != 4 || rows[3].Elements[1].Value != "new" || rows[3].Note != "now" {
 			t.Fatal(rows)
 		}
 	}
@@ -85,7 +84,7 @@ A -> B, C`)
 	}
 	r := rows[2]
 	items := r.Elements[1].Elements
-	if len(items) != 3 || items[1].Uncertainty != mitema.Uncertain || strings.Join(r.Notes, "") != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Notes[0] != "item" || len(items[1].Notes) != 0 {
+	if len(items) != 3 || items[1].Uncertainty != mitema.Uncertain || r.Note != "whole" || r.Tags[0] != "tag" || r.Metadata[0].Value != "book" || items[0].Note != "item" || len(items[1].Note) != 0 {
 		t.Fatal(r)
 	}
 	if rows[3].Emphasis != 0 || rows[3].Elements[1].Emphasis != 3 || rows[3].Elements[0].Emphasis != 2 || len(rows[4].Elements[1].Elements) != 2 {

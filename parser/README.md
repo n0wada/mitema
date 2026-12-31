@@ -36,6 +36,30 @@ applies only to the projected declaration columns.
 
 Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
 
+## Prose
+
+Indent each line of prose by two spaces under a world, realm, theme or
+section, four inside a block, and six inside a nested block. Consecutive lines
+form one `Entry` with `Kind == "text"` and the paragraph in `Text`.
+Keep expressions at their usual indentation, including in older files.
+
+Use an explicit `----` or `===` header even for prose in an unnamed world
+or realm. Read these paragraphs from `World.Entries` or `Realm.Entries`.
+Each paragraph produces a `Text` statement whose `OwnerID` points to that
+world or realm declaration. Reopening a scope reuses the declaration ID
+and keeps each paragraph in input order. Expressions still require a theme.
+
+```text
+[[Winter colors]]
+  I noticed the red berries only after a long walk.
+    ## Field notes
+Rowan berries -> a touch of red in the weave
+```
+
+The first row applies the built-in `Text` schema. Read its paragraph from
+`Elements[0].Value` and its attached comment from `Note`. Prose takes
+no metadata. See [Section 2.4](../SPEC.md#24-prose-text).
+
 ## Reference paths
 
 In `S.R::T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
@@ -95,7 +119,7 @@ for _, statement := range tables.Statements {
 ```
 
 `Parse` checks that at most one heading per theme or full section path carries
-metadata, tags, annotations, or doc comments. When combining files, use
+metadata, tags, or annotations. When combining files, use
 `tables, err := mitema.BuildTables(first, second)`. It checks the same rule
 across files and assigns IDs once for the collection. Errors identify both
 headings by file number (starting at 1), line and column. For validation
@@ -105,11 +129,11 @@ without projection, call `mitema.ValidateHeadings(first, second)` before using
 Filtering `Tables.Declarations` by `Kind` (`theme` or `section`) yields one row per theme and explicitly opened section
 in first appearance order, including empty headings. Heading notes stay on the heading declaration.
 Declaration rows, statement rows and elements expose tags and note text through
-`Tags` and `Notes`. Source positions remain on the syntax tree.
+`Tags` and `Note`. Source positions remain on the syntax tree.
 
 Rows of kind `world` and `realm` include unnamed and empty scopes. Worlds
-are shared by name and realms by (world, realm) across files. Their
-`Doc` slices collect comments from all occurrences in input order.
+are shared by name and realms by (world, realm) across files.
+Nonempty notes are joined in input order with a blank line between occurrences.
 
 Only declarations carry scope fields. The string fields `World`, `Realm` and
 `Theme` use `mitema.TopLevel` (`"__top_level__"`) where a level does not apply.
@@ -125,7 +149,7 @@ still takes a `mitema.Name` in `Scope.Section`. Access `Elements` on
 
 Declaration IDs start at 1. Look up an ID with `tables.Declarations[id-1]`.
 Built-ins come first. For `Kind == "builtin"`, `Declaration.Name` holds the operator
-symbol or `Chain`. An explicit call to `Chain(...)` uses ordinary name resolution.
+symbol, `Text` or `Chain`. Explicit calls to `Text(...)` and `Chain(...)` use ordinary name resolution.
 Each overload has a separate row and body. Within a world and realm,
 only a later declaration with the same name, ordered parameter names
 and patterns replaces the previous declaration. Unresolved calls share
@@ -159,8 +183,8 @@ Mapping details follow their parent in
 `Tables.Statements` in source order. The parent’s optional third element is
 a list of ordered statement references. Read each `StatementID` from
 `parent.Elements[2].Elements`. An empty block gives an empty list.
-Without a block the mapping has just two elements. Each detail uses the
-same `~>` schema and contains two terms or two relation elements.
+Without a block the mapping has just two elements. Each reference points
+to either a `Text` paragraph or a `~>` row with two terms or two relations.
 
 IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
 are followed by a built-in `Chain` row. Its ordered `Elements` have type
@@ -235,8 +259,11 @@ associated nodes and in `File.Annotations`, which includes unattached annotation
 Place metadata above a statement and tags and comments at its end or on
 consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment. A line with just `##`
 keeps an empty comment (`Annotation.HasComment`).
-Doc comments are stored in `DocComments` on their world, realm, theme, section,
-or enclosing `define` entry. `Realm.Header` exposes the first realm Doc comment.
+Place tags and notes for a world or realm immediately below its header.
+For a define or mapping block, place them on consecutive lines immediately
+inside the opening brace. Neither brace accepts trailing annotations.
+The AST preserves each line and its position. Tables join comment lines with
+LF in `Note` (JSON `note`), using the empty string when absent.
 `Realm.Name` holds the realm name or the empty string for the unnamed realm.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
 and the full sequence of terms. For a definition, `Entry.Synonym` is true when

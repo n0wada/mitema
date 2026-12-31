@@ -55,10 +55,10 @@ func TestSynonymItemAnnotations(t *testing.T) {
 	items := row.Elements[1].Elements
 	if len(items) != 3 || !slices.Equal(items[0].Path.Parts, []string{"服装", "マント"}) ||
 		!slices.Equal(items[0].Tags, []string{"分類", "西洋"}) ||
-		!slices.Equal(items[0].Notes, []string{"一つ目", "補足"}) ||
-		len(items[1].Tags)+len(items[1].Notes) != 0 ||
-		!slices.Equal(items[2].Tags, []string{"別"}) || !slices.Equal(items[2].Notes, []string{"再掲"}) ||
-		!slices.Equal(row.Tags, []string{"全体"}) || !slices.Equal(row.Notes, []string{"別名"}) {
+		items[0].Note != "一つ目\n補足" ||
+		len(items[1].Tags)+len(items[1].Note) != 0 ||
+		!slices.Equal(items[2].Tags, []string{"別"}) || items[2].Note != "再掲" ||
+		!slices.Equal(row.Tags, []string{"全体"}) || row.Note != "別名" {
 		t.Fatalf("synonym row: %+v", row)
 	}
 }
@@ -81,7 +81,7 @@ F((外套 = [マント #実 ## 呼び出し
 	formal := tables.Declarations[len(tables.Declarations)-1].Elements[0].Elements[1].Elements[0]
 	actual := tables.Statements[0].Elements[0].Elements[1].Elements[0]
 	if !slices.Equal(formal.Tags, []string{"仮"}) || !slices.Equal(actual.Tags, []string{"実"}) ||
-		!slices.Equal(actual.Notes, []string{"呼び出し"}) {
+		actual.Note != "呼び出し" {
 		t.Fatalf("formal: %+v, actual: %+v", formal, actual)
 	}
 }
@@ -110,17 +110,17 @@ func TestPredicationTag(t *testing.T) {
 }
 
 func TestAnnotationTags(t *testing.T) {
-	src := "===\n\"\"\"\n#header\n\"\"\"\n[[X]]\nA -> [\nB, #項目 ## C#言語\nC\n]\n#航海\t#第三章 #航海 ## 文中は #第三章 を参照\n## メモ\n説明 = \"#文字列\"\n\n#第三章を参照"
+	src := "===\n## #header\n[[X]]\nA -> [\nB, #項目 ## C#言語\nC\n]\n#航海\t#第三章 #航海 ## 文中は #第三章 を参照\n## メモ\n説明 = \"#文字列\"\n\n#第三章を参照"
 	f, err := Parse(src)
 	if err != nil {
 		t.Fatal(err)
 	}
 	e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
-	if len(f.Annotations) != 4 || len(e.Annotations) != 2 {
+	if len(f.Annotations) != 5 || len(e.Annotations) != 2 {
 		t.Fatalf("unexpected annotations: %+v", f.Annotations)
 	}
 	n := e.Annotations[0]
-	if n.Text != "文中は #第三章 を参照" || n.Position != (Position{10, 1}) || !slices.Equal(n.Tags, []string{"航海", "第三章", "航海"}) {
+	if n.Text != "文中は #第三章 を参照" || n.Position != (Position{8, 1}) || !slices.Equal(n.Tags, []string{"航海", "第三章", "航海"}) {
 		t.Fatalf("trailing annotation: %+v", n)
 	}
 	items := e.Relation.Terms[1].Items
@@ -130,8 +130,8 @@ func TestAnnotationTags(t *testing.T) {
 	if n := e.Annotations[1]; n.Text != "メモ" || len(n.Tags) != 0 {
 		t.Fatalf("double hash: %+v", n)
 	}
-	if !slices.Equal(f.Annotations[3].Tags, []string{"第三章を参照"}) {
-		t.Fatalf("unattached annotation: %+v", f.Annotations[3])
+	if !slices.Equal(f.Annotations[4].Tags, []string{"第三章を参照"}) {
+		t.Fatalf("unattached annotation: %+v", f.Annotations[4])
 	}
 }
 
@@ -140,8 +140,9 @@ func TestTagsAndComments(t *testing.T) {
 @id("12345")
 北風 => 強制 #test ## マネしちゃだめ
 define 贈与(贈る者, 受け取る者, 贈り物) {
+  #test #贈与 ## #本文 ## そのまま
   贈る者 -[贈る]-> 贈り物
-} #test #贈与 ## #本文 ## そのまま
+}
 鳥 := #翼 #分類
 光 <> 闇 ## #タグではない`)
 	if err != nil {
@@ -170,8 +171,8 @@ func TestTrailingAnnotations(t *testing.T) {
 	f, err := Parse(`[[T]]
 #theme
 [S]
-"""doc"""
 #section
+## doc
 @src(x)
 A -> B #one
     #two #one ##
@@ -194,18 +195,18 @@ C -> [
 	}
 	th := f.Worlds[0].Realms[0].Themes[0]
 	sec := th.Sections[0]
-	if th.Annotations[0].Tags[0] != "theme" || sec.Annotations[0].Tags[0] != "section" || len(sec.DocComments) != 1 {
+	if th.Annotations[0].Tags[0] != "theme" || sec.Annotations[0].Tags[0] != "section" || len(sec.Annotations) != 2 {
 		t.Fatal("heading annotations")
 	}
 	rows := f.Tables().Statements
-	if !slices.Equal(rows[0].Tags, []string{"one", "two", "one"}) || !slices.Equal(rows[0].Notes, []string{"", "text", "", "last"}) || len(rows[0].Metadata) != 1 {
+	if !slices.Equal(rows[0].Tags, []string{"one", "two", "one"}) || rows[0].Note != "\ntext\n\nlast" || len(rows[0].Metadata) != 1 {
 		t.Fatal(rows[0])
 	}
 	items := rows[1].Elements[1].Elements
-	if !slices.Equal(rows[1].Tags, []string{"list"}) || rows[1].Notes[0] != "whole" || items[0].Tags[0] != "item" || items[0].Notes[0] != "note" || items[1].Notes[0] != "end" {
+	if !slices.Equal(rows[1].Tags, []string{"list"}) || rows[1].Note != "whole" || items[0].Tags[0] != "item" || items[0].Note != "note" || items[1].Note != "end" {
 		t.Fatal(rows[1])
 	}
-	if len(f.Annotations) != 13 {
+	if len(f.Annotations) != 14 {
 		t.Fatal(f.Annotations)
 	}
 }

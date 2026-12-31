@@ -101,24 +101,15 @@ type ArgumentDefinition struct {
 	SynonymAnnotations [][]Annotation // Indexed by occurrence in SynonymPaths.
 }
 
-// DocComment documents a world, realm, theme, section, or define.
-// Text preserves the content between the delimiters.
-type DocComment struct {
-	Text        string
-	Position    Position
-	Annotations []Annotation
-}
-
 const worldMarker = "----"
 const realmMarker = "==="
-const docDelimiter = `"""`
 
 // Entry represents one source statement. A define has a Signature and its body in Children.
 type Entry struct {
+	Text               string   // Literal paragraph for Kind == "text".
 	View               string   // Unscoped viewpoint, empty when omitted.
 	Pair               *[2]Cell // Left and right cells of a juxtaposition.
 	Emphasis           Emphasis // Explicit emphasis on the entire relation or standalone call.
-	DocComments        []DocComment
 	Signature          *Atom
 	Like               Name // Model path for a define, empty when omitted.
 	ParameterRef       string
@@ -139,7 +130,6 @@ type Entry struct {
 }
 type Section struct {
 	Position    Position
-	DocComments []DocComment
 	Path        Name
 	Metadata    []Metadata
 	Annotations []Annotation
@@ -149,7 +139,6 @@ type Section struct {
 // Theme holds one [[name]] heading and its contents.
 type Theme struct {
 	Position    Position
-	DocComments []DocComment
 	Name        string
 	Metadata    []Metadata
 	Annotations []Annotation
@@ -161,15 +150,16 @@ type Theme struct {
 type Realm struct {
 	Opens       []Open
 	Name        string // Empty for the unnamed realm.
-	DocComments []DocComment
-	Header      *string // Text of the first Doc comment, if present.
+	Annotations []Annotation
+	Entries     []Entry // Prose directly under this declaration.
 	Themes      []Theme
 }
 
 // World groups realms in source order, including the implicit unnamed realm.
 type World struct {
 	Name        string
-	DocComments []DocComment
+	Annotations []Annotation
+	Entries     []Entry // Prose directly under this declaration.
 	Realms      []Realm
 }
 
@@ -190,6 +180,7 @@ type parser struct {
 	opens          map[string]Open
 	src            string
 	off, line, col int
+	textIndent     int // Required spaces for prose, zero before the first header.
 	tok            token
 	comments       []Annotation
 	parameters     map[string]bool
@@ -311,7 +302,7 @@ func (p *parser) scanAfter(prev token) error {
 		return nil
 	}
 	c := p.src[start]
-	if c == '\r' { // Parse validates CRLF even in raw Doc comments and definition text.
+	if c == '\r' { // Parse validates CRLF even in definition text.
 		p.advance(2)
 		p.tok = token{text: "\n", kind: "nl", pos: pos, end: p.off}
 		return nil
@@ -357,8 +348,7 @@ func (p *parser) scanAfter(prev token) error {
 			marker, kind = worldMarker, "world"
 		}
 		rest := line[len(marker):]
-		if strings.Trim(p.src[lineStart:start], " \t") == "" &&
-			(rest == "" || rest[0] == ' ' || rest[0] == '\t') {
+		if strings.Trim(p.src[lineStart:start], " \t") == "" && isNamespaceLine(line) {
 			p.advance(len(line))
 			p.tok = token{text: strings.Trim(rest, " \t"), kind: kind, pos: pos, end: p.off}
 			return nil
@@ -1265,54 +1255,63 @@ func (p *parser) metadata() (Metadata, error) {
 	return m, e
 }
 
-// nextStatement reads the first token of a line, where a Doc comment can start.
-// Ordinary term lexing still handles quoted names inside expressions and lists.
+// Only inspect indentation at the start of a statement, never in a continued
+// expression. Leave the final line break for the usual annotation handling.
+func (p *parser) scanText() bool {
+	if p.textIndent == 0 {
+		return false
+	}
+	indent := strings.Repeat(" ", p.textIndent)
+	src := p.src[p.off:]
+	var lines []string
+	end := 0
+	for strings.HasPrefix(src, indent) {
+		line, next, more := strings.Cut(src[p.textIndent:], "\n")
+		line = strings.TrimSuffix(line, "\r")
+		body := strings.TrimLeft(line, " \t")
+		// Keep annotations, namespaces and aligned empty-left cells structural.
+		if body == "" || body[0] == '#' || strings.HasPrefix(body, "||") || isNamespaceLine(body) {
+			break
+		}
+		lines = append(lines, line)
+		end = len(p.src) - len(src) + p.textIndent + len(line)
+		if !more {
+			break
+		}
+		src = next
+	}
+	if len(lines) == 0 {
+		return false
+	}
+	pos := Position{p.line, p.col + p.textIndent}
+	p.advance(end - p.off)
+	p.tok = token{kind: "text", text: strings.Join(lines, "\n"), pos: pos, end: end}
+	return true
+}
+
+func isNamespaceLine(line string) bool {
+	for _, marker := range []string{worldMarker, realmMarker} {
+		if rest, ok := strings.CutPrefix(line, marker); ok && (rest == "" || rest[0] == ' ' || rest[0] == '\t') {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *parser) nextStatement() error {
+	if p.scanText() {
+		return nil
+	}
 	rest := p.src[p.off:]
 	line := strings.TrimLeft(rest, " \t")
-	if !strings.HasPrefix(line, docDelimiter) {
-		if raw, _, ok := splitPair(line); ok {
-			p.skipSpace()
-			pos := Position{p.line, p.col}
-			p.advance(len(raw))
-			p.tok = token{kind: "pair", text: raw, pos: pos, end: p.off}
-			return nil
-		}
-		return p.next()
+	if raw, _, ok := splitPair(line); ok {
+		p.skipSpace()
+		pos := Position{p.line, p.col}
+		p.advance(len(raw))
+		p.tok = token{kind: "pair", text: raw, pos: pos, end: p.off}
+		return nil
 	}
-	indent := len(rest) - len(line)
-	pos := Position{p.line, p.col + indent}
-	line, _, _ = strings.Cut(line, "\n")
-	end := p.off + indent + len(line)
-	content := strings.TrimRight(line[len(docDelimiter):], " \t\r")
-	var text string
-	if content == "" {
-		textStart := end + 1
-		for close := textStart; ; close = end + 1 {
-			if close >= len(p.src) {
-				return fmt.Errorf("%d:%d: 閉じる %s が必要です", pos.Line, pos.Column, docDelimiter)
-			}
-			closingLine, _, _ := strings.Cut(p.src[close:], "\n")
-			end = close + len(closingLine)
-			if strings.Trim(closingLine, " \t\r") == docDelimiter {
-				text = p.src[textStart:close]
-				break
-			}
-		}
-	} else {
-		var trailing string
-		var closed bool
-		text, trailing, closed = strings.Cut(content, docDelimiter)
-		if !closed || trailing != "" {
-			return p.next()
-		}
-	}
-	if end < len(p.src) {
-		end++ // Consume the newline after the closing delimiter.
-	}
-	p.advance(end - p.off)
-	p.tok = token{kind: "doc_comment", text: text, pos: pos, end: p.off}
-	return nil
+	return p.next()
 }
 
 func (p *parser) lineEnd() error {
@@ -1330,20 +1329,9 @@ func (p *parser) lineEnd() error {
 	return nil
 }
 
-func (p *parser) leadingDocComments() ([]DocComment, error) {
-	var comments []DocComment
-	for p.tok.kind == "doc_comment" {
-		comments = append(comments, DocComment{Text: p.tok.text, Position: p.tok.pos})
-		if err := p.nextStatement(); err != nil {
-			return nil, err
-		}
-	}
-	return comments, nil
-}
-
 // Read the inline annotation and consecutive annotation lines. A real blank
 // line stays in the token stream and ends ownership, unlike an empty ##.
-func (p *parser) annotatedEnd(notes *[]Annotation, docs *[]DocComment) error {
+func (p *parser) annotatedEnd(notes *[]Annotation) error {
 	if p.tok.kind == "comment" {
 		if err := p.attach(notes); err != nil {
 			return err
@@ -1351,13 +1339,6 @@ func (p *parser) annotatedEnd(notes *[]Annotation, docs *[]DocComment) error {
 	}
 	if err := p.lineEnd(); err != nil {
 		return err
-	}
-	if docs != nil {
-		var err error
-		*docs, err = p.leadingDocComments()
-		if err != nil {
-			return err
-		}
 	}
 	for p.tok.kind == "comment" {
 		if err := p.attach(notes); err != nil {
@@ -1402,7 +1383,7 @@ func Parse(src string) (*File, error) {
 	var sawWorldMarker, sawRealmMarker bool
 	var firstLine int
 	descriptions := make(map[descriptionKey]lineSpan)
-	var omitted []lineSpan
+	var omitted, paragraphs []lineSpan
 	for p.tok.kind != "eof" {
 		if len(meta) == 0 {
 			firstLine = p.tok.pos.Line
@@ -1416,13 +1397,12 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
-		if theme == nil && p.tok.kind != "world" && p.tok.kind != "realm" && p.tok.kind != "doc_comment" {
-			// Declaration Doc comments are consumed with their header below.
+		if theme == nil && p.tok.kind != "world" && p.tok.kind != "realm" && p.tok.kind != "text" {
 			if sawWorldMarker && !sawRealmMarker {
-				return nil, p.errorf("ワールド直下には Doc コメントとレルム宣言のみ置けます")
+				return nil, p.errorf("ワールド直下には地の文、注釈、レルム宣言のみ置けます")
 			}
 			if p.tok.syntax() != "open" && p.tok.syntax() != "[[" && p.tok.syntax() != "@" {
-				return nil, p.errorf("レルム直下には Doc コメント、open 宣言、テーマ宣言のみ置けます")
+				return nil, p.errorf("レルム直下には地の文、注釈、open 宣言、テーマ宣言のみ置けます")
 			}
 		}
 		if p.tok.kind == "comment" {
@@ -1443,6 +1423,7 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if p.tok.kind == "world" || p.tok.kind == "realm" {
+			p.textIndent = 2
 			p.opens = nil
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置にワールドやレルムの宣言は置けません")
@@ -1468,30 +1449,12 @@ func Parse(src string) (*File, error) {
 			if err := p.next(); err != nil {
 				return nil, err
 			}
-			if err := p.lineEnd(); err != nil {
-				return nil, err
-			}
-			comments, err := p.leadingDocComments()
-			if err != nil {
-				return nil, err
-			}
+			target := &realm.Annotations
 			if openingWorld {
-				world.DocComments = comments
-				continue
+				target = &world.Annotations
 			}
-			realm.DocComments = comments
-			if len(comments) > 0 {
-				realm.Header = &comments[0].Text
-			}
-			continue
-		}
-		if p.tok.kind == "doc_comment" {
-			if block == nil || block.Kind != "define" || len(meta) > 0 {
-				return nil, p.errorf("この位置に Doc コメントは置けません")
-			}
-			block.DocComments = append(block.DocComments, DocComment{Text: p.tok.text, Position: p.tok.pos})
-			if e := p.nextStatement(); e != nil {
-				return nil, e
+			if err := p.annotatedEnd(target); err != nil {
+				return nil, err
 			}
 			continue
 		}
@@ -1528,9 +1491,10 @@ func Parse(src string) (*File, error) {
 
 			realm.Themes = append(realm.Themes, Theme{Position: pos, Name: n, Metadata: meta})
 			theme = &realm.Themes[len(realm.Themes)-1]
+			p.textIndent = 2
 			sec = nil
 			meta = nil
-			if e = p.annotatedEnd(&theme.Annotations, &theme.DocComments); e != nil {
+			if e = p.annotatedEnd(&theme.Annotations); e != nil {
 				return nil, e
 			}
 			continue
@@ -1545,8 +1509,15 @@ func Parse(src string) (*File, error) {
 			if e := p.view(block); e != nil {
 				return nil, e
 			}
-			if e := p.annotatedEnd(&block.Annotations, nil); e != nil {
+			if p.tok.kind == "comment" {
+				return nil, p.errorf("ブロックの終了行に注釈は書けません")
+			}
+			p.textIndent -= 2
+			if e := p.lineEnd(); e != nil {
 				return nil, e
+			}
+			if p.tok.kind == "comment" {
+				return nil, p.errorf("ブロックの直後に注釈は書けません")
 			}
 			if block.Kind == "define" {
 				p.parameters = nil
@@ -1567,7 +1538,7 @@ func Parse(src string) (*File, error) {
 					theme.Sections = append(theme.Sections, Section{Position: save.tok.pos, Path: path, Metadata: meta})
 					sec = &theme.Sections[len(theme.Sections)-1]
 					meta = nil
-					if e = p.annotatedEnd(&sec.Annotations, &sec.DocComments); e != nil {
+					if e = p.annotatedEnd(&sec.Annotations); e != nil {
 						return nil, e
 					}
 					continue
@@ -1577,7 +1548,15 @@ func Parse(src string) (*File, error) {
 		}
 		var entry Entry
 		var e error
-		if block != nil && block.Kind == "mapping" {
+		if p.tok.kind == "text" {
+			if len(meta) > 0 {
+				return nil, p.errorf("地の文にメタデータは付けられません")
+			}
+			entry = Entry{Kind: "text", Text: p.tok.text, Position: p.tok.pos}
+			if e = p.next(); e != nil {
+				return nil, e
+			}
+		} else if block != nil && block.Kind == "mapping" {
 			entry, e = p.mapChild()
 			if e != nil {
 				return nil, e
@@ -1622,14 +1601,13 @@ func Parse(src string) (*File, error) {
 			if p.tok.kind == "comment" {
 				return nil, p.errorf("ブロックの開始行に注釈は書けません")
 			}
-			if e = p.lineEnd(); e != nil {
-				return nil, e
-			}
-			if p.tok.kind == "comment" {
-				return nil, p.errorf("注釈の前にブロック内の記述が必要です")
-			}
-		} else if e = p.annotatedEnd(&entry.Annotations, nil); e != nil {
+			p.textIndent += 2
+		}
+		if e = p.annotatedEnd(&entry.Annotations); e != nil {
 			return nil, e
+		}
+		if entry.Kind == "text" {
+			paragraphs = append(paragraphs, lineSpan{firstLine, lastLine})
 		}
 		if isDescription(entry) {
 			key := descriptionKey{world: world.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left), view: entry.View}
@@ -1658,11 +1636,15 @@ func Parse(src string) (*File, error) {
 			if opens {
 				block = &sec.Entries[len(sec.Entries)-1]
 			}
-		} else {
+		} else if theme != nil {
 			theme.Entries = append(theme.Entries, entry)
 			if opens {
 				block = &theme.Entries[len(theme.Entries)-1]
 			}
+		} else if sawRealmMarker {
+			realm.Entries = append(realm.Entries, entry)
+		} else {
+			world.Entries = append(world.Entries, entry)
 		}
 	}
 	if block != nil {
@@ -1677,7 +1659,7 @@ func Parse(src string) (*File, error) {
 	}
 	if len(omitted) > 0 {
 		// Reparse once so positions and detached annotations match the saved text.
-		return Parse(withoutLines(src, omitted))
+		return Parse(withoutLines(src, omitted, paragraphs))
 	}
 	f.source = src
 	return f, nil

@@ -12,8 +12,8 @@ type Tables struct {
 }
 
 type Annotations struct {
-	Tags  []string
-	Notes []string
+	Tags []string
+	Note string
 }
 type Row struct {
 	ID       int
@@ -49,7 +49,6 @@ type Declaration struct {
 	Elements []Element
 	Name     string
 	Like     *ModelReference
-	Doc      []string
 }
 type Statement struct {
 	View     string
@@ -87,16 +86,18 @@ type Element struct {
 }
 
 func annotationsOf(a []Annotation) (n Annotations) {
+	var lines []string
 	for _, v := range a {
 		n.Tags = append(n.Tags, v.Tags...)
 		if v.HasComment || v.Text != "" || len(v.Tags) == 0 {
-			n.Notes = append(n.Notes, v.Text)
+			lines = append(lines, v.Text)
 		}
 	}
+	n.Note = strings.Join(lines, "\n")
 	return
 }
 
-var builtins = []struct{ op, roles, doc string }{
+var builtins = []struct{ op, roles, note string }{
 	{"=", "対象 説明", "同義関係または説明を表す。"},
 	{":", "全体 部分", "右辺が左辺の構成要素である。"},
 	{">", "上位語 下位語", "右辺は左辺の下位語である。"},
@@ -118,6 +119,7 @@ var builtins = []struct{ op, roles, doc string }{
 	{"x-->", "始点 終点", "項どうしの関係を否定する。ラベルは任意。"},
 	{"x==>", "変化前 変化後", "左辺は右辺に変化しない。ラベルは任意。"},
 	{"||", "左 右", "左右の内容を順に併記する。"},
+	{"Text", "本文", "地の文の一段落を表す。"},
 }
 
 type tableBuilder struct {
@@ -148,7 +150,8 @@ func BuildTables(files ...*File) (Tables, error) {
 func projectTables(files ...*File) Tables {
 	b := tableBuilder{builtin: make(map[string]int)}
 	for _, v := range builtins {
-		s := Declaration{DeclarationScope: rootScope(), Kind: "builtin", Name: v.op, Doc: []string{v.doc}}
+		s := Declaration{DeclarationScope: rootScope(), Kind: "builtin", Name: v.op}
+		s.Note = v.note
 		s.ID = len(b.Declarations) + 1
 		b.builtin[v.op] = s.ID
 		for _, role := range strings.Fields(v.roles) {
@@ -159,7 +162,7 @@ func projectTables(files ...*File) Tables {
 	index := make(map[headingKey]int)
 	type namespaceKey struct{ kind, world, realm string }
 	namespaces := make(map[namespaceKey]int)
-	addNamespace := func(kind, world, realm, name string, docs []DocComment, opens []Open) {
+	addNamespace := func(kind, world, realm, name string, annotations []Annotation, opens []Open) {
 		key := namespaceKey{kind, world, realm}
 		i, exists := namespaces[key]
 		if !exists {
@@ -176,8 +179,14 @@ func projectTables(files ...*File) Tables {
 			})
 		}
 		b.Declarations[i].Opens = append(b.Declarations[i].Opens, opens...)
-		for _, d := range docs {
-			b.Declarations[i].Doc = append(b.Declarations[i].Doc, d.Text)
+		row := &b.Declarations[i]
+		a := annotationsOf(annotations)
+		row.Tags = append(row.Tags, a.Tags...)
+		if a.Note != "" {
+			if row.Note != "" {
+				row.Note += "\n\n"
+			}
+			row.Note += a.Note
 		}
 	}
 	owners := descriptionOwners(files)
@@ -187,12 +196,12 @@ func projectTables(files ...*File) Tables {
 	for fileIndex, f := range files {
 		// A world or realm can exist without any headings.
 		for _, world := range f.Worlds {
-			addNamespace("world", world.Name, "", world.Name, world.DocComments, nil)
+			addNamespace("world", world.Name, "", world.Name, world.Annotations, nil)
 			for _, realm := range world.Realms {
-				addNamespace("realm", world.Name, realm.Name, realm.Name, realm.DocComments, realm.Opens)
+				addNamespace("realm", world.Name, realm.Name, realm.Name, realm.Annotations, realm.Opens)
 			}
 		}
-		f.walkHeadings(func(h heading) error {
+		emitHeading := func(h heading) error {
 			b.namespace = schemaKey{world: h.key.world, realm: h.key.realm}
 			b.scope = rootScope()
 			b.scope.World = ScopeName(h.key.world)
@@ -217,9 +226,6 @@ func projectTables(files ...*File) Tables {
 				row := &b.Declarations[i]
 				row.Metadata = h.meta
 				row.Annotations = annotationsOf(h.annotations)
-				for _, d := range h.docs {
-					row.Doc = append(row.Doc, d.Text)
-				}
 			}
 			b.owner = i + 1
 			for i := range h.entries {
@@ -233,7 +239,18 @@ func projectTables(files ...*File) Tables {
 				b.emit(h.entries[i : i+1])
 			}
 			return nil
-		})
+		}
+		// Namespace declarations are shared, but their paragraphs occur in
+		// source order, interleaved with the contents of individual realms.
+		for _, world := range f.Worlds {
+			b.owner = namespaces[namespaceKey{"world", world.Name, ""}] + 1
+			b.emit(world.Entries)
+			for _, realm := range world.Realms {
+				b.owner = namespaces[namespaceKey{"realm", world.Name, realm.Name}] + 1
+				b.emit(realm.Entries)
+				realm.walkHeadings(world.Name, emitHeading)
+			}
+		}
 	}
 	return b.Tables
 }
@@ -436,6 +453,11 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 	}
 	return
 }
+func (b *tableBuilder) setText(s *Statement, text string) {
+	s.SchemaID = b.builtin["Text"]
+	s.Elements = []Element{{Type: "text", Value: text}}
+}
+
 func (b *tableBuilder) emit(es []Entry) {
 	for _, e := range es {
 		var row Row
@@ -443,6 +465,8 @@ func (b *tableBuilder) emit(es []Entry) {
 		row.Annotations = annotationsOf(e.Annotations)
 		s := Statement{View: e.View, Row: row, Emphasis: e.Emphasis}
 		switch e.Kind {
+		case "text":
+			b.setText(&s, e.Text)
 		case "juxtaposition":
 			s.SchemaID = b.builtin["||"]
 			for _, c := range e.Pair {
@@ -475,9 +499,6 @@ func (b *tableBuilder) emit(es []Entry) {
 			decl.Elements = b.args(sig.Arguments)
 			if decl.Elements == nil {
 				decl.Elements = []Element{}
-			}
-			for _, d := range e.DocComments {
-				decl.Doc = append(decl.Doc, d.Text)
 			}
 			b.Declarations[decl.ID-1] = decl
 			parent := b.owner
@@ -516,7 +537,9 @@ func (b *tableBuilder) emit(es []Entry) {
 			for i, c := range e.Children {
 				child := Statement{View: c.View, SchemaID: s.SchemaID}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
-				if c.RightRelation != nil {
+				if c.Kind == "text" {
+					b.setText(&child, c.Text)
+				} else if c.RightRelation != nil {
 					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
 				} else {
 					child.Elements = []Element{b.term(c.Relation.Terms[0]), b.term(c.Relation.Terms[1])}

@@ -15,7 +15,7 @@ func TestResource(t *testing.T) {
 <椅子> + <机> => 読書
 居間 : [<椅子>, <"家具.机">]
 define 比較(X) {
-    X ~ <X>
+  X ~ <X>
 }
 比較(<北風>)
 <北風>

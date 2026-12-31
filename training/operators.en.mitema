@@ -99,7 +99,7 @@ spring | summer | autumn | winter  ## Spring, summer, autumn, and winter are eac
 coercion | persuasion  ## Coercion and persuasion are two ways of influencing someone.
 
 ["-> Association"]
-"""Record what the term on the left brings to mind. Compare the dove and the broken clock with the same examples in the next section."""
+## Record what the term on the left brings to mind. Compare the dove and the broken clock with the same examples in the next section.
 dove -> peace  ## Seeing a dove brings peace to mind.
 broken clock -> attachment to the past  ## A broken clock makes me think of holding on to the past.
 North Wind -> cold  ## The words “North Wind” bring cold air to mind.
@@ -114,7 +114,7 @@ applause -> [praise, welcome]  ## The sound of applause brings praise and welcom
 old photograph -> nostalgia  ## An old photograph stirs up feelings of nostalgia.
 
 ["=> Symbolic relation"]
-"""Record what the motif on the left symbolizes in a particular work or design."""
+## Record what the motif on the left symbolizes in a particular work or design.
 dove => peace  ## In this poster, the dove symbolizes peace.
 broken clock => attachment to the past  ## The set designer puts a broken clock on stage to symbolize the protagonist’s attachment to the past.
 North Wind => coercion  ## In the fable, the North Wind symbolizes the use of force to make someone comply.
@@ -172,7 +172,7 @@ bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 [[Syntax examples]]
 
 [Term formation]
-"""Parentheses turn a relation into a term. Whether a theft occurred remains open."""
+## Parentheses turn a relation into a term. Whether a theft occurred remains open.
 (Taro -[steals]-> jewel) -[denied by]-> Taro
 police -[investigate]-> (Taro -[steals]-> jewel)
 detective -[investigates]-> (Jiro -[steals]-> jewel)
@@ -248,84 +248,83 @@ define release(restraints, person) {
 bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  ## The arrow label shows how the prisoner is freed.
 
 ["~> Mapping terms and relations"]
-"""Inside a mapping block, -> pairs elements of the source with their counterparts in the target."""
+## Inside a mapping block, -> pairs elements of the source with their counterparts in the target.
 blue line on a map ~> river  ## The blue line on the map corresponds to the actual river.
 rest in a score ~> window partway down a corridor  ## A pause in the music becomes a place to stop and look out the window.
 line break in a poem ~> stair landing  ## Moving to the next line of a poem parallels turning on a landing as you climb the stairs.
 postscript to a letter ~> hidden pocket in a coat  ## The extra note you discover after reading the letter becomes a pocket sewn into the lining.
 
 contest between the North Wind and the Sun ~> room {
+  ## The contest plays out in a room. The North Wind uses walls and furniture to narrow the visitor’s path, while the Sun draws the visitor toward the light.
   North Wind -> [walls, furniture]
   Sun -> lighting
   traveler -> person entering the room
-}  ## The contest plays out in a room. The North Wind uses walls and furniture to narrow the visitor’s path, while the Sun draws the visitor toward the light.
+}
 
 sea voyage ~> cup of black tea {
+  ## The little lemon ship gets caught in the whirlpool and eventually reaches the rim of the cup.
   sea -> black tea
   sailing ship -> floating slice of lemon
   storm -> whirlpool stirred up by a spoon
   harbor -> rim of the cup
-}  ## The little lemon ship gets caught in the whirlpool and eventually reaches the rim of the cup.
+}
 
 city at night ~> music box {
+  ## Each time the train circles the city, the station chimes play the same melody in the same order.
   loop line -> rotating cylinder
   station -> pin on the cylinder
   departure chimes at each station -> notes from the teeth of the comb
-}  ## Each time the train circles the city, the station chimes play the same melody in the same order.
+}
 
 captain -[gives orders to]-> sailor ~> conductor -[signals]-> musicians  ## The captain directing a sailor parallels the conductor cueing the musicians.
 Sun -[warms]-> traveler ~> lighting -[draws toward the window]-> person entering the room  ## The warmth of the Sun acting on the traveler becomes the pull of the light by the window.
 bud =[blooming]=> flower ~> closed umbrella =[passing shower]=> open umbrella  ## Flowers blooming one after another become colorful umbrellas opening across a rainy city.
 
 ===
-"""Follow a performance at a harbor town theater from the preparations to the final curtain."""
-[[Doc comment examples]]
-"""This realm combines a visitor guide with notes on running the show."""
+## Follow a performance at a harbor town theater from the preparations to the final curtain.
+[[Annotation examples]]
+## This realm combines a visitor guide with notes on running the show.
 
 [Theater guide]
-"""Show first-time visitors where to find the entrance and reception desk."""
-"""Directions assume you are facing the theater from the station plaza."""
-main entrance -[on its right]-> reception desk  ## Both doc comments belong to the theater guide.
+## Show first-time visitors where to find the entrance and reception desk.
+## Directions assume you are facing the theater from the station plaza.
+main entrance -[on its right]-> reception desk  ## Both lines of the note belong to the theater guide.
 
 [Doors open]
-"""
-The doors open when the audience can enter the auditorium.
-The show starts when the performance begins on stage.
-"""
+## The doors open when the audience can enter the auditorium.
+## The show starts when the performance begins on stage.
 doors open = 1 p.m.
 show starts = 1:30 p.m.
 
 [Seating]
-"""The ## in a seat number is part of the number."""
+## The ## in a seat number is part of the number.
 twelfth seat = ["Row A #12"]  ## The # inside the quoted synonym is literal.
 
 [Running the show]
-"""Record how the stage manager cues the start of the show and how the curtain rises."""
+## Record how the stage manager cues the start of the show and how the curtain rises.
 define cueStart(person) {
-  """The person rings the bell to signal the start of the show."""
+  ## The person rings the bell to signal the start of the show.
   person -[rings]-> opening bell
 }
-cueStart(stage manager)  ## The doc comment and the relation describe the same person’s role.
+cueStart(stage manager)  ## The note and the relation describe the same person’s role.
 
 define raiseCurtain(curtain, cue) {
-  """
-  The curtain covers the front of the stage.
-  Raise it when the cue arrives.
-  """
+  ## The curtain covers the front of the stage.
+  ## Raise it when the cue arrives.
 }
-raiseCurtain(main curtain, opening bell)  ## A doc comment alone describes how to raise the curtain.
+raiseCurtain(main curtain, opening bell)  ## A note alone describes how to raise the curtain.
 
 [Final curtain]
-"""Record what happens between the fall of the curtain and the audience’s departure."""
+## Record what happens between the fall of the curtain and the audience’s departure.
 audience -[applauds]-> performers
 
 ===
 [[Metadata examples]]
-"""These examples use @id for an identifier, @source for a source, and @property for the attribute being compared. Users choose the names and their meanings."""
+## These examples use @id for an identifier, @source for a source, and @property for the attribute being compared. Users choose the names and their meanings.
 
 @id(contest)
 [The contest between the North Wind and the Sun]
-"""@id(contest) belongs to this section. The statements inside it do not inherit the identifier."""
+## @id(contest) belongs to this section. The statements inside it do not inherit the identifier.
 @id(winning_condition)
 @source(aesop)
 winning condition = get the traveler to take off his cloak  ## Both the identifier and the source above belong to this definition.
@@ -336,7 +335,7 @@ North Wind -[blows at]-> traveler  ## The source applies to this relation.
 strong wind -> hope of winning  ## This relation has no source of its own.
 
 [Metadata without a value]
-"""Here @prototype marks a typical example."""
+## Here @prototype marks a typical example.
 @prototype
 bird :> sparrow  ## The sparrow is presented as a typical example of a bird.
 bird :> penguin  ## The penguin is another example. Its typicality is unspecified.
@@ -348,7 +347,7 @@ hot <> cold  ## Hot and cold are opposites on the temperature scale.
 bright <> dark  ## Bright and dark are opposites on the brightness scale.
 
 [Comparing the same two toy blocks]
-"""Use predication to describe each block and @property to select the attribute to compare."""
+## Use predication to describe each block and @property to select the attribute to compare.
 block A := [color(red), shape(cube)]
 block B := [color(red), shape(cylinder)]
 
@@ -358,7 +357,7 @@ block A ~ block B  ## The blocks are alike in color. Both are red.
 block A -[differs in shape from]-> block B  ## The blocks differ in shape. One is a cube and the other is a cylinder.
 
 === Shadow theater production notes
-"""These examples compare ways to describe a single shadow theater production."""
+## These examples compare ways to describe a single shadow theater production.
 [[Production notes]]
 title = The Little Bird and the Star
 
@@ -383,7 +382,7 @@ little bird -[flies from]-> nest
 little bird -[returns to]-> nest
 
 [Line continuation and multiline synonym lists]
-"""Break a line before or after an operator or between list items."""
+## Break a line before or after an operator or between list items.
 night sky =[dawn]=> dawn sky
   =[sunrise]=> blue sky  ## A single chain of transformations spans two lines.
 aim = use the contrast between light and shadow to convey the little bird’s loneliness
@@ -427,7 +426,7 @@ night sky -> ****[moon, star]****  ## Level four emphasizes the whole list.
 little bird -[heads for]-> *****nest*****?  ## Level five emphasizes the nest. The destination remains uncertain.
 
 ["Affirmed, negated, and uncertain relations"]
-"""Compare accounts of the same scene. Each line illustrates a separate reading."""
+## Compare accounts of the same scene. Each line illustrates a separate reading.
 little bird -[found]-> nest  ## The bird found the nest.
 little bird? -[found]-> nest  ## The left side is marked uncertain.
 little bird? -[found]-> nest?  ## Both sides are marked uncertain.
@@ -456,7 +455,7 @@ seated(father)  ## The father has taken his seat.
 mother := not yet seated  ## The mother has yet to take her seat.
 
 [Reasons for choosing a relation]  ## This note belongs to the heading.
-"""Use ## to give the evidence behind a reading. Ordinary comments are also welcome."""
+## Use ## to give the evidence behind a reading. Ordinary comments are also welcome.
 @source(fable)
 nest => safety
     #fable #symbol
@@ -497,7 +496,7 @@ bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
 bicycle :> my red bicycle || My red bicycle is an example of a bicycle.  ## I used :> because this is one particular bicycle.
 
 ["|| Relations and implementations"]
-"""Compare how a robot and a game implement the same act of tracking a ball by sight."""
+## Compare how a robot and a game implement the same act of tracking a ball by sight.
 eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
 eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
 head -[turns toward]-> ball || Rotate the camera mount until the ball is centered in the image.  ## Turning the head represents changing the camera’s orientation.
@@ -520,7 +519,7 @@ define contest(winner, loser) {
 
 @topic(contest)
 ["^ Viewpoints"]
-"""A viewpoint needs no declaration. Put one before any trailing tags or notes."""
+## A viewpoint needs no declaration. Put one before any trailing tags or notes.
 removing the cloak => victory ^Sun #outcome ## The Sun wins.
 removing the cloak => defeat ^North Wind
 removing the cloak => comfort ^traveler
@@ -546,9 +545,10 @@ open Fables.Theater
 Source::contest(Sun, North Wind)  ## Apply a schema through the alias.
 Theater::play(Mio, Sun)  ## Without as, use the realm name.
 Source::The North Wind and the Sun ~> Shadow play {
+  ## The view after the brace belongs to the mapping as a whole.
   Sun -> round lamp ^lighting designer
   North Wind -> whistle ^sound designer
-} ^director  ## The view after the brace belongs to the mapping as a whole.
+} ^director
 define duet(senior, junior) like Source::The North Wind and the Sun.contest {
   senior -[gives the spotlight to]-> junior
 }

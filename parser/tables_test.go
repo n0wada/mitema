@@ -10,16 +10,16 @@ import (
 func TestMappingRelationChildren(t *testing.T) {
 	f, err := mitema.Parse(`[[類推]]
 水道系 ~> 電気回路 {
-    水 -> 電荷
-    水流 -> 電流
-    水圧差 -> 電位差
-    ポンプ -> 電池
+  水 -> 電荷
+  水流 -> 電流
+  水圧差 -> 電位差
+  ポンプ -> 電池
 
-    水圧差 -[生じさせる]-> 水流
-        ~> 電位差 -[生じさせる]-> 電流
+  水圧差 -[生じさせる]-> 水流
+      ~> 電位差 -[生じさせる]-> 電流
 
-    ポンプ -[生み出す]-> 水圧差
-        ~> 電池 -[生み出す]-> 電位差
+  ポンプ -[生み出す]-> 水圧差
+      ~> 電池 -[生み出す]-> 電位差
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -95,9 +95,9 @@ A ~> B {
 func TestRepeatedHeadingInfo(t *testing.T) {
 	for _, src := range []string{
 		"[[T]] #tag\n[[T]] #tag",
-		"@source(a)\n[[T]]\n===\n[[T]]\n\"\"\"doc\"\"\"",
+		"@source(a)\n[[T]]\n===\n[[T]]\n## doc",
 		"[[T]]\n[S.X] ## note\n[[T]]\n@id(x)\n[S.X]",
-		"[[T]]\n[S]\n\"\"\"one\"\"\"\n[S]\n\"\"\"two\"\"\"",
+		"[[T]]\n[S]\n## one\n[S]\n## two",
 	} {
 		if _, err := mitema.Parse(src); err == nil || !strings.Contains(err.Error(), "一か所") {
 			t.Errorf("expected heading conflict for %q, got %v", src, err)
@@ -121,16 +121,16 @@ F()
 define F() like model
 G()
 ---- A
-"""first"""
+#a ## first
 === R
-"""one"""`)
+## one`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	second, err := mitema.Parse(`---- A
-"""second"""
+#b ## second
 === R
-"""two"""
+## two
 ---- B
 === R`)
 	if err != nil {
@@ -148,15 +148,15 @@ G()
 		}
 		switch s.Kind {
 		case "world":
-			if s.Name != s.World || (s.World == "A" && strings.Join(s.Doc, ",") != "first,second") {
+			if s.Name != s.World || (s.World == "A" && (s.Note != "first\n\nsecond" || !slices.Equal(s.Tags, []string{"a", "b"}))) {
 				t.Fatal(s)
 			}
 		case "realm":
 			want := ""
 			if s.World == "A" {
-				want = "one,two"
+				want = "one\n\ntwo"
 			}
-			if s.Name != s.Realm || strings.Join(s.Doc, ",") != want {
+			if s.Name != s.Realm || s.Note != want {
 				t.Fatal(s)
 			}
 		}
@@ -177,7 +177,7 @@ func TestSectionRows(t *testing.T) {
 		return f
 	}
 	a := parse(`=== R
-"""realm"""
+## realm
 [[T]]
 A -> B
 [S.X.Y]
@@ -186,13 +186,13 @@ B -> C #entry
 [__top_level]
 [[Empty]]`)
 	b := parse(`=== R
-"""again"""
+## again
 [[T]] #theme
-"""theme doc"""
+## theme doc
 @source(book)
 [S.X.Y] #tag ## note
-"""one"""
-"""two"""
+## one
+## two
 define F(X) {
  X -> B
 }
@@ -205,13 +205,13 @@ C -> D
 		t.Fatal(err)
 	}
 	rows := headings(tables)
-	if len(rows) != 6 || len(rows[0].Section) != 0 || rows[0].Doc[0] != "theme doc" || rows[0].Tags[0] != "theme" ||
+	if len(rows) != 6 || len(rows[0].Section) != 0 || rows[0].Note != "theme doc" || rows[0].Tags[0] != "theme" ||
 		!slices.Equal(rows[2].Section, []string{"S.X.Y"}) || !slices.Equal(rows[3].Section, []string{"__top_level"}) || rows[4].Theme != "Empty" || rows[5].Realm != "Other" {
 		t.Fatal(rows)
 	}
 	s := rows[1]
 	if s.ID != rows[0].ID+1 || !slices.Equal(s.Section, []string{"S", "X", "Y"}) || s.Metadata[0].Value != "book" ||
-		s.Tags[0] != "tag" || s.Notes[0] != "note" || strings.Join(s.Doc, ",") != "one,two" {
+		s.Tags[0] != "tag" || s.Note != "note\none\ntwo" {
 		t.Fatal(s)
 	}
 	d := tables.Declarations[tables.Statements[2].OwnerID-1]
@@ -220,7 +220,7 @@ C -> D
 		t.Fatal(st)
 	}
 	for _, r := range []mitema.Row{d.Row, st[2].Row, st[3].Row} {
-		if !slices.Equal(d.Section, []string{"S", "X", "Y"}) || len(r.Metadata)+len(r.Tags)+len(r.Notes) != 0 {
+		if !slices.Equal(d.Section, []string{"S", "X", "Y"}) || len(r.Metadata)+len(r.Tags)+len(r.Note) != 0 {
 			t.Fatal(r)
 		}
 	}
@@ -296,7 +296,7 @@ func TestStatementTables(t *testing.T) {
 [[T]]
 [S.X]
 define F(A => B, C) {
-"""doc"""
+## doc
  A -> C
 }
 @id(test)
@@ -315,18 +315,18 @@ A ~> B {
 	}
 	tables := f.Tables()
 	d := tables.Declarations[tables.Statements[0].OwnerID-1]
-	if d.Name != "F" || d.Doc[0] != "doc" || len(d.Elements) != 2 || d.Elements[0].Elements[1].Type != "parameter" || tables.Statements[0].Elements[0].Type != "parameter" {
+	if d.Name != "F" || d.Note != "doc" || len(d.Elements) != 2 || d.Elements[0].Elements[1].Type != "parameter" || tables.Statements[0].Elements[0].Type != "parameter" {
 		t.Fatalf("schema: %+v", d)
 	}
 	rows := tables.Statements[1:]
 	if len(rows) != 10 {
 		t.Fatal(len(rows))
 	}
-	if len(rows[0].Metadata)+len(rows[1].Metadata)+len(rows[0].Tags)+len(rows[1].Tags)+len(rows[0].Notes)+len(rows[1].Notes) != 0 {
+	if len(rows[0].Metadata)+len(rows[1].Metadata)+len(rows[0].Tags)+len(rows[1].Tags)+len(rows[0].Note)+len(rows[1].Note) != 0 {
 		t.Fatal("duplicated chain annotations")
 	}
 	owner := tables.Declarations[rows[0].OwnerID-1]
-	if owner.Realm != "R" || owner.Theme != "T" || !slices.Equal(owner.Section, []string{"S", "X"}) || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Notes[0] != "note" || rows[2].Metadata[0].Value != "test" {
+	if owner.Realm != "R" || owner.Theme != "T" || !slices.Equal(owner.Section, []string{"S", "X"}) || rows[0].Elements[0].Elements[1].Value != "B" || rows[1].Elements[0].Type != "unknown" || rows[2].Tags[0] != "tag" || rows[2].Note != "note" || rows[2].Metadata[0].Value != "test" {
 		t.Fatal("scope, ordering or annotations")
 	}
 	if tables.Declarations[rows[5].SchemaID-1].Name != "x->" || len(rows[6].Elements) != 3 {
@@ -626,5 +626,17 @@ func TestTopLevelScope(t *testing.T) {
 		if got := [3]string{s.World, s.Realm, s.Theme}; got != want {
 			t.Fatalf("%s %q: %q, want %q", s.Kind, s.Name, got, want)
 		}
+	}
+}
+
+func TestMappingBlockNote(t *testing.T) {
+	rows := parseTables(t, `[[T]]
+A ~> B {
+    #mapping ## first
+    ## second
+  C -> D ## child
+} ^V`).Statements
+	if len(rows) != 2 || rows[1].Note != "child" || rows[0].Note != "first\nsecond" || !slices.Equal(rows[0].Tags, []string{"mapping"}) || rows[0].View != "V" {
+		t.Fatal(rows)
 	}
 }

@@ -16,14 +16,11 @@ func splitPair(src string) (string, int, bool) {
 	line, _, _ := strings.Cut(src, "\n")
 	line = strings.TrimSuffix(line, "\r")
 	line = strings.TrimLeft(line, " \t")
-	if !strings.Contains(line, "||") || strings.HasPrefix(line, "#") ||
-		strings.HasPrefix(line, docDelimiter) {
+	if !strings.Contains(line, "||") || strings.HasPrefix(line, "#") {
 		return "", 0, false
 	}
-	for _, marker := range []string{worldMarker, realmMarker} {
-		if strings.HasPrefix(line, marker+" ") || strings.HasPrefix(line, marker+"\t") {
-			return "", 0, false
-		}
+	if isNamespaceLine(line) {
+		return "", 0, false
 	}
 	at := -1
 	quoted := false

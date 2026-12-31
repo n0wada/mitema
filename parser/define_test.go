@@ -13,7 +13,7 @@ define 贈与(贈る者, 受け取る者, 贈り物) like a."b.c".d ## model
 対象 = 贈り物
 贈与(太郎, 花子, 本)
 define like(X) like 贈与 {
-    対象 = X
+  対象 = X
 }
 like(本)`)
 	if err != nil {
@@ -186,22 +186,21 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 	}
 }
 
-func TestDefineDocComment(t *testing.T) {
-	raw := "  Aが抜けるメンバー\r\n  Bが加入メンバー\r\n===\r\n} # 本文\r\n"
-	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  \"\"\"\r\n" + raw + "  \"\"\"\r\n}\r\n入替([甲, 乙], 丙)"
+func TestDefineNote(t *testing.T) {
+	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  ## Aが抜けるメンバー\r\n  ## Bが加入メンバー\r\n}\r\n入替([甲, 乙], 丙)"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(file.Worlds[0].Realms) != 1 || file.Worlds[0].Realms[0].Header != nil {
+	if len(file.Worlds[0].Realms) != 1 {
 		t.Fatal("comment started a realm")
 	}
 	entries := file.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
-	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].DocComments) != 1 {
+	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].Annotations) != 2 {
 		t.Fatal("unexpected define or section scope")
 	}
-	note := entries[0].DocComments[0]
-	if note.Text != raw || note.Position.Line != 4 {
+	note := entries[0].Annotations[0]
+	if annotationsOf(entries[0].Annotations).Note != "Aが抜けるメンバー\nBが加入メンバー" || note.Position.Line != 4 {
 		t.Fatalf("unexpected comment: %+v", note)
 	}
 	if _, err = entries[0].Bind(entries[1].Left.Items[0].Atoms[0]); err != nil {

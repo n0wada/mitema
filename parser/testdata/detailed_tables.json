@@ -20,10 +20,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "同義関係または説明を表す。"
-      ]
+      "note": "同義関係または説明を表す。"
     },
     {
       "id": 2,
@@ -45,10 +42,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "右辺が左辺の構成要素である。"
-      ]
+      "note": "右辺が左辺の構成要素である。"
     },
     {
       "id": 3,
@@ -70,10 +64,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "右辺は左辺の下位語である。"
-      ]
+      "note": "右辺は左辺の下位語である。"
     },
     {
       "id": 4,
@@ -95,10 +86,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "右辺を左辺の具体例として挙げる。"
-      ]
+      "note": "右辺を左辺の具体例として挙げる。"
     },
     {
       "id": 5,
@@ -120,10 +108,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "二つの項の意味が対立する。"
-      ]
+      "note": "二つの項の意味が対立する。"
     },
     {
       "id": 6,
@@ -145,10 +130,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "二つの項が似ている。"
-      ]
+      "note": "二つの項が似ている。"
     },
     {
       "id": 7,
@@ -174,10 +156,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺を右辺に対応づける。対応内訳は省略できる。"
-      ]
+      "note": "左辺を右辺に対応づける。対応内訳は省略できる。"
     },
     {
       "id": 8,
@@ -195,10 +174,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "共通の上位語を明示せずに同等下位語を並べる。"
-      ]
+      "note": "共通の上位語を明示せずに同等下位語を並べる。"
     },
     {
       "id": 9,
@@ -220,10 +196,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺から右辺を連想する。"
-      ]
+      "note": "左辺から右辺を連想する。"
     },
     {
       "id": 10,
@@ -245,10 +218,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺が右辺の概念を象徴する。"
-      ]
+      "note": "左辺が右辺の概念を象徴する。"
     },
     {
       "id": 11,
@@ -270,10 +240,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "対象に属性や機能を付与する。"
-      ]
+      "note": "対象に属性や機能を付与する。"
     },
     {
       "id": 12,
@@ -295,10 +262,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "関係図で項どうしを結ぶ。ラベルは任意。"
-      ]
+      "note": "関係図で項どうしを結ぶ。ラベルは任意。"
     },
     {
       "id": 13,
@@ -320,10 +284,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺が右辺に変化する。ラベルは任意。"
-      ]
+      "note": "左辺が右辺に変化する。ラベルは任意。"
     },
     {
       "id": 14,
@@ -345,10 +306,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "要素を加えて一つの項を作る。"
-      ]
+      "note": "要素を加えて一つの項を作る。"
     },
     {
       "id": 15,
@@ -370,10 +328,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "指定した要素を欠いた項を作る。"
-      ]
+      "note": "指定した要素を欠いた項を作る。"
     },
     {
       "id": 16,
@@ -391,10 +346,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "連鎖を構成する関係文を左から順に参照する。"
-      ]
+      "note": "連鎖を構成する関係文を左から順に参照する。"
     },
     {
       "id": 17,
@@ -416,10 +368,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺から右辺を連想しない。"
-      ]
+      "note": "左辺から右辺を連想しない。"
     },
     {
       "id": 18,
@@ -441,10 +390,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺は右辺の概念を象徴しない。"
-      ]
+      "note": "左辺は右辺の概念を象徴しない。"
     },
     {
       "id": 19,
@@ -466,10 +412,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "項どうしの関係を否定する。ラベルは任意。"
-      ]
+      "note": "項どうしの関係を否定する。ラベルは任意。"
     },
     {
       "id": 20,
@@ -491,10 +434,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左辺は右辺に変化しない。ラベルは任意。"
-      ]
+      "note": "左辺は右辺に変化しない。ラベルは任意。"
     },
     {
       "id": 21,
@@ -516,13 +456,28 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": [
-        "左右の内容を順に併記する。"
-      ]
+      "note": "左右の内容を順に併記する。"
     },
     {
       "id": 22,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": [],
+      "kind": "builtin",
+      "name": "Text",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "本文"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "note": "地の文の一段落を表す。"
+    },
+    {
+      "id": 23,
       "world": "Mine",
       "realm": "__top_level__",
       "theme": "__top_level__",
@@ -532,8 +487,7 @@
       "elements": [],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": []
+      "note": ""
     },
     {
       "opens": [
@@ -548,7 +502,7 @@
           "alias": "Other"
         }
       ],
-      "id": 23,
+      "id": 24,
       "world": "Mine",
       "realm": "Notes",
       "theme": "__top_level__",
@@ -558,11 +512,10 @@
       "elements": [],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": []
+      "note": ""
     },
     {
-      "id": 24,
+      "id": 25,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -572,11 +525,10 @@
       "elements": [],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": []
+      "note": ""
     },
     {
-      "id": 25,
+      "id": 26,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -605,15 +557,10 @@
       "tags": [
         "sample"
       ],
-      "notes": [
-        "section note"
-      ],
-      "doc": [
-        "贈与の例"
-      ]
+      "note": "section note\n贈与の例"
     },
     {
-      "id": 26,
+      "id": 27,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -636,12 +583,16 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "like": {"world": "Mine", "realm": "Notes", "parts": [], "name": "recipient"},
-      "doc": []
+      "note": "",
+      "like": {
+        "world": "Mine",
+        "realm": "Notes",
+        "parts": [],
+        "name": "recipient"
+      }
     },
     {
-      "id": 27,
+      "id": 28,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -664,12 +615,16 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "like": {"world": "Mine", "realm": "Notes", "parts": [], "name": "gift"},
-      "doc": []
+      "note": "",
+      "like": {
+        "world": "Mine",
+        "realm": "Notes",
+        "parts": [],
+        "name": "gift"
+      }
     },
     {
-      "id": 28,
+      "id": 29,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -688,15 +643,14 @@
       ],
       "metadata": [],
       "tags": [],
-      "notes": [],
-      "doc": []
+      "note": ""
     }
   ],
   "statements": [
     {
       "id": 1,
       "schema_id": 9,
-      "owner_id": 28,
+      "owner_id": 29,
       "elements": [
         {
           "type": "parameter",
@@ -710,12 +664,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 2,
-      "schema_id": 26,
-      "owner_id": 25,
+      "schema_id": 27,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -730,12 +684,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 3,
-      "schema_id": 27,
-      "owner_id": 25,
+      "schema_id": 28,
+      "owner_id": 26,
       "elements": [
         {
           "keyword": "品物",
@@ -760,12 +714,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 4,
       "schema_id": 9,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -778,12 +732,12 @@
       "emphasis": 2,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 5,
       "schema_id": 17,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "unknown"
@@ -797,12 +751,12 @@
       "emphasis": 2,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 6,
       "schema_id": 16,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "statement",
@@ -831,14 +785,12 @@
       "tags": [
         "tag"
       ],
-      "notes": [
-        "note"
-      ]
+      "note": "note"
     },
     {
       "id": 7,
       "schema_id": 7,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -861,12 +813,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 8,
       "schema_id": 7,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -880,12 +832,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 9,
-      "schema_id": 28,
-      "owner_id": 25,
+      "schema_id": 29,
+      "owner_id": 26,
       "elements": [
         {
           "type": "list",
@@ -903,7 +855,10 @@
               "path": {
                 "world": "Science",
                 "realm": "Sociology",
-                "parts": ["Theory", "X"]
+                "parts": [
+                  "Theory",
+                  "X"
+                ]
               }
             }
           ]
@@ -912,12 +867,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 10,
       "schema_id": 9,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -944,12 +899,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 11,
-      "schema_id": 28,
-      "owner_id": 25,
+      "schema_id": 29,
+      "owner_id": 26,
       "elements": [
         {
           "type": "list",
@@ -959,12 +914,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 12,
-      "schema_id": 28,
-      "owner_id": 25,
+      "schema_id": 29,
+      "owner_id": 26,
       "elements": [
         {
           "type": "definition",
@@ -990,12 +945,12 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     },
     {
       "id": 13,
       "schema_id": 9,
-      "owner_id": 25,
+      "owner_id": 26,
       "elements": [
         {
           "type": "name",
@@ -1032,7 +987,7 @@
                   "label": {
                     "type": "application",
                     "schema": "F",
-                    "schema_id": 28,
+                    "schema_id": 29,
                     "elements": [
                       {
                         "type": "name",
@@ -1049,7 +1004,7 @@
       "emphasis": 0,
       "metadata": [],
       "tags": [],
-      "notes": []
+      "note": ""
     }
   ]
 }

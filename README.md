@@ -64,6 +64,16 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
 | `x->`, `x=>`, `x-->`, `x==>` | Negative association, symbolism, relationship and transformation arrows. Leave a space before the arrow. | `dove x-> peace`, `Taro x-[meets]-> Hanako` |
 
+Start tags and notes for a block on the line after its opening brace. A note alone can define a schema. Consecutive note lines form one string with line breaks preserved.
+
+```text
+define giving(giver, recipient, gift) {
+    #sociology
+    ## The giver gives a gift
+    ## to the recipient.
+}
+```
+
 ## Schema declarations and applications
 
 In Mitema, a schema represents meaning through elements and their relationships. The general pattern of giving connects a giver, a recipient, and a gift. Both this pattern and the specific act described by `giving(Taro, Hanako, apple)` are schemas.

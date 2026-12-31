@@ -13,29 +13,35 @@ type heading struct {
 	pos         Position
 	meta        []Metadata
 	annotations []Annotation
-	docs        []DocComment
 	entries     []Entry
 }
 
 func (h heading) hasInfo() bool {
-	return len(h.meta) > 0 || len(h.annotations) > 0 || len(h.docs) > 0
+	return len(h.meta) > 0 || len(h.annotations) > 0
 }
 
 func (f *File) walkHeadings(visit func(heading) error) error {
 	for _, world := range f.Worlds {
 		for _, realm := range world.Realms {
-			for _, t := range realm.Themes {
-				key := headingKey{world: world.Name, realm: realm.Name, theme: t.Name}
-				if err := visit(heading{key, nil, t.Position, t.Metadata, t.Annotations, t.DocComments, t.Entries}); err != nil {
-					return err
-				}
-				for _, s := range t.Sections {
-					// Quote components separately so literal dots never split a name.
-					key.path = fmt.Sprintf("%q", s.Path.Parts)
-					if err := visit(heading{key, s.Path.Parts, s.Position, s.Metadata, s.Annotations, s.DocComments, s.Entries}); err != nil {
-						return err
-					}
-				}
+			if err := realm.walkHeadings(world.Name, visit); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (r *Realm) walkHeadings(world string, visit func(heading) error) error {
+	for _, t := range r.Themes {
+		key := headingKey{world: world, realm: r.Name, theme: t.Name}
+		if err := visit(heading{key, nil, t.Position, t.Metadata, t.Annotations, t.Entries}); err != nil {
+			return err
+		}
+		for _, s := range t.Sections {
+			// Quote components separately so literal dots never split a name.
+			key.path = fmt.Sprintf("%q", s.Path.Parts)
+			if err := visit(heading{key, s.Path.Parts, s.Position, s.Metadata, s.Annotations, s.Entries}); err != nil {
+				return err
 			}
 		}
 	}
@@ -62,7 +68,7 @@ func ValidateHeadings(files ...*File) error {
 					}
 					return s
 				}
-				return fmt.Errorf("%s: 同じ見出しのメタデータ、タグ、注釈、Doc コメントは一か所にまとめてください（先の見出し %s）", where(i, h.pos), where(prev.file, prev.pos))
+				return fmt.Errorf("%s: 同じ見出しのメタデータ、タグ、注釈は一か所にまとめてください（先の見出し %s）", where(i, h.pos), where(prev.file, prev.pos))
 			}
 			seen[h.key] = location{i, h.pos}
 			return nil

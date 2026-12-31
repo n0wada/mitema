@@ -18,14 +18,14 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 			Section: jsonStrings(s.Section),
 			Kind:    s.Kind, Name: s.Name, Elements: jsonElements(s.Elements),
 			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags),
-			Notes: jsonStrings(s.Notes), Like: s.Like, Doc: jsonStrings(s.Doc),
+			Note: s.Note, Like: s.Like,
 		}
 	}
 	for i, s := range t.Statements {
 		out.Statements[i] = jsonStatement{
 			View: s.View, ID: s.ID, SchemaID: s.SchemaID, OwnerID: s.OwnerID,
 			Elements: jsonElements(s.Elements), Emphasis: s.Emphasis,
-			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Notes: jsonStrings(s.Notes),
+			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Note: s.Note,
 		}
 	}
 	return json.Marshal(out)
@@ -43,9 +43,8 @@ type jsonDeclaration struct {
 	Elements []jsonElement   `json:"elements"`
 	Metadata []jsonMetadata  `json:"metadata"`
 	Tags     []string        `json:"tags"`
-	Notes    []string        `json:"notes"`
+	Note     string          `json:"note"`
 	Like     *ModelReference `json:"like,omitempty"`
-	Doc      []string        `json:"doc"`
 }
 
 type jsonStatement struct {
@@ -57,7 +56,7 @@ type jsonStatement struct {
 	Emphasis Emphasis       `json:"emphasis"`
 	Metadata []jsonMetadata `json:"metadata"`
 	Tags     []string       `json:"tags"`
-	Notes    []string       `json:"notes"`
+	Note     string         `json:"note"`
 }
 
 func jsonStrings(values []string) []string {
@@ -109,7 +108,7 @@ type jsonElement struct {
 	Emphasis    Emphasis       `json:"emphasis,omitempty"`
 	Uncertainty Uncertainty    `json:"uncertainty,omitempty"`
 	Tags        []string       `json:"tags,omitempty"`
-	Notes       []string       `json:"notes,omitempty"`
+	Note        string         `json:"note,omitempty"`
 }
 
 func jsonElements(items []Element) []jsonElement {
@@ -122,7 +121,7 @@ func jsonElements(items []Element) []jsonElement {
 
 func projectJSONElement(e Element) jsonElement {
 	out := jsonElement{
-		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertainty: e.Uncertainty, Tags: e.Tags, Notes: e.Notes,
+		Keyword: e.Keyword, Type: e.Type, Emphasis: e.Emphasis, Uncertainty: e.Uncertainty, Tags: e.Tags, Note: e.Note,
 	}
 	switch e.Type {
 	case "name", "text", "parameter", "resource":

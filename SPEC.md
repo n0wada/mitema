@@ -8,11 +8,13 @@ Mitema is a language for expressing relationships between concepts in compact no
 
 Organize statements by **World → Realm → Theme → Section**. A world groups realms. A realm is a namespace for themes. Write definitions and relations directly under a theme or group related statements in sections.
 
-World and realm declarations are both optional. A theme declaration (`[[name]]`) is required before writing any statement or schema declaration or opening a section.
+World and realm declarations are both optional. Prose may follow either declaration directly. Declare a theme (`[[name]]`) before writing expressions, declaring schemas or opening a section.
 
 ```text
 ---- Fables
+  Look for the action that changes the course of the story.
 === Aesop’s Fables
+  Strength alone does not always win the contest.
 [[The North Wind and the Sun]]
 cloak = the garment the traveler is wearing
 
@@ -27,9 +29,13 @@ Sun => persuasion
 
 At the start of a line, `----` opens a world and `===` opens a realm in the current world. Both may be reopened. Every file begins in the unnamed realm of the unnamed world. An existing file starting with `=== Aesop’s Fables` therefore selects that realm in the unnamed world.
 
-After opening a world, explicitly declare a realm, even if it is unnamed. A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of the current world. Both declarations close the active theme and section. Select a theme with `[[name]]` before writing further statements.
+A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of the current world. Both declarations close the active theme and section. After opening a world, explicitly declare a realm before any `open` or theme declaration, even if the realm is unnamed.
 
-Horizontal whitespace may precede either marker. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply. A world may contain only Doc comments (Section 7.1) and realm declarations. A realm may contain only Doc comments, `open` declarations, and theme declarations. Group Doc comments immediately after their header. Blank lines are allowed. Metadata may immediately precede the first theme declaration, including in the implicit realm at the start of a file. Standalone tags and annotations cannot precede the first theme.
+Horizontal whitespace may precede either marker. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply.
+
+A world may contain prose (Section 2.4) and realm declarations. A realm may contain prose, `open` declarations and theme declarations. In the example above, the first paragraph belongs to Fables and the second to Aesop’s Fables. Prose requires an explicit heading. Use `----` or `===` even for prose in an unnamed world or realm.
+
+Group tags and annotations for a world or realm immediately after its declaration (Section 7.1). Blank lines are allowed. Metadata may immediately precede the first theme declaration, including in the implicit realm at the start of a file. Standalone tags and annotations cannot precede the first theme.
 
 ### 1.2 Themes and sections
 
@@ -162,6 +168,48 @@ giving(
 
 A blank line or a statement annotation ends a chain. Section 7.3 covers list item annotations. Keep each name and operator intact and each `?` adjacent to its term. Write an unquoted description on the same line as the definition operator `=`. For a multiline description, start with a double quote (Section 4.2).
 
+### 2.4 Prose (Text)
+
+Directly under a world, realm, theme or section, start each line of prose with two ASCII spaces. Each paragraph is one statement applying the built-in `Text` schema.
+
+```text
+[[Winter living room]]
+[Winter colors]
+
+  I had walked a long way before I noticed the red berries in the woods.
+  Let the red in the room catch my eye only when I unfold the blanket.
+    ## Impression from the chair by the window.
+
+Rowan berries -> a small touch of red in the weave
+```
+
+The two lines of prose form one statement, followed by a relation. The `##` line supplies the paragraph's `note`. A section can contain prose alone or expressions alone. Adjacent statements do not implicitly reference one another.
+
+| Location | Usual indentation of expressions | Required spaces for prose |
+|---|---:|---:|
+| Directly under a world or realm | Expressions are not allowed | 2 |
+| Directly under a theme or section | 0 | 2 |
+| Inside a `define` or mapping block | 2 | 4 |
+| Inside a mapping block in a `define` | 4 | 6 |
+
+```text
+[[Winter living room]]
+define reflect light(window, wall, seat) {
+    Before moving the chair, look for the wall that catches the light.
+  window -[sends daylight to]-> wall
+  wall -[reflects light toward]-> seat
+}
+Winter woods ~> living room {
+    Keep a little yellow in the wall color even when the snow turns blue at dusk.
+  white snow -> warm white walls
+}
+```
+
+- Check indentation only at statement boundaries. Each level of brace nesting adds two required spaces. Section path depth has no effect. Tabs and ideographic spaces do not count toward the required prefix. Apply Section 2.3 first for continuations and delimited expressions.
+- Collect consecutive lines starting with at least the required number of ASCII spaces. Strip exactly that prefix from each line and join them with `\n`. Preserve additional indentation and trailing spaces. End the paragraph at a blank line (including a line of spaces or tabs) or any non-prose line.
+- Lines beginning after indentation with `#`, world and realm declarations, and `||` rows with an empty left cell retain their usual syntax. Within prose, `->`, `||`, `##`, quotation marks and parameter names are literal. Place annotations immediately below the paragraph (Section 7.3). Metadata cannot precede a prose paragraph.
+- In older files, move deeply indented expressions back to the usual positions in the table. For example, `  A -> B` directly under a theme is now prose containing the string `A -> B`.
+
 ## 3. Terms
 
 ### 3.1 Lists, combinations, and privation
@@ -224,7 +272,7 @@ North Wind -> [**gale**, *strength*?]
 cave : *****[rock wall, entrance]*****
 ```
 
-The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, doc comments, and annotations are literal text.
+The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, and annotations are literal text.
 
 To emphasize an entire relation statement, enclose both sides and the operator. Put any trailing tags or comments after the closing asterisks.
 
@@ -461,7 +509,7 @@ eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the gam
 
 Each row is an independent ordered pair. No column declarations are required. `||` itself implies no particular relationship or simultaneity. The parser records the implementation descriptions above as text and does not execute them.
 
-Use exactly one unquoted pair of adjacent vertical bars on a single physical statement line. No continuation is allowed. Trim spaces and tabs from the ends of each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. A single `|` still denotes co-hyponymy. Ignore separators in world and realm declarations, Doc comments and annotations. A trailing `##` comment annotates the entire row.
+Use exactly one unquoted pair of adjacent vertical bars on a single physical statement line. No continuation is allowed. Trim spaces and tabs from the ends of each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. A single `|` still denotes co-hyponymy. Ignore separators in world and realm declarations, annotations. A trailing `##` comment annotates the entire row.
 
 A whole-cell external data reference retains its type. Do not interpolate references in prose such as `Listen to <North Wind>`. Otherwise, parse each complete cell as a relation statement if possible, otherwise as text. In `A | B || "A > B"`, the left cell is a relation and the right is text. Double quotes around the whole cell force text, including literal separators as in `"A || B"`. Double embedded quotes as in quoted names. A malformed relation can therefore become text.
 
@@ -493,10 +541,10 @@ A mapping between relations can stand alone or appear alongside term pairs insid
 
 ```text
 Water system ~> Electric circuit {
-    Water flow -> Current
-    Pressure difference -> Voltage
-    Pressure difference -[drives]-> Water flow
-        ~> Voltage -[drives]-> Current
+  Water flow -> Current
+  Pressure difference -> Voltage
+  Pressure difference -[drives]-> Water flow
+      ~> Voltage -[drives]-> Current
 }
 ```
 
@@ -512,7 +560,7 @@ define giving(giver, recipient, object)
 
 To add a body, follow the signature or model path with `{ ... }`. The body can include definition statements using `=` to record synonyms or descriptions (Section 4.2).
 
-A declaration can appear directly under a theme or within a section. Its body accepts definitions, relations, standalone applications, `~>` statements, annotations, and metadata, as well as doc comments belonging to the declaration (Section 7.1).
+A declaration can appear directly under a theme or within a section. Its body accepts prose, definitions, relations, standalone applications, `~>` statements, annotations, and metadata. Prose alone can form the body.
 
 A schema declaration has meaning even without an application. The following declaration describes giving in general. The signature declares three formal parameters, and the body describes how they relate.
 
@@ -561,7 +609,7 @@ After the parameter list, write `like` followed by one path to specify a model f
 define giving(giver, recipient, object) like a.b::c.giving
 define giving(giver, recipient, object) like a.b::c.Exchange.giving
 define donation(donor, recipient, gift) like giving {
-    donor -[supports]-> recipient
+  donor -[supports]-> recipient
 }
 ```
 
@@ -611,17 +659,16 @@ giving(Taro, Hanako)
 
 The first interpretation selects the `=>` pattern and the second selects the general `interpret(X)`. The keyword `object` selects one giving declaration. The last call matches both and remains unresolved.
 
-## 7. Doc comments, annotations, and metadata
+## 7. Tags, annotations, and metadata
 
 | Form | Where to write it | What it documents |
 |---|---|---|
-| `"""text"""` | Immediately below a heading or scope declaration, or inside `define` | The scope or declaration (Section 7.1) |
-| `#tag` or `## text` | At the end of the target line or immediately below it | The target at that position (Sections 7.2 and 7.3) |
+| `#tag` or `## text` | On or below an ordinary statement or heading, below a world or realm header, or just inside `{` | The statement, heading, declaration, or block |
 | `@name` or `@name(value)` | On consecutive lines immediately above a target | The target alone (Section 7.4) |
 
-### 7.1 Doc comments
+### 7.1 Descriptions in annotations
 
-Write a single-line doc comment as `"""description"""`. To write a multiline comment, start with `"""` on a line of its own and close with the next `"""` on a line of its own. The text between the delimiters is preserved verbatim, including whitespace and line breaks.
+Join consecutive `##` lines, including an inline first line, with `\n` into one `note`. A bare `##` contributes an empty line. A real blank line ends attachment. Tag-only lines contribute no text.
 
 | Placement | What the comment documents |
 |---|---|
@@ -629,30 +676,28 @@ Write a single-line doc comment as `"""description"""`. To write a multiline com
 | Immediately after `===` | That realm |
 | Immediately after `[[name]]` | That theme |
 | Immediately after `[name]` | That section |
-| Inside the body of `define` | The enclosing declaration |
+| Immediately below `{` in a `define` or mapping | The entire declaration or mapping |
 
-**To cite a source or explain a whole section, put a doc comment immediately below its heading.** Leave no blank lines or annotations between a world or realm declaration or heading and its doc comments. Consecutive doc comments attach to the same target.
+Start world and realm tags and notes on the line immediately following the header.
 
 ```text
 [[The Social Construction of Reality]]
 [Three relationships]
-"""See Parts II and III. All three operate simultaneously in society."""
+## See Parts II and III. All three operate simultaneously in society.
 People -[produce through activity]-> Society
     ## Activity here includes working with others.
 People -[experience as an objective reality]-> Society
 Society -[shapes through socialization]-> People
 ```
 
-Here `"""..."""` documents the whole section. The `##` comment attaches only to the first relation.
+The first note belongs to the section and the second to the first relation.
 
-Inside `define`, doc comments can explain the parameters or the application. They can appear alongside relations and definitions or form the entire body.
+A `define` body may consist solely of a note.
 
 ```text
 define release(restraints, person) {
-"""
-  restraints are the objects holding the person captive.
-  person is the individual who goes free.
-"""
+  ## restraints are the objects holding the person captive.
+  ## person is the individual who goes free.
 }
 ```
 
@@ -666,7 +711,7 @@ Write a tag as `#name` and a comment as `## text`. Either can appear alone. For 
 
 A tag name contains at least one character and excludes spaces, tabs, line breaks, and `#`. Keep names without the leading `#` in source order, including duplicates. A lone `#`, `# text`, and `#tag text` are invalid.
 
-Skip spaces and tabs immediately after `##` and preserve the rest of the line as comment text. Any `#` or `##` in the text is literal. Tags alone have empty comment text. These rules do not apply inside doc comments, quoted identifiers, or initial quoted strings in definitions.
+Skip spaces and tabs immediately after `##` and preserve the rest of the line as comment text. Any `#` or `##` in the text is literal. Tags alone have empty comment text. These rules do not apply inside quoted identifiers, or initial quoted strings in definitions.
 
 ```text
 North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
@@ -680,7 +725,7 @@ At the start of the right side of `:=`, a `#` immediately followed by one unquot
 
 ### 7.3 Annotation placement
 
-Write **metadata → statement → tags → comments**. Only the statement is required. Start tags or comments at the end of the statement line or immediately below it. Consecutive lines belong to the same statement. Indentation is optional and does not affect ownership.
+Write **metadata → statement → tags → comments**. Only the statement is required. Start tags or comments at the end of the statement line or immediately below it. For prose (Section 2.4), omit metadata and start tags or comments immediately below the paragraph. Consecutive annotation lines belong to the same statement. Indenting these lines does not affect ownership.
 
 ```text
 @source(aesop)
@@ -693,7 +738,7 @@ North Wind => coercion  #fable
 
 A line containing only `##` preserves an empty comment. Adding a tag to the same target after the first `##` is an error. A blank line ends attachment. Standalone annotations after a blank line retain their text and position without attaching to either neighboring statement.
 
-The same rules apply to theme and section headings. If a heading has doc comments, its tags and comments can continue immediately after them. Annotate a metadata entry at the end of its own line.
+The same rules apply to theme and section headings. Annotate metadata on its own line.
 
 ```text
 North Wind -> [
@@ -706,7 +751,9 @@ North Wind -> [
     ## Applies to the entire enumeration.
 ```
 
-In a right-hand list or synonym list, annotations after an item or its separating comma belong to that item. Annotations cannot immediately follow a list or block opener. Notes on the last item or statement may extend up to the closing delimiter. Annotations after a `]` or `}` that completes a statement belong to the whole statement.
+In a right-hand list or synonym list, annotations after an item or its separating comma belong to that item. Annotations cannot immediately follow a list opener. Notes on the last item or statement may extend up to the closing delimiter. Annotations after a `]` that completes a statement belong to the whole statement.
+
+Place tags and notes for a `define` or mapping block on consecutive lines starting immediately below `{`. Neither brace accepts trailing annotations, even after a view. Annotations immediately below `}` are invalid. Statements inside follow the ordinary rules.
 
 ### 7.4 Metadata
 
@@ -741,7 +788,7 @@ North Wind -[blows at]-> traveler
 
 Apply this rule separately to each theme name within a world and realm and each full section path within a theme. When reading several files together, check all of them as a unit.
 
-At most one occurrence of each heading may carry any metadata, tags, annotations, or doc comments. It need not be the first occurrence. That heading may carry multiple items as specified in Sections 7.1–7.4. Attaching information to a second occurrence is an error even if the kinds differ or the contents are identical. Information attached to other targets, such as statements or schema declarations in the body, does not count.
+At most one occurrence of each heading may carry any metadata, tags, or annotations. It need not be the first occurrence. That heading may carry multiple items as specified in Sections 7.1–7.4. Attaching information to a second occurrence is an error even if the kinds differ or the contents are identical. Information attached to other targets, such as statements or schema declarations in the body, does not count.
 
 ```text
 [[NorthWindAndSun]]
@@ -751,7 +798,7 @@ NorthWind -> Gust
 [[NorthWindAndSun]] #fable
 @source(aesop)
 [Contest]
-"""A contest to make the traveler take off his cloak."""
+## A contest to make the traveler take off his cloak.
 Sun -> Warmth
 ```
 
@@ -776,32 +823,34 @@ Sections 2.2 and 2.3 govern horizontal whitespace and line continuation. The gra
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separators `.` and `::`. See Section 7.2 for names starting with `#` immediately after `:=`. |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
 | `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before a viewpoint, an annotation or the end of the line. |
+| `TEXT_PARAGRAPH` | One paragraph of prose (Section 2.4), including internal line breaks but excluding the final line break |
 | `ANNOTATION` | One or more tags with an optional `##` comment, or a `##` comment alone, excluding the line break (Section 7.2) |
 | `WORLD_HEADER` | A line with `----` and an optional world name (Section 1.1) |
 | `REALM_HEADER` | The content of a line with `===` and an optional realm name (Section 1.1) |
-| `DOC_COMMENT` | A single-line or multiline doc comment (Section 7.1). The following `NL` accounts for the end of the closing line. |
-| `NL` | The end of a logical line. Line breaks within the initial quoted part of `DEFINITION_TEXT` or multiline `DOC_COMMENT` are part of that token. |
+| `NL` | The end of a logical line. Line breaks within the initial quoted part of `DEFINITION_TEXT` are part of that token. |
 | `EOF` | End of input |
 
 ### 8.1 Worlds, realms and blocks
 
 ```ebnf
-file       ::= body { ( WORLD_HEADER | REALM_HEADER ) NL { doc_line } body } EOF ;
-body       ::= { spacer | open_decl } { theme } ;
+file       ::= { NL | open_decl } { theme } { realm } { world } EOF ;
+world      ::= WORLD_HEADER NL notes { NL | prose } { realm } ;
+realm      ::= REALM_HEADER NL notes { NL | prose | open_decl } { theme } ;
 open_decl  ::= "open" name "." name [ "as" name ] [ ANNOTATION ] NL ;
-theme      ::= { metadata_line } "[[" name "]]" [ ANNOTATION ] NL { doc_line } notes
+theme      ::= { metadata_line } "[[" name "]]" [ ANNOTATION ] NL notes
                { body_line } { section } ;
-section    ::= { metadata_line } "[" dotted_name "]" [ ANNOTATION ] NL { doc_line } notes
+section    ::= { metadata_line } "[" dotted_name "]" [ ANNOTATION ] NL notes
                { body_line } ;
-body_line  ::= spacer | { metadata_line } ( define_decl | entry ) ending ;
+body_line  ::= spacer | prose | { metadata_line } ( define_decl | entry_end ) ;
+prose      ::= TEXT_PARAGRAPH NL notes ;
 
 define_decl  ::= "define" name "(" [ parameter { "," parameter } ] ")"
-                 [ "like" model_path ] [ define_body ] ;
-define_body  ::= "{" NL
-                 { spacer | entry_line | doc_line } "}" ;
+                 [ "like" model_path ] ( ending | define_body NL ) ;
+define_body  ::= "{" NL notes
+                 { spacer | prose | entry_line } "}" ;
 parameter    ::= marked_name [ "=" synonym | edge marked_name { edge marked_name } ] ;
-entry_line   ::= { metadata_line } entry ending ;
-doc_line     ::= DOC_COMMENT NL ;
+entry_line   ::= { metadata_line } entry_end ;
+entry_end    ::= entry ending | term "~>" term map_block [ view ] NL ;
 
 spacer        ::= [ ANNOTATION ] NL ;
 ending        ::= [ ANNOTATION ] NL notes ;
@@ -809,7 +858,7 @@ notes         ::= { ANNOTATION NL } ;
 metadata_line ::= "@" name [ "(" name ")" ] [ ANNOTATION ] NL ;
 ```
 
-A realm's `body` may be empty. Consecutive `doc_line` entries immediately following a world or realm declaration or either kind of heading attach to the corresponding world, realm, theme, or section. In a `define_decl`, each `doc_line` attaches to the declaration. `notes` attach to the preceding target. Sections 7.2 and 7.3 govern ordering, restrictions after opening delimiters, and blank lines. See Section 7.4 for whitespace rules in metadata.
+A world or realm may have an empty body. Sections 7.1–7.3 govern attachment of `notes` and blank lines. Section 7.4 governs metadata whitespace.
 
 ### 8.2 Statements and relation expressions
 
@@ -821,8 +870,8 @@ relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
 synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
-mapping    ::= term "~>" term [ map_block ] | relation "~>" relation ;
-map_block  ::= "{" NL { spacer | map_line } "}" ;
+mapping    ::= term "~>" term | relation "~>" relation ;
+map_block  ::= "{" NL notes { spacer | prose | map_line } "}" ;
 map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ view ] ending ;
 
 relation   ::= single_edge { "," relation_item } | chain ;
@@ -898,8 +947,8 @@ Mitema uses two logical tables, `Declaration` and `Statement`. A Declaration tab
 | Source construct | Representation |
 |---|---|
 | Scope or heading | A shared `Declaration` row (Section 9.1) |
-| Built-in or named schema | A `Declaration` row for each built-in (including `Chain`), declaration or undeclared target (Section 9.2) |
-| Statement in a theme, section, or declaration | `owner_id` identifies the owner and `schema_id` identifies the target (Section 9.3) |
+| Built-in or named schema | A `Declaration` row for each built-in (including `Text` and `Chain`), declaration or undeclared target (Section 9.2) |
+| Statement under a heading or in a schema body | `owner_id` identifies the owner and `schema_id` identifies the target (Section 9.3) |
 | Nested expression | An inline Element (Section 9.4) |
 | Enumeration or chain | A nonempty enumeration occupies one row. See Section 9.5 for empty lists, grouping and `Chain` references. |
 
@@ -919,11 +968,13 @@ To distinguish literal names beginning with `__top_level__`, prefix those names 
 
 `section` is a path relative to the theme. Declarations outside sections always use `[]`. Each component is the decoded name, with no `ScopeName` encoding even for the first component.
 
-Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Use the scope’s own name for `name`, or the empty string for an unnamed scope. Append doc comments from repeated declarations in input order, including across files.
+Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Use the scope’s own name for `name`, or the empty string for an unnamed scope. Across repeated declarations and files, append tags in input order and join nonempty `note` values with `\n\n`.
+
+Store each paragraph directly under a world or realm as a separate `Statement` row. Set `owner_id` to the ID of that world or realm declaration and `schema_id` to the ID of the built-in `Text` schema. Preserve input order and duplicate paragraphs when a scope is reopened. An annotation immediately below a paragraph goes in that statement’s `note`.
 
 Store one row per distinct theme and explicitly opened section, including those with empty bodies.
 
-Reopening a heading creates no additional row. Take `metadata`, `tags`, `notes`, and `doc` from a single occurrence as specified in Section 7.5. Use an empty list for each absent field.
+Reopening a heading creates no additional row. Take `metadata`, `tags`, and `note` from a single occurrence as specified in Section 7.5. Default `note` to the empty string and the other fields to empty lists.
 
 | Heading | world | realm | theme | section |
 |---|---|---|---|---|
@@ -945,13 +996,12 @@ Use the theme name for a theme and the final path component for a section.
 | `theme` | string | Theme name. Use `TOP_LEVEL` when inapplicable |
 | `section` | string[] | Full section path in order from outermost to innermost, or `[]` outside sections |
 | `kind` | string | `builtin`, `world`, `realm`, `theme`, `section`, `schema` |
-| `name` | string | Schema name. Built-ins use an operator symbol or `Chain` |
+| `name` | string | Schema name. Built-ins use an operator symbol, `Text` or `Chain` |
 | `elements` | Element[] | Formal parameters in signature order. Use `[]` for undeclared schemas |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
 | `tags` | string[] | Tag names without the leading `#` |
-| `notes` | string[] | Note text following `##` |
+| `note` | string | Note with line breaks preserved. Defaults to the empty string. |
 | `like` | object | Model reference. Omit when absent |
-| `doc` | string[] | Documentation for headings, declarations or built-ins |
 
 Labeled arrows use `-->` or `==>` as their `name` and carry the label as an argument. Nested expressions use the same symbols in `schema`. The row kind and ID distinguish built-ins from user schemas with the same name.
 
@@ -978,7 +1028,7 @@ Earlier calls reference the selected declaration’s ID. For repeated declaratio
 
 Select rows with the declaration’s ID in `owner_id` to read its body. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`. To recover top-level statements in order, skip rows referenced as mapping details or chain links and read them through the enclosing row (Sections 9.3 and 9.5).
 
-When the body is empty, `doc` supplies the natural-language definition. This is how built-in operators describe their meaning. When the body contains statements, they define the schema and `doc` provides supplementary comments. For a `define` with both empty, only the signature is declared. Applications in a declaration belong to its body and do not create independent applications in the enclosing scope.
+When the body is empty, `note` supplies the natural-language definition. This is how built-in operators describe their meaning. When the body contains statements, they define the schema and `note` provides supplementary comments. For a `define` with both empty, only the signature is declared. Applications in a declaration belong to its body and do not create independent applications in the enclosing scope.
 
 ### 9.3 Statement table
 
@@ -988,13 +1038,13 @@ A standalone relation containing an empty list on either side generates no row. 
 |---|---|---|
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
 | `schema_id` | ID | Target schema ID, including undefined targets |
-| `owner_id` | ID | Owning theme, section or declaration ID |
+| `owner_id` | ID | Declaration ID of the owning world, realm, theme, section or schema |
 | `view` | string | Viewpoint name. Omitted in JSON when unspecified |
 | `elements` | Element[] | Actual arguments in source order |
 | `emphasis` | integer | Explicit emphasis on an entire relation statement or standalone application (0–5, default 0) |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
 | `tags` | string[] | Tag names without the leading `#` |
-| `notes` | string[] | Note text following `##` |
+| `note` | string | Note with line breaks preserved. Defaults to the empty string. |
 
 Read the scope from the Declaration row identified by `owner_id` and the application name from the one identified by `schema_id`. `elements` holds actual arguments. Binary operators take the left and right terms in that order, followed by the arrow label if present. The right side of `=` is a description (`text`), a synonym list (`list`) or a reference to a formal parameter in a declaration body (`parameter`, Section 6.1).
 
@@ -1010,7 +1060,9 @@ Use `"prediction"` for a prefix and `"uncertain"` for a suffix. Omit the field f
 
 The built-in `~>` takes a source, a target and an optional list of mapping details. Without a block, including for mappings between relations, supply only the first two arguments. An explicit empty block gives an empty list as the third argument.
 
-Each detail follows the parent as a separate Statement row with the same owner and schema. The third argument is a `list` of Statement references in source order. For example, `[A, B, [ref(2), ref(3)]]` points to rows 2 and 3. Each detail holds two terms or two relations. Follow these references when reconstructing the block and skip the referenced rows as standalone statements.
+Each item in a mapping block follows the parent as a separate Statement row with the same owner. The third argument is a `list` of Statement references in source order, including prose. For example, `[A, B, [ref(2), ref(3)]]` points to rows 2 and 3. A correspondence uses the parent's `~>` schema and holds two terms or two relations. A paragraph uses `Text`. Follow the references when reconstructing the block and skip the referenced rows as standalone statements.
+
+The built-in `Text` has one parameter, `本文` (body). Each paragraph has one Element, `{"type":"text","value":"the paragraph"}`. Keep `note` separate and `metadata` empty. Preserve the order of paragraphs among other statements in the same scope, including repeated paragraphs. Separate consecutive paragraphs with a blank line when writing source. An explicit `Text(...)` call follows ordinary name resolution.
 
 ### 9.4 Recursive elements
 
@@ -1020,7 +1072,7 @@ Each Element has a `type` and carries information appropriate to that type.
 
 | Kind | Information retained |
 |---|---|
-| Name, description, formal parameter | `value` holds a name or original text |
+| Name, prose, description, formal parameter | `value` holds a name or original text |
 | External data reference (`resource`) | `value` holds the decoded key without angle brackets or surrounding quotes. No path. |
 | List | `elements` holds the items in source order |
 | Path (`path`) | `path` is an object containing `world`, `realm` and `parts`. |
@@ -1110,14 +1162,13 @@ export interface Declaration {
   elements: Element[];
   metadata: Metadata[];
   tags: string[];
-  notes: string[];
+  note: string;
   like?: {
     world: string;
     realm: string;
     parts: string[];
     name: string;
   };
-  doc: string[];
 }
 
 export interface Statement {
@@ -1129,7 +1180,7 @@ export interface Statement {
   emphasis: Emphasis;
   metadata: Metadata[];
   tags: string[];
-  notes: string[];
+  note: string;
 }
 ```
 
@@ -1166,7 +1217,7 @@ interface ElementBase {
   emphasis?: Emphasis;
   uncertainty?: "uncertain" | "prediction";
   tags?: string[];
-  notes?: string[];
+  note?: string;
 }
 
 export interface ValueElement extends ElementBase {
@@ -1225,7 +1276,7 @@ export interface RelationTermElement extends ElementBase {
 }
 ```
 
-An Element may also carry `emphasis` (integer 0–5), `uncertainty` (string), `tags` and `notes` (string arrays). Their defaults are `0`, unmarked, `[]` and `[]` respectively.
+An Element may also carry `emphasis` (integer 0–5), `uncertainty` (string), `tags` (string array) and `note` (string). Their defaults are `0`, unmarked, `[]` and `""` respectively.
 
 For `relation`, `schema` and `schema_id` identify the first operator. Each entry in `operators` corresponds to one adjacent pair of terms. It has a `kind` string and an optional `label`. Omit `label` for an unlabelled operator. Use a string for a name and an application Element for a call, including a call with no arguments. For example, `=[F]=>` has the string label `"F"`, while `=[F()]=>` has a label with `type: "application"`, `schema: "F"`, its `schema_id` and `elements: []`. A standalone arrow statement keeps its label as its third element.
 

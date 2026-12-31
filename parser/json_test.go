@@ -30,7 +30,7 @@ func decodeJSON(t *testing.T, data []byte) any {
 func TestJSONMappingAndChain(t *testing.T) {
 	tables := parseTables(t, `[[T]]
 A ~> B {
-    C -> D
+  C -> D
 }
 A -> ?? x-> B?`)
 	// Keep only the declarations used here and give them stable IDs.
@@ -60,18 +60,18 @@ open Arts.Other
 [[Study]]
 @source(book) #review ## confirmed
 [Examples.Gifts.Local] #sample ## section note
-"""贈与の例"""
+## 贈与の例
 define 贈与(贈る者, 受取人) like recipient
 define 贈与(贈る者, 品物) like gift
 define F(X) {
-    X -> B
+  X -> B
 }
 贈与(太郎, 受取人=花子)
 贈与(品物=[本, 花], 贈る者=太郎)
 @source(book) #review ## page 3
 **A -> ?? x-> B?** #tag ## note
 A ~> B {
-    C -> D
+  C -> D
 }
 F([火, 人形, S::Theory.X])
 影 -> **火** + 人形?
@@ -180,7 +180,7 @@ A -> ?B`)
 		t.Fatal(last)
 	}
 	equal(last["tags"], `["tag"]`)
-	equal(last["notes"], `["note"]`)
+	equal(last["note"], `"note"`)
 	equal(elements(4)[1], `{"type":"name","value":"B","uncertainty":"prediction"}`)
 	equal(elements(3)[1], `{"type":"name","value":"B","uncertainty":"uncertain"}`)
 }

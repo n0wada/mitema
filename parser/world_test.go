@@ -22,7 +22,7 @@ func TestWorldBoundaries(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		f, err := mitema.Parse(strings.Join([]string{
 			"=== D", "[[T]]", "A = implicit",
-			"  ----\tSocial  Science #1  ", `"""world"""`, "=== D", `"""realm"""`,
+			"  ----\tSocial  Science #1  ", `## world`, "=== D", `## realm`,
 			"[[T]]", "A = named", "---- B", "===", "[[T]]", "A = reset",
 			"----", "===", "[[T]]", "A==== text",
 		}, nl))
@@ -31,7 +31,7 @@ func TestWorldBoundaries(t *testing.T) {
 		}
 		worlds := f.Worlds
 		if len(worlds) != 4 || worlds[0].Name != "" || worlds[1].Name != "Social  Science #1" ||
-			worlds[1].DocComments[0].Text != "world" || worlds[1].Realms[0].DocComments[0].Text != "realm" ||
+			worlds[1].Annotations[0].Text != "world" || worlds[1].Realms[0].Annotations[0].Text != "realm" ||
 			worlds[2].Realms[0].Name != "" || worlds[3].Name != "" {
 			t.Fatalf("worlds: %+v", worlds)
 		}
@@ -49,22 +49,22 @@ func TestWorldBoundaries(t *testing.T) {
 
 func TestNamespaceContents(t *testing.T) {
 	for _, prefix := range []string{"", "=== R\n", "---- W\n", "---- W\n=== R\nopen A.B\n"} {
-		for _, body := range []string{"## note", "#tag", "@id(x)", "@id(x)\nopen C.D", "@id(x)\n=== S", "@id(x)\n\n[[T]]", "[S]", "A -> B"} {
+		for _, body := range []string{"\n## note", "\n#tag", "@id(x)", "@id(x)\nopen C.D", "@id(x)\n=== S", "@id(x)\n\n[[T]]", "[S]", "A -> B"} {
 			if _, err := mitema.Parse(prefix + body); err == nil {
 				t.Errorf("accepted %q", prefix+body)
 			}
 		}
 	}
 	for _, body := range []string{"[[T]]", "@id(x)\n[[T]]", "open A.B", "open A.B\n[[T]]"} {
-		if _, err := mitema.Parse("=== R\n[[Old]]\n---- W\n\"\"\"doc\"\"\"\n\n" + body); err == nil {
+		if _, err := mitema.Parse("=== R\n[[Old]]\n---- W\n## doc\n\n" + body); err == nil {
 			t.Errorf("accepted %q directly in world", body)
 		}
 	}
 	if _, err := mitema.Parse(`---- W
-"""world"""
+## world
 
 ===
-"""realm"""
+## realm
 open A.B
 [[T]] ## note
 B::F()`); err != nil {

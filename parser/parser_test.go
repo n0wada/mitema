@@ -17,14 +17,14 @@ func TestLineEndings(t *testing.T) {
 		t.Errorf("unexpected CR position: %v", err)
 	}
 	for _, nl := range []string{"\n", "\r\n"} {
-		src := strings.Join([]string{"===", docDelimiter, "原文", docDelimiter, "[[X]]", "A = \"a", "b\"", "A -> B ## 注"}, nl)
+		src := strings.Join([]string{"===", "## 原文", "[[X]]", "A = \"a", "b\"", "A -> B ## 注"}, nl)
 		f, err := Parse(src)
 		if err != nil {
 			t.Fatal(err)
 		}
 		d := f.Worlds[0].Realms[0]
 		entries := d.Themes[0].Entries
-		if *d.Header != "原文"+nl || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 8 {
+		if d.Annotations[0].Text != "原文" || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 6 {
 			t.Errorf("unexpected newline handling for %q", nl)
 		}
 	}
@@ -33,7 +33,7 @@ func TestLineEndings(t *testing.T) {
 func TestRealmNames(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		src := strings.Join([]string{
-			"=== The Social Construction of Reality", `"""説明"""`, "[[現実の社会的構成]]",
+			"=== The Social Construction of Reality", `## 説明`, "[[現実の社会的構成]]",
 			"  ===\t第二部  #2  ", "[[社会]]", "A=== B", "===  ", "=== 結論",
 		}, nl)
 		f, err := Parse(src)
@@ -42,9 +42,9 @@ func TestRealmNames(t *testing.T) {
 		}
 		d := f.Worlds[0].Realms
 		if len(d) != 4 || d[0].Name != "The Social Construction of Reality" ||
-			d[0].Header == nil || *d[0].Header != "説明" || d[0].Themes[0].Name != "現実の社会的構成" ||
+			d[0].Annotations[0].Text != "説明" || d[0].Themes[0].Name != "現実の社会的構成" ||
 			d[1].Name != "第二部  #2" || d[1].Themes[0].Entries[0].Description != "== B" ||
-			d[2].Name != "" || d[3].Name != "結論" || len(f.Annotations) != 0 {
+			d[2].Name != "" || d[3].Name != "結論" || len(f.Annotations) != 1 {
 			t.Fatalf("unexpected named realms: %+v", d)
 		}
 	}
@@ -56,12 +56,12 @@ func TestRealmNames(t *testing.T) {
 }
 
 func TestRealmMarkers(t *testing.T) {
-	f, err := Parse("===\n[[A]]\n[S]\nA -> B\n===\n\"\"\"\n===\n# 本文\n\"\"\"\n[[B]]\nB -> C\n===\n\"\"\"\n\"\"\"\n===")
+	f, err := Parse("===\n[[A]]\n[S]\nA -> B\n===\n## ===\n## # 本文\n[[B]]\nB -> C\n===\n##\n===")
 	if err != nil {
 		t.Fatal(err)
 	}
 	realms := f.Worlds[0].Realms
-	if len(realms) != 4 || realms[0].Header != nil || realms[1].Header == nil || *realms[1].Header != "===\n# 本文\n" || realms[2].Header == nil || *realms[2].Header != "" || realms[3].Header != nil {
+	if len(realms) != 4 || len(realms[0].Annotations) != 0 || annotationsOf(realms[1].Annotations).Note != "===\n# 本文" || len(realms[2].Annotations) != 1 || len(realms[3].Annotations) != 0 {
 		t.Fatalf("unexpected realms: %+v", realms)
 	}
 	if len(realms[1].Themes) != 1 || realms[1].Themes[0].Name != "B" || len(realms[1].Themes[0].Entries) != 1 {
@@ -74,58 +74,47 @@ func TestRealmMarkers(t *testing.T) {
 	}
 }
 
-func TestDocCommentOwnership(t *testing.T) {
+func TestNoteOwnership(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
-		src := strings.Join([]string{
-			"===", `"""レルムの説明"""`, `  """ 追記 #原文 """`,
-			"[[判定]] ## 見出し", `"""テーマの説明"""`,
-			"[Aセクション]", `"""Aセクションの説明"""`, "",
-			"define B定義(C) {", docDelimiter, "  B定義の説明  ", "", docDelimiter,
-			"C==>合格", `"""定義の追記"""`, "}",
-			"[Dセクション]", `"""Dセクションの説明"""`,
-		}, nl)
-		f, err := Parse(src)
+		f, err := Parse(strings.Join([]string{
+			"=== R", "## realm",
+			"[[T]] ## first", "  ## second", "[S]", "## section",
+			"define F(A) {", "#tag ## first", "##", "## last",
+			"A -> B", "## child", "}",
+		}, nl))
 		if err != nil {
 			t.Fatal(err)
 		}
-		realm := f.Worlds[0].Realms[0]
-		theme := realm.Themes[0]
-		first, second := theme.Sections[0], theme.Sections[1]
-		decl := first.Entries[0]
-		check := func(comments []DocComment, index int, want string, position Position) {
-			t.Helper()
-			if len(comments) <= index || comments[index].Text != want || comments[index].Position != position {
-				t.Fatalf("comment %d: got %+v, want %q at %+v", index, comments, want, position)
+		r := f.Worlds[0].Realms[0]
+		th := r.Themes[0]
+		sec := th.Sections[0]
+		d := sec.Entries[0]
+		if th.Annotations[1].Position != (Position{4, 3}) {
+			t.Fatal(th.Annotations)
+		}
+		for _, tc := range []struct {
+			lines []Annotation
+			want  string
+		}{
+			{r.Annotations, "realm"}, {th.Annotations, "first\nsecond"}, {sec.Annotations, "section"},
+			{d.Annotations, "first\n\nlast"}, {d.Children[0].Annotations, "child"},
+		} {
+			if got := annotationsOf(tc.lines).Note; got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
 			}
-		}
-		check(realm.DocComments, 0, "レルムの説明", Position{2, 1})
-		check(realm.DocComments, 1, " 追記 #原文 ", Position{3, 3})
-		check(theme.DocComments, 0, "テーマの説明", Position{5, 1})
-		check(first.DocComments, 0, "Aセクションの説明", Position{7, 1})
-		check(second.DocComments, 0, "Dセクションの説明", Position{18, 1})
-		check(decl.DocComments, 0, "  B定義の説明  "+nl+nl, Position{10, 1})
-		check(decl.DocComments, 1, "定義の追記", Position{15, 1})
-		if len(realm.DocComments) != 2 || len(theme.DocComments) != 1 || len(first.DocComments) != 1 ||
-			len(second.DocComments) != 1 || len(decl.DocComments) != 2 ||
-			realm.Header == nil || *realm.Header != "レルムの説明" {
-			t.Fatalf("unexpected Doc comment ownership: %+v", realm)
-		}
-		if len(f.Annotations) != 1 || len(theme.Annotations) != 1 ||
-			len(decl.Children) != 1 || decl.Children[0].Position != (Position{14, 1}) {
-			t.Fatalf("unexpected annotation or relation: %+v, %+v", f.Annotations, decl.Children)
 		}
 	}
 }
 
-func TestInvalidDocCommentPlacement(t *testing.T) {
+func TestRejectLegacyDocComments(t *testing.T) {
 	for _, source := range []string{
 		"===\n\n" + `"""本文"""`,
 		"[[X]]\n## 別の行\n" + `"""本文"""`,
 		"[[X]]\n[S]\nA -> B\n" + `"""本文"""`,
-		"[[X]]\nA ~> B {\n" + `"""本文"""` + "\n}",
+		"[[X]]\ndefine F(A) {\n" + `"""本文"""` + "\n}",
 		"[[X]]\nA ~> B {\n" + `"""本文"""` + "\n}",
 	} {
-		if _, err := Parse(source); err == nil || !strings.Contains(err.Error(), "この位置に Doc コメントは置けません") {
+		if _, err := Parse(source); err == nil {
 			t.Errorf("Parse(%q) = %v", source, err)
 		}
 	}
@@ -177,7 +166,7 @@ func TestUnknownItem(t *testing.T) {
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\ndefine V(X) {\nA ~> B {\n@src(x) ## source\nC -> D\n## child\n}\n## map\n} ## decl\n## more\nE -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
+	body := "[[X]]\ndefine V(X) {\n## decl\n## more\nA ~> B {\n## map\n@src(x) ## source\nC -> D\n## child\n}\n}\nE -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
@@ -204,14 +193,21 @@ func TestAnnotationOwnership(t *testing.T) {
 	check(list.Annotations, "list", "eof")
 	check(items[0].Annotations, "first", "comma")
 	check(items[1].Annotations, "last")
-	check(f.Annotations, "source", "child", "map", "decl", "more", "first", "comma", "detached", "last", "list", "eof")
+	check(f.Annotations, "decl", "more", "map", "source", "child", "first", "comma", "detached", "last", "list", "eof")
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
+	for _, block := range []string{"define F(X) {\n}", "A ~> B {\nC -> D\n}", "A ~> B {\nC -> D\n} ^V"} {
+		for _, suffix := range []string{" ## note", " #tag", "\n## note", "\n#tag"} {
+			if _, err := Parse("[[T]]\n" + block + suffix); err == nil {
+				t.Errorf("accepted %q", block+suffix)
+			}
+		}
+	}
 	for _, body := range []string{
 		"A -> [ ## open\nB]", "define V(X) { ## open\n}", "A ~> B { ## open\n}",
 		"A -> [\n## before close\n]", "A -> [\n## before first\nB]",
-		"A -> [B, ## item\n#late\nC]", "define V(X) {\n## before close\n}", "A ~> B {\n## before close\n}",
+		"A -> [B, ## item\n#late\nC]",
 		"@src(x)\n\nA -> B", "@src(x)\n## gap\nA -> B", "@src(x)\n\ndefine V(X) {\n}",
 	} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
@@ -221,17 +217,17 @@ func TestAmbiguousAnnotations(t *testing.T) {
 }
 
 func TestExample(t *testing.T) {
-	f, err := Parse("===\n\"\"\"\n航海日誌\n\"\"\"\n[[船]]\n[乗組員]\n船長 -> 船\n[航路]\n港 -> 海")
+	f, err := Parse("===\n## 航海日誌\n[[船]]\n[乗組員]\n船長 -> 船\n[航路]\n港 -> 海")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Worlds[0].Realms) != 1 || f.Worlds[0].Realms[0].Header == nil || len(f.Worlds[0].Realms[0].Themes) != 1 || len(f.Worlds[0].Realms[0].Themes[0].Sections) != 2 {
+	if len(f.Worlds[0].Realms) != 1 || len(f.Worlds[0].Realms[0].Annotations) == 0 || len(f.Worlds[0].Realms[0].Themes) != 1 || len(f.Worlds[0].Realms[0].Themes[0].Sections) != 2 {
 		t.Fatalf("unexpected realm: %+v", f.Worlds[0].Realms)
 	}
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n\"\"\"\nheader # text\n\"\"\"\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B x=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
+	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B x=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)

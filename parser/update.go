@@ -37,10 +37,25 @@ func clearPresentation(e *Element) {
 
 type lineSpan struct{ first, last int }
 
-func withoutLines(src string, spans []lineSpan) string {
+func withoutLines(src string, spans, paragraphs []lineSpan) string {
 	lines := strings.SplitAfter(src, "\n")
 	for _, span := range spans {
 		clear(lines[span.first-1 : span.last])
+	}
+	// When replaced definitions were the only separator between paragraphs,
+	// keep a blank line so reparsing cannot merge two Text statements.
+	for i := 1; i < len(paragraphs); i++ {
+		before, after := paragraphs[i-1].last, paragraphs[i].first-1
+		for before < after && lines[before] == "" {
+			before++
+		}
+		if before == after {
+			newline := "\n"
+			if strings.HasSuffix(lines[paragraphs[i-1].last-1], "\r\n") {
+				newline = "\r\n"
+			}
+			lines[after] = newline + lines[after]
+		}
 	}
 	return strings.Join(lines, "")
 }
