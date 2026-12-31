@@ -7,17 +7,17 @@ import (
 )
 
 func TestLineEndings(t *testing.T) {
-	for _, s := range []string{"[[X]]\r\n天秤\r->B", "[[X]]\nA -> B\r", "===\n原文\r\n===\r", "[[X]]\nA = \"a\rb\"", "[[X]]\n## 注\r釈"} {
+	for _, s := range []string{"[[X]]\r\n    天秤\r->B", "[[X]]\n    A -> B\r", "===\n原文\r\n===\r", "[[X]]\n    A = \"a\rb\"", "[[X]]\n## 注\r釈"} {
 		_, err := Parse(s)
 		if err == nil || !strings.Contains(err.Error(), "単独の CR") {
 			t.Errorf("Parse(%q): %v", s, err)
 		}
 	}
-	if _, err := Parse("[[X]]\r\n天秤\r->B"); err == nil || !strings.HasPrefix(err.Error(), "2:3:") {
+	if _, err := Parse("[[X]]\r\n    天秤\r->B"); err == nil || !strings.HasPrefix(err.Error(), "2:7:") {
 		t.Errorf("unexpected CR position: %v", err)
 	}
 	for _, nl := range []string{"\n", "\r\n"} {
-		src := strings.Join([]string{"===", "## 原文", "[[X]]", "A = \"a", "b\"", "A -> B ## 注"}, nl)
+		src := strings.Join([]string{"===", "## 原文", "[[X]]", "    A = \"a", "b\"", "    A -> B ## 注"}, nl)
 		f, err := Parse(src)
 		if err != nil {
 			t.Fatal(err)
@@ -34,7 +34,7 @@ func TestRealmNames(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		src := strings.Join([]string{
 			"=== The Social Construction of Reality", `## 説明`, "[[現実の社会的構成]]",
-			"  ===\t第二部  #2  ", "[[社会]]", "A=== B", "===  ", "=== 結論",
+			"===\t第二部  #2  ", "[[社会]]", "    A=== B", "===  ", "=== 結論",
 		}, nl)
 		f, err := Parse(src)
 		if err != nil {
@@ -56,7 +56,7 @@ func TestRealmNames(t *testing.T) {
 }
 
 func TestRealmMarkers(t *testing.T) {
-	f, err := Parse("===\n[[A]]\n[S]\nA -> B\n===\n## ===\n## # 本文\n[[B]]\nB -> C\n===\n##\n===")
+	f, err := Parse("===\n[[A]]\n[S]\n    A -> B\n===\n## ===\n## # 本文\n[[B]]\n    B -> C\n===\n##\n===")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestRealmMarkers(t *testing.T) {
 	if len(realms[1].Themes) != 1 || realms[1].Themes[0].Name != "B" || len(realms[1].Themes[0].Entries) != 1 {
 		t.Fatal("incorrect realm scope")
 	}
-	for _, src := range []string{"---\n[[X]]", "[[A]]\n===\nB -> C", "===\n\"\"\"\n未完", "===\n旧形式の説明\n===\n[[X]]"} {
+	for _, src := range []string{"    ---\n[[X]]", "[[A]]\n===\n    B -> C", "===\n\"\"\"\n未完", "===\n    旧形式の説明\n===\n[[X]]"} {
 		if _, err := Parse(src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
@@ -80,7 +80,7 @@ func TestNoteOwnership(t *testing.T) {
 			"=== R", "## realm",
 			"[[T]] ## first", "  ## second", "[S]", "## section",
 			"define F(A) {", "#tag ## first", "##", "## last",
-			"A -> B", "## child", "}",
+			"    A -> B", "## child", "}",
 		}, nl))
 		if err != nil {
 			t.Fatal(err)
@@ -110,9 +110,9 @@ func TestRejectLegacyDocComments(t *testing.T) {
 	for _, source := range []string{
 		"===\n\n" + `"""本文"""`,
 		"[[X]]\n## 別の行\n" + `"""本文"""`,
-		"[[X]]\n[S]\nA -> B\n" + `"""本文"""`,
+		"[[X]]\n[S]\n    A -> B\n" + `"""本文"""`,
 		"[[X]]\ndefine F(A) {\n" + `"""本文"""` + "\n}",
-		"[[X]]\nA ~> B {\n" + `"""本文"""` + "\n}",
+		"[[X]]\n    A ~> B {\n" + `"""本文"""` + "\n}",
 	} {
 		if _, err := Parse(source); err == nil {
 			t.Errorf("Parse(%q) = %v", source, err)
@@ -122,12 +122,12 @@ func TestRejectLegacyDocComments(t *testing.T) {
 
 func TestDoubleQuotedNames(t *testing.T) {
 	f, err := Parse(`[["船 団"]]
-船長 : "当直の ""船長"" #1"
-A ==> A'
-人形 -> [
+    船長 : "当直の ""船長"" #1"
+    A ==> A'
+    人形 -> [
   """影"""
 ]
-"""影""" -> 実物`)
+    """影""" -> 実物`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,14 +139,14 @@ A ==> A'
 		t.Fatalf("unexpected names: %+v", theme)
 	}
 	for _, body := range []string{`船 : '船長'`, `船 = '説明'`, `船 : ""`, "船 : \"二\n行\""} {
-		if _, err := Parse("[[X]]\n" + body); err == nil {
+		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
 	}
 }
 
 func TestUnknownItem(t *testing.T) {
-	file, err := Parse("[[手紙]]\n?? -[差出人]-> [??, 太郎?, \"??\", ??] ## ??\n説明 = ??")
+	file, err := Parse("[[手紙]]\n    ?? -[差出人]-> [??, 太郎?, \"??\", ??] ## ??\n    説明 = ??")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,14 +159,14 @@ func TestUnknownItem(t *testing.T) {
 		t.Fatalf("unexpected unknown or uncertain term: %+v", entries)
 	}
 	for _, body := range []string{"A -> 太郎??", "A -> ???", "A -> ?? + B", "A -> B + ??", "先生(??)", "A -[??]-> B", "[??]"} {
-		if _, err := Parse("[[X]]\n" + body); err == nil {
+		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
 	}
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\ndefine V(X) {\n## decl\n## more\nA ~> B {\n## map\n@src(x) ## source\nC -> D\n## child\n}\n}\nE -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
+	body := "[[X]]\ndefine V(X) {\n## decl\n## more\n    A ~> B {\n## map\n@src(x) ## source\n    C -> D\n## child\n}\n}\n    E -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
@@ -197,7 +197,7 @@ func TestAnnotationOwnership(t *testing.T) {
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
-	for _, block := range []string{"define F(X) {\n}", "A ~> B {\nC -> D\n}", "A ~> B {\nC -> D\n} ^V"} {
+	for _, block := range []string{"define F(X) {\n}", "    A ~> B {\n    C -> D\n}", "    A ~> B {\n    C -> D\n} ^V"} {
 		for _, suffix := range []string{" ## note", " #tag", "\n## note", "\n#tag"} {
 			if _, err := Parse("[[T]]\n" + block + suffix); err == nil {
 				t.Errorf("accepted %q", block+suffix)
@@ -205,10 +205,10 @@ func TestAmbiguousAnnotations(t *testing.T) {
 		}
 	}
 	for _, body := range []string{
-		"A -> [ ## open\nB]", "define V(X) { ## open\n}", "A ~> B { ## open\n}",
-		"A -> [\n## before close\n]", "A -> [\n## before first\nB]",
-		"A -> [B, ## item\n#late\nC]",
-		"@src(x)\n\nA -> B", "@src(x)\n## gap\nA -> B", "@src(x)\n\ndefine V(X) {\n}",
+		"    A -> [ ## open\nB]", "define V(X) { ## open\n}", "    A ~> B { ## open\n}",
+		"    A -> [\n## before close\n]", "    A -> [\n## before first\nB]",
+		"    A -> [B, ## item\n#late\nC]",
+		"@src(x)\n\n    A -> B", "@src(x)\n## gap\n    A -> B", "@src(x)\n\ndefine V(X) {\n}",
 	} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
@@ -217,7 +217,7 @@ func TestAmbiguousAnnotations(t *testing.T) {
 }
 
 func TestExample(t *testing.T) {
-	f, err := Parse("===\n## 航海日誌\n[[船]]\n[乗組員]\n船長 -> 船\n[航路]\n港 -> 海")
+	f, err := Parse("===\n## 航海日誌\n[[船]]\n[乗組員]\n    船長 -> 船\n[航路]\n    港 -> 海")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestExample(t *testing.T) {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n A -[相談]-> B?\n}\n航海 ~> 統治 {\n 船 -> 国\n}\nA ==> B x=[儀式]=> C\n説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
+	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n    A -[相談]-> B?\n}\n    航海 ~> 統治 {\n    船 -> 国\n}\n    A ==> B x=[儀式]=> C\n    説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -246,7 +246,7 @@ func TestSyntax(t *testing.T) {
 }
 
 func TestValuelessMetadata(t *testing.T) {
-	f, err := Parse("[[典型例]]\n@prototype\n鳥 :> スズメ\n@id(bird)\n@typical ## flag\nBird :> House sparrow ## example\n鳥 > ハト")
+	f, err := Parse("[[典型例]]\n@prototype\n    鳥 :> スズメ\n@id(bird)\n@typical ## flag\n    Bird :> House sparrow ## example\n    鳥 > ハト")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,10 +262,10 @@ func TestValuelessMetadata(t *testing.T) {
 		t.Fatalf("unexpected entries: %+v", entries)
 	}
 	for _, src := range []string{
-		"スズメ", "@prototype\nスズメ", "@id(bird)\nスズメ", "@prototype",
-		"@prototype\n\n鳥 :> スズメ", "@prototype()\n鳥 :> スズメ", "@ prototype\n鳥 :> スズメ",
+		"スズメ", "@prototype\n    スズメ", "@id(bird)\n    スズメ", "@prototype",
+		"@prototype\n\n    鳥 :> スズメ", "@prototype()\n    鳥 :> スズメ", "@ prototype\n    鳥 :> スズメ",
 	} {
-		if _, err := Parse("[[X]]\n" + src); err == nil {
+		if _, err := Parse("[[X]]\n    " + src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
 	}
@@ -276,17 +276,17 @@ func TestRejectPipeOperator(t *testing.T) {
 		"A |> F()", "A|>F()|>G()", "A|B|>F()", "X -> [A,B] |> F(C)",
 		"F(A |> G())", "A? |> F()", "X -> [A |> F(), B]",
 	} {
-		if _, err := Parse("[[X]]\n" + src); err == nil {
+		if _, err := Parse("[[X]]\n    " + src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
 	}
-	if _, err := Parse("[[X]]\nA|F(B)\nA>B\nG(F(A))\n\"A|>B\" = A |> B"); err != nil {
+	if _, err := Parse("[[X]]\n    A|F(B)\n    A>B\n    G(F(A))\n    \"A|>B\" = A |> B"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestAntonymyAndCoHyponymy(t *testing.T) {
-	source := "[[天候]]\n凪|象徴(嵐)|濃霧\n比較(\"A|B\" | 霧)\n増加<>減少 <> 増加?"
+	source := "[[天候]]\n    凪|象徴(嵐)|濃霧\n    比較(\"A|B\" | 霧)\n    増加<>減少 <> 増加?"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -307,7 +307,7 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 	if argument == nil || argument.Operators[0].Kind != "|" || plainName(argument.Terms[0]) != "A|B" {
 		t.Fatalf("unexpected relation argument: %+v", argument)
 	}
-	if _, err := Parse("[[天候]]\n凪 | | 嵐"); err == nil {
+	if _, err := Parse("[[天候]]\n    凪 | | 嵐"); err == nil {
 		t.Error("accepted consecutive co-hyponym operators")
 	}
 	antonyms := entries[2].Relation
@@ -320,7 +320,7 @@ func TestAntonymyAndCoHyponymy(t *testing.T) {
 }
 
 func TestAttributeAttachment(t *testing.T) {
-	source := "[[X]]\n木箱:=衝突形状(直方体)\n木箱 := 剛体(質量1kg)\n木箱:板\n木箱=板で作った容器"
+	source := "[[X]]\n    木箱:=衝突形状(直方体)\n    木箱 := 剛体(質量1kg)\n    木箱:板\n    木箱=板で作った容器"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -357,7 +357,7 @@ func TestSynonymPath(t *testing.T) {
 		{`"服装"."マント" のようなもの`, nil},
 		{`"服装"."マント".別名`, nil},
 	} {
-		f, err := Parse("[[例]]\n外套 = " + tc.rhs)
+		f, err := Parse("[[例]]\n    外套 = " + tc.rhs)
 		if err != nil {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
@@ -368,7 +368,7 @@ func TestSynonymPath(t *testing.T) {
 		}
 	}
 	for _, rhs := range []string{"[]", "[A,]", "[A", "[A] text", "[A+B]", "[F()]", "[??]", "[A?]", "[*A*]", "[(A -> B)]", "[[A]]", `["服装".""]`, `["服装"."未完]`, "[\"a\nb\".\"c\"]"} {
-		if _, err := Parse("[[例]]\n外套 = " + rhs); err == nil {
+		if _, err := Parse("[[例]]\n    外套 = " + rhs); err == nil {
 			t.Errorf("accepted %s", rhs)
 		}
 	}
@@ -378,10 +378,10 @@ func TestSynonymPathBinding(t *testing.T) {
 	f, err := Parse(`[[例]]
 define F(X = [服装.マント, 上着]) {
 }
-F((外套=["服装".マント, 上着]))
-F((外套 = ["服装.マント", 上着]))
-F((外套 = [服装.マント, 別名]))
-F((外套 = [上着, 服装.マント]))`)
+    F((外套=["服装".マント, 上着]))
+    F((外套 = ["服装.マント", 上着]))
+    F((外套 = [服装.マント, 別名]))
+    F((外套 = [上着, 服装.マント]))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +412,7 @@ func TestWholeSynonym(t *testing.T) {
 		{`"A#""B" の例 ## 注`, `"A#""B" の例`, false},
 		{`["A#""B"] ## 注`, `A#"B`, true},
 	} {
-		f, err := Parse("[[衣服]]\n外套 = " + tc.rhs)
+		f, err := Parse("[[衣服]]\n    外套 = " + tc.rhs)
 		if err != nil {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
@@ -422,14 +422,14 @@ func TestWholeSynonym(t *testing.T) {
 		}
 	}
 	for _, s := range []string{`F((X = "名"))`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
-		if _, err := Parse("[[例]]\n" + s); err == nil {
+		if _, err := Parse("[[例]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}
 }
 
 func TestSynonymAndDescription(t *testing.T) {
-	f, err := Parse("[[衣服]]\n外套=[マント] ## 別名\n外套 = マント\n外套 = [ケープ]")
+	f, err := Parse("[[衣服]]\n    外套=[マント] ## 別名\n    外套 = マント\n    外套 = [ケープ]")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -442,11 +442,11 @@ func TestSynonymAndDescription(t *testing.T) {
 
 func TestSynonymListAndTransformation(t *testing.T) {
 	f, err := Parse(`[[例]]
-外套=[マント,
+    外套=[マント,
  北風と太陽.競争.外套, "服装.マント"] ## 別名
-氷=[融解]=>水
-氷=[]=>水
-F(氷=[融解]=>水, (外套=[マント]))
+    氷=[融解]=>水
+    氷=[]=>水
+    F(氷=[融解]=>水, (外套=[マント]))
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -474,7 +474,7 @@ func TestNegativeArrows(t *testing.T) {
 		{"A x==>B?", "A", "x==>"}, {"A not-> B", "A not", "->"}, {"A x~ B", "A x", "~"},
 		{"A\nx=> B", "A", "x=>"}, {"A x\n-> B", "A x", "->"},
 	} {
-		f, err := Parse("[[T]]\n" + tc.src)
+		f, err := Parse("[[T]]\n    " + tc.src)
 		if err != nil {
 			t.Fatalf("%q: %v", tc.src, err)
 		}
@@ -485,7 +485,7 @@ func TestNegativeArrows(t *testing.T) {
 		}
 	}
 	for _, src := range []string{"A x-[R]=> B", "A x=[R]-> B", "A x-[F()]-> B", "A x->"} {
-		if _, err := Parse("[[T]]\n" + src); err == nil {
+		if _, err := Parse("[[T]]\n    " + src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
 	}
@@ -493,10 +493,10 @@ func TestNegativeArrows(t *testing.T) {
 
 func TestUnknownNegationAndChain(t *testing.T) {
 	f, err := Parse(`[[面会]]
-太郎 x-[会う]-> ??
-太郎 -[会う]-> ?? -[会う]-> 花子
-太郎 -[会う]-> ??
-?? -[会う]-> 花子`)
+    太郎 x-[会う]-> ??
+    太郎 -[会う]-> ?? -[会う]-> 花子
+    太郎 -[会う]-> ??
+    ?? -[会う]-> 花子`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -522,7 +522,7 @@ func TestUnknownNegationAndChain(t *testing.T) {
 }
 
 func TestUncertainLeftTerms(t *testing.T) {
-	f, err := Parse("[[X]]\nA? -> B?\nA -> B? -> C\n[A?, F()?, C + D?, E.F?, *G*?, H] x-> I\nF(A? -> B, C?)\n(A? -> B)? -> C\nA -> B ~> C? -> D")
+	f, err := Parse("[[X]]\n    A? -> B?\n    A -> B? -> C\n    [A?, F()?, C + D?, E.F?, *G*?, H] x-> I\n    F(A? -> B, C?)\n    (A? -> B)? -> C\n    A -> B ~> C? -> D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -545,7 +545,7 @@ func TestUncertainLeftTerms(t *testing.T) {
 		t.Fatal(es)
 	}
 	for _, s := range []string{"A ? -> B", "A? + B -> C", "[A, B]? -> C", "?? ? -> B", "A? = B", "A?=[B]", "F()?", "F(A? = [B])", "F([A?])", "A? ~> B", "A ~> B?", "(A + B?) -> C"} {
-		if _, err := Parse("[[X]]\n" + s); err == nil {
+		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}
@@ -553,9 +553,9 @@ func TestUncertainLeftTerms(t *testing.T) {
 
 func TestUncertainValues(t *testing.T) {
 	f, err := Parse(`[[例]]
-人物 := 所有者(鍵)?
-影 x-> [火 + 人形?, **時計 - 針**?, 壁]
-F(雨()?, 火 + 人形?, 所有者(鍵?))`)
+    人物 := 所有者(鍵)?
+    影 x-> [火 + 人形?, **時計 - 針**?, 壁]
+    F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -574,7 +574,7 @@ F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 		t.Fatalf("arguments: %+v", args)
 	}
 	for _, s := range []string{"A -> B? + C", "A -> F() ?", "A -> [B, C]?", "A -> ?? ?", "A -> B + C ?"} {
-		if _, err := Parse("[[例]]\n" + s); err == nil {
+		if _, err := Parse("[[例]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}
@@ -582,13 +582,13 @@ F(雨()?, 火 + 人形?, 所有者(鍵?))`)
 
 func TestPrivation(t *testing.T) {
 	f, err := Parse(`[[モチーフ]]
-時計 + 針 - 針 + 砂 => 永遠
-**鳥-翼+車輪**-->絵
-時計-*針*-[描く]->文字盤
-描画(時計-表示(時刻))
-図 -> [時計-針, "A-B"]
-時計-針->静止
-時計 x-> 針`)
+    時計 + 針 - 針 + 砂 => 永遠
+    **鳥-翼+車輪**-->絵
+    時計-*針*-[描く]->文字盤
+    描画(時計-表示(時刻))
+    図 -> [時計-針, "A-B"]
+    時計-針->静止
+    時計 x-> 針`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -618,14 +618,14 @@ func TestPrivation(t *testing.T) {
 		t.Fatal("privation and relation negation must remain distinct")
 	}
 	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B? - C"} {
-		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+		if _, err := Parse("[[X]]\n    " + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}
 	}
 }
 
 func TestSimilarityAndMapping(t *testing.T) {
-	f, err := Parse("[[X]]\n父~息子~孫\nA ~ [B, C?]\nmap~>地図\nA~B~>C~D\n\"A~B\" ~ \"C~>D\"")
+	f, err := Parse("[[X]]\n    父~息子~孫\n    A ~ [B, C?]\n    map~>地図\n    A~B~>C~D\n    \"A~B\" ~ \"C~>D\"")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -651,7 +651,7 @@ func TestSimilarityAndMapping(t *testing.T) {
 		t.Fatalf("unexpected quoted terms: %+v", quoted)
 	}
 	// With multiword identifiers, "B map C" is one name, never a mapping.
-	f, err = Parse("[[X]]\nA -> B map C -> D")
+	f, err = Parse("[[X]]\n    A -> B map C -> D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -660,14 +660,14 @@ func TestSimilarityAndMapping(t *testing.T) {
 		t.Fatalf("unexpected relation: %+v", entry)
 	}
 	for _, invalid := range []string{"A map B", "A ~ > B", "A ~> B ~> C", "A ~ B ~> C", "A ~ B ~> C ~ D {\n}"} {
-		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+		if _, err := Parse("[[X]]\n    " + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}
 	}
 }
 
 func TestExemplification(t *testing.T) {
-	file, err := Parse("[[X]]\n素朴な説明 :> いとこが呼んだら駆けつけよという格言\n衣服:>外套:>旅人の外套\n衣服 :> [帽子, 靴?]")
+	file, err := Parse("[[X]]\n    素朴な説明 :> いとこが呼んだら駆けつけよという格言\n    衣服:>外套:>旅人の外套\n    衣服 :> [帽子, 靴?]")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -686,14 +686,14 @@ func TestExemplification(t *testing.T) {
 		t.Fatalf("unexpected example list: %+v", list)
 	}
 	for _, invalid := range []string{"衣服 : > 外套", "衣服 > 外套 :> 旅人の外套, 王の外套"} {
-		if _, err := Parse("[[X]]\n" + invalid); err == nil {
+		if _, err := Parse("[[X]]\n    " + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
 		}
 	}
 }
 
 func TestInvalid(t *testing.T) {
-	for _, s := range []string{"A -> B", "[[X]]\nA(,)", "[[X]]\nA -> [B] > C", "[[X]]\nA = ''", "[[X]]\nview X {\nA -> B\n}", "[[X]]\nA -> [B, [C]]", "[[X]]\n@x(y)"} {
+	for _, s := range []string{"A -> B", "[[X]]\n    A(,)", "[[X]]\n    A -> [B] > C", "[[X]]\n    A = ''", "[[X]]\n    view X {\n    A -> B\n}", "[[X]]\n    A -> [B, [C]]", "[[X]]\n@x(y)"} {
 		if _, err := Parse(s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
@@ -701,7 +701,7 @@ func TestInvalid(t *testing.T) {
 }
 
 func TestReviewedGrammar(t *testing.T) {
-	source := "[[X]]\nview = text\n[A]->B ##->\ndefine V(X) {\nA ~> B {\nC -> D\n}\nE -> [F\n, G]\n}\nH -> I"
+	source := "[[X]]\n    view = text\n    [A]->B ##->\ndefine V(X) {\n    A ~> B {\n    C -> D\n}\n    E -> [F\n, G]\n}\n    H -> I"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -717,8 +717,8 @@ func TestReviewedGrammar(t *testing.T) {
 		t.Fatalf("unexpected child entries: %+v", child)
 	}
 	for _, body := range []string{"A -> [B,\n]", "@ x(y)\nA -> B", "@x (y)\nA -> B",
-		"A ~> B {\nC -> D?\n}", "A ~> B {\nC -> D, E\n}", "A-[x] ->B"} {
-		if _, err := Parse("[[X]]\n" + body); err == nil {
+		"A ~> B {\n    C -> D?\n}", "A ~> B {\n    C -> D, E\n}", "A-[x] ->B"} {
+		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
 	}

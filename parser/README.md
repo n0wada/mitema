@@ -4,7 +4,7 @@ This repository contains a Go parser for the Mitema syntax described in
 [SPEC.md](../SPEC.md). It uses only the Go standard library.
 
 ```go
-file, err := mitema.Parse("---- 寓話\n=== イソップ寓話\n[[北風と太陽]]\n[教訓]\n太陽 => 説得")
+file, err := mitema.Parse("---- 寓話\n=== イソップ寓話\n[[北風と太陽]]\n[教訓]\n    太陽 => 説得")
 if err != nil {
     panic(err)
 }
@@ -38,10 +38,13 @@ Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
 
 ## Prose
 
-Indent each line of prose by two spaces under a world, realm, theme or
-section, four inside a block, and six inside a nested block. Consecutive lines
-form one `Entry` with `Kind == "text"` and the paragraph in `Text`.
-Keep expressions at their usual indentation, including in older files.
+Write headings, `open` and `define` in column one. Indent prose by two ASCII
+spaces and expressions by four, including in `define` and mapping blocks.
+The same rule applies to fragments passed to `Add`. At a statement boundary
+the parser strips two spaces from prose and preserves a third. Four or more
+spaces introduce an expression. Consecutive prose lines form one `Entry`
+with `Kind == "text"` and the paragraph in `Text`. A blank line between
+prose and an expression is optional. Continuation lines keep their usual rules.
 
 Use an explicit `----` or `===` header even for prose in an unnamed world
 or realm. Read these paragraphs from `World.Entries` or `Realm.Entries`.
@@ -53,7 +56,8 @@ and keeps each paragraph in input order. Expressions still require a theme.
 [[Winter colors]]
   I noticed the red berries only after a long walk.
     ## Field notes
-Rowan berries -> a touch of red in the weave
+
+    Rowan berries -> a touch of red in the weave
 ```
 
 The first row applies the built-in `Text` schema. Read its paragraph from
@@ -90,7 +94,7 @@ name always stays in `Name`, even when `Parts` is empty.
 ```text
 open Science.Sociology as Soc
 [[Notes]]
-Soc::exchange(A, B)
+    Soc::exchange(A, B)
 define Local(X, Y) like Soc::Theory.exchange
 ```
 
@@ -341,7 +345,7 @@ From the repository root, run `go -C parser test ./...`.
 ## Updating descriptions and saving
 
 ```go
-if err := file.Add("[[T]]\n[S]\nA = revised"); err != nil {
+if err := file.Add("[[T]]\n[S]\n    A = revised"); err != nil {
     return err
 }
 return file.Save("example.mitema")

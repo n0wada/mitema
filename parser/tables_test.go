@@ -9,16 +9,16 @@ import (
 
 func TestMappingRelationChildren(t *testing.T) {
 	f, err := mitema.Parse(`[[類推]]
-水道系 ~> 電気回路 {
-  水 -> 電荷
-  水流 -> 電流
-  水圧差 -> 電位差
-  ポンプ -> 電池
+    水道系 ~> 電気回路 {
+    水 -> 電荷
+    水流 -> 電流
+    水圧差 -> 電位差
+    ポンプ -> 電池
 
-  水圧差 -[生じさせる]-> 水流
+    水圧差 -[生じさせる]-> 水流
       ~> 電位差 -[生じさせる]-> 電流
 
-  ポンプ -[生み出す]-> 水圧差
+    ポンプ -[生み出す]-> 水圧差
       ~> 電池 -[生み出す]-> 電位差
 }`)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestMappingRelationChildren(t *testing.T) {
 }
 
 func TestMappingOptionalDetails(t *testing.T) {
-	f, err := mitema.Parse("[[T]]\nA ~> B\nA ~> B {\n}\nA -> B ~> C -> D")
+	f, err := mitema.Parse("[[T]]\n    A ~> B\n    A ~> B {\n}\n    A -> B ~> C -> D")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,12 +64,12 @@ func TestMappingOptionalDetails(t *testing.T) {
 
 func TestMappingReferences(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-A ~> B {
- C -> D
- E -> F
+    A ~> B {
+    C -> D
+    E -> F
 }
-A ~> B {
- C -> G
+    A ~> B {
+    C -> G
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -117,9 +117,9 @@ func headings(t mitema.Tables) (rows []mitema.Declaration) {
 func TestSchemaKindsAndNamespaces(t *testing.T) {
 	first, err := mitema.Parse(`[[T]]
 [S]
-F()
+    F()
 define F() like model
-G()
+    G()
 ---- A
 #a ## first
 === R
@@ -179,9 +179,9 @@ func TestSectionRows(t *testing.T) {
 	a := parse(`=== R
 ## realm
 [[T]]
-A -> B
+    A -> B
 [S.X.Y]
-B -> C #entry
+    B -> C #entry
 ["S.X.Y"] #literal
 [__top_level]
 [[Empty]]`)
@@ -194,9 +194,9 @@ B -> C #entry
 ## one
 ## two
 define F(X) {
- X -> B
+    X -> B
 }
-C -> D
+    C -> D
 [S.X.Y]
 === Other
 [[T]] #other`)
@@ -237,9 +237,9 @@ C -> D
 func TestRepeatedChainReferences(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
 define Chain(X)
-Chain(A)
-A -> ?? -> B
-A -> ?? -> B`)
+    Chain(A)
+    A -> ?? -> B
+    A -> ?? -> B`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,8 +258,8 @@ A -> ?? -> B`)
 
 func TestMixedChainTables(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-A -> B > C
-A | B | C x=> D`)
+    A -> B > C
+    A | B | C x=> D`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,18 +297,18 @@ func TestStatementTables(t *testing.T) {
 [S.X]
 define F(A => B, C) {
 ## doc
- A -> C
+    A -> C
 }
 @id(test)
-[A,B] -> ?? -> C #tag ## note
-A -> ??
-?? -> C
-A -> []
-A x-> B?
-A | B | C
-F(A => B, G([X,Y]))
-A ~> B {
- C -> D
+    [A,B] -> ?? -> C #tag ## note
+    A -> ??
+    ?? -> C
+    A -> []
+    A x-> B?
+    A | B | C
+    F(A => B, G([X,Y]))
+    A ~> B {
+    C -> D
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -342,11 +342,11 @@ A ~> B {
 
 func TestCombinationApplications(t *testing.T) {
 	f, err := mitema.Parse(`[[X]]
-時計 - 針 + 砂 => 永遠
-F(人間 + (馬 - 頭))
-影 -> **火** + 人形? #タグ ## 注釈
+    時計 - 針 + 砂 => 永遠
+    F(人間 + (馬 - 頭))
+    影 -> **火** + 人形? #タグ ## 注釈
 define G(X) {
- X - (A + B) -> C
+    X - (A + B) -> C
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -391,23 +391,23 @@ func TestSchemaOwnershipAndResolution(t *testing.T) {
 	a, err := mitema.Parse(`---- A
 ===
 [[T]]
-F()
+    F()
 [S]
-G(F())
-G(X,Y)
-A =[G()]=> B
+    G(F())
+    G(X,Y)
+    A =[G()]=> B
 define F() like model.F
 define H(X) {
- G(X)
+    G(X)
 }
 ---- B
 ===
 [[T]]
-F()`)
+    F()`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := mitema.Parse("---- A\n===\n[[T]]\nF()")
+	other, err := mitema.Parse("---- A\n===\n[[T]]\n    F()")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,32 +464,32 @@ func TestRealmDeclarationOverride(t *testing.T) {
 	a := parse(`---- S
 === R
 [[A]]
-F(X,Y)
+    F(X,Y)
 define F(X,Y) like old {
- OldOnly(X)
+    OldOnly(X)
 }
 [[B]]
 define F(X,Y) {
- X -> old
+    X -> old
 }
 === Other
 [[A]]
 define F()
-F()
-G()
+    F()
+    G()
 ---- Else
 === R
 [[A]]
-F(X)`)
+    F(X)`)
 	b := parse(`---- S
 === R
 [[C]]
 [New]
 @id(last)
 define F(X,Y) like model {
- X -> Y
+    X -> Y
 }
-F(X,Y)`)
+    F(X,Y)`)
 	one := a.Tables()
 	first := one.Declarations[one.Statements[0].SchemaID-1]
 	if first.Theme != "B" || first.Like != nil || len(one.Statements) != 5 || one.Statements[1].OwnerID != first.ID {
@@ -528,13 +528,13 @@ F(X,Y)`)
 func TestBuiltinSchemaNames(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
 define ":"(A, B)
-":"(鳥, 翼)
-鳥 : 翼
-A -[sees]-> B
-A =[change]=> B
-X = [Y]
-A | B | C
-F(A -> B, (X = [Y]), A + B - C)`)
+    ":"(鳥, 翼)
+    鳥 : 翼
+    A -[sees]-> B
+    A =[change]=> B
+    X = [Y]
+    A | B | C
+    F(A -> B, (X = [Y]), A + B - C)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -556,18 +556,18 @@ F(A -> B, (X = [Y]), A + B - C)`)
 
 func TestArrowSchemas(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-A -> B
-A x-> B
-A? -> B
-A x-> B?
-A = text
-A ~> B {
- C -> D
- E x-> F ~> G -> H
+    A -> B
+    A x-> B
+    A? -> B
+    A x-> B?
+    A = text
+    A ~> B {
+    C -> D
+    E x-> F ~> G -> H
 }
-F(A)
-A | B | C
-A x-> B -> C`)
+    F(A)
+    A | B | C
+    A x-> B -> C`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -588,7 +588,7 @@ A x-> B -> C`)
 }
 
 func TestTopLevelScope(t *testing.T) {
-	f, err := mitema.Parse("[[T]]\ndefine F()\nG()\n[" + mitema.TopLevel + "]\nF()")
+	f, err := mitema.Parse("[[T]]\ndefine F()\n    G()\n[" + mitema.TopLevel + "]\n    F()")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -631,10 +631,10 @@ func TestTopLevelScope(t *testing.T) {
 
 func TestMappingBlockNote(t *testing.T) {
 	rows := parseTables(t, `[[T]]
-A ~> B {
+    A ~> B {
     #mapping ## first
     ## second
-  C -> D ## child
+    C -> D ## child
 } ^V`).Statements
 	if len(rows) != 2 || rows[1].Note != "child" || rows[0].Note != "first\nsecond" || !slices.Equal(rows[0].Tags, []string{"mapping"}) || rows[0].View != "V" {
 		t.Fatal(rows)

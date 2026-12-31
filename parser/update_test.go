@@ -8,14 +8,14 @@ import (
 )
 
 func TestSaveLatestDescription(t *testing.T) {
-	f, err := mitema.Parse("[[T]]\r\n[S]\r\n@id(old)\r\nA = \"old\r\ntext\" #obsolete\r\n## old\r\n## obsolete\r\nA = [B]\r\nA -> B\r\nA -> B")
+	f, err := mitema.Parse("[[T]]\r\n[S]\r\n@id(old)\r\n    A = \"old\r\ntext\" #obsolete\r\n## old\r\n## obsolete\r\n    A = [B]\r\n    A -> B\r\n    A -> B")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.Add("\"A\" = new ## now"); err != nil {
+	if err := f.Add("    \"A\" = new ## now"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.Add("A ="); err == nil {
+	if err := f.Add("    A ="); err == nil {
 		t.Fatal("invalid edit accepted")
 	}
 	path := filepath.Join(t.TempDir(), "test.mitema")
@@ -26,7 +26,7 @@ func TestSaveLatestDescription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "[[T]]\r\n[S]\r\nA = [B]\r\nA -> B\r\nA -> B\r\n\"A\" = new ## now"
+	want := "[[T]]\r\n[S]\r\n    A = [B]\r\n    A -> B\r\n    A -> B\r\n    \"A\" = new ## now"
 	if string(data) != want {
 		t.Fatalf("saved %q", data)
 	}
@@ -43,11 +43,11 @@ func TestSaveLatestDescription(t *testing.T) {
 }
 
 func TestDescriptionScope(t *testing.T) {
-	a, err := mitema.Parse("[[T]]\n[S]\nA = one\nA = [alias]\n[S]\n*A* = two\n[Other]\nA = other")
+	a, err := mitema.Parse("[[T]]\n[S]\n    A = one\n    A = [alias]\n[S]\n    *A* = two\n[Other]\n    A = other")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := mitema.Parse("[[T]]\n[S]\nA = three")
+	b, err := mitema.Parse("[[T]]\n[S]\n    A = three")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,15 +66,15 @@ func TestDescriptionScope(t *testing.T) {
 
 func TestStatementEmphasisAndEnumeration(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-洞窟 : *****[岩壁, 入口]*****
-***F(*A*)***
+    洞窟 : *****[岩壁, 入口]*****
+    ***F(*A*)***
 @source(book)
-A -> [
+    A -> [
  B, ## item
  C?, D
 ] #tag ## whole
-**[A,B]** x-> ***[C,D]***
-A -> B, C`)
+    **[A,B]** x-> ***[C,D]***
+    A -> B, C`)
 	if err != nil {
 		t.Fatal(err)
 	}

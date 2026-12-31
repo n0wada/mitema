@@ -3,7 +3,7 @@ package mitema
 import "testing"
 
 func TestOrderedListsAndEmptyAssociations(t *testing.T) {
-	f, err := Parse("[[X]]\n球 -> [赤, 黒, 黒, 赤, 赤]\n[A, B] -> C -> D\nA -> []")
+	f, err := Parse("[[X]]\n    球 -> [赤, 黒, 黒, 赤, 赤]\n    [A, B] -> C -> D\n    A -> []")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,14 +28,14 @@ func TestOrderedListsAndEmptyAssociations(t *testing.T) {
 
 func TestMissingAssociationTarget(t *testing.T) {
 	for _, s := range []string{"A ->", "A ->\n", "A -> #保留"} {
-		if _, err := Parse("[[X]]\n" + s); err == nil {
+		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
 	}
 }
 
 func TestGroupedCombination(t *testing.T) {
-	f, err := Parse("[[X]]\n人間 + (馬 - 頭) -> 像\n時計 - 針 : 針\nF((A - (B + C))?)\nX -> (A - B -> C)")
+	f, err := Parse("[[X]]\n    人間 + (馬 - 頭) -> 像\n    時計 - 針 : 針\n    F((A - (B + C))?)\n    X -> (A - B -> C)")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestGroupedCombination(t *testing.T) {
 		t.Fatal(arg)
 	}
 	for _, s := range []string{"A -> (B - )", "A -> (B)", "A = [(B + C)]", "A -> B ->", "F(A ->)", "A -> B ~> C ->"} {
-		if _, err := Parse("[[X]]\n" + s); err == nil {
+		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}

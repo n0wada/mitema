@@ -180,7 +180,7 @@ type parser struct {
 	opens          map[string]Open
 	src            string
 	off, line, col int
-	textIndent     int // Required spaces for prose, zero before the first header.
+	exprIndent     bool // The current statement starts with four ASCII spaces.
 	tok            token
 	comments       []Annotation
 	parameters     map[string]bool
@@ -1255,26 +1255,26 @@ func (p *parser) metadata() (Metadata, error) {
 	return m, e
 }
 
-// Only inspect indentation at the start of a statement, never in a continued
-// expression. Leave the final line break for the usual annotation handling.
+const (
+	prosePrefix = "  "
+	exprPrefix  = "    "
+)
+
+// Only inspect indentation at statement boundaries. Braces do not change
+// the prefixes. Leave the last line break for normal annotation handling.
 func (p *parser) scanText() bool {
-	if p.textIndent == 0 {
-		return false
-	}
-	indent := strings.Repeat(" ", p.textIndent)
 	src := p.src[p.off:]
 	var lines []string
 	end := 0
-	for strings.HasPrefix(src, indent) {
-		line, next, more := strings.Cut(src[p.textIndent:], "\n")
+	for strings.HasPrefix(src, prosePrefix) && !strings.HasPrefix(src, exprPrefix) {
+		line, next, more := strings.Cut(src[len(prosePrefix):], "\n")
 		line = strings.TrimSuffix(line, "\r")
 		body := strings.TrimLeft(line, " \t")
-		// Keep annotations, namespaces and aligned empty-left cells structural.
-		if body == "" || body[0] == '#' || strings.HasPrefix(body, "||") || isNamespaceLine(body) {
+		if body == "" || body[0] == '#' {
 			break
 		}
 		lines = append(lines, line)
-		end = len(p.src) - len(src) + p.textIndent + len(line)
+		end = len(p.src) - len(src) + len(prosePrefix) + len(line)
 		if !more {
 			break
 		}
@@ -1283,7 +1283,7 @@ func (p *parser) scanText() bool {
 	if len(lines) == 0 {
 		return false
 	}
-	pos := Position{p.line, p.col + p.textIndent}
+	pos := Position{p.line, p.col + len(prosePrefix)}
 	p.advance(end - p.off)
 	p.tok = token{kind: "text", text: strings.Join(lines, "\n"), pos: pos, end: end}
 	return true
@@ -1299,6 +1299,7 @@ func isNamespaceLine(line string) bool {
 }
 
 func (p *parser) nextStatement() error {
+	p.exprIndent = strings.HasPrefix(p.src[p.off:], exprPrefix)
 	if p.scanText() {
 		return nil
 	}
@@ -1397,6 +1398,9 @@ func Parse(src string) (*File, error) {
 			}
 			continue
 		}
+		if theme == nil && p.tok.kind == "text" && !sawWorldMarker && !sawRealmMarker {
+			return nil, p.errorf("地の文の前に見出しが必要です")
+		}
 		if theme == nil && p.tok.kind != "world" && p.tok.kind != "realm" && p.tok.kind != "text" {
 			if sawWorldMarker && !sawRealmMarker {
 				return nil, p.errorf("ワールド直下には地の文、注釈、レルム宣言のみ置けます")
@@ -1412,6 +1416,9 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if theme == nil && p.tok.syntax() == "open" {
+			if p.tok.pos.Column != 1 {
+				return nil, p.errorf("open は行頭から書いてください")
+			}
 			if len(meta) > 0 {
 				return nil, p.errorf("open にメタデータは付けられません")
 			}
@@ -1423,7 +1430,9 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if p.tok.kind == "world" || p.tok.kind == "realm" {
-			p.textIndent = 2
+			if p.tok.pos.Column != 1 {
+				return nil, p.errorf("ワールドとレルムは行頭から書いてください")
+			}
 			p.opens = nil
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置にワールドやレルムの宣言は置けません")
@@ -1474,6 +1483,9 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		if p.tok.syntax() == "[[" {
+			if p.tok.pos.Column != 1 {
+				return nil, p.errorf("テーマは行頭から書いてください")
+			}
 			pos := p.tok.pos
 			if block != nil {
 				return nil, p.errorf("ブロック内でテーマを変更できません")
@@ -1491,7 +1503,6 @@ func Parse(src string) (*File, error) {
 
 			realm.Themes = append(realm.Themes, Theme{Position: pos, Name: n, Metadata: meta})
 			theme = &realm.Themes[len(realm.Themes)-1]
-			p.textIndent = 2
 			sec = nil
 			meta = nil
 			if e = p.annotatedEnd(&theme.Annotations); e != nil {
@@ -1512,7 +1523,6 @@ func Parse(src string) (*File, error) {
 			if p.tok.kind == "comment" {
 				return nil, p.errorf("ブロックの終了行に注釈は書けません")
 			}
-			p.textIndent -= 2
 			if e := p.lineEnd(); e != nil {
 				return nil, e
 			}
@@ -1526,7 +1536,7 @@ func Parse(src string) (*File, error) {
 			continue
 		}
 		// A section is a bracketed path on a line by itself; otherwise it is a list term.
-		if p.tok.syntax() == "[" && block == nil {
+		if p.tok.syntax() == "[" && block == nil && p.tok.pos.Column == 1 {
 			save := *p
 			if e := p.next(); e != nil {
 				return nil, e
@@ -1556,29 +1566,25 @@ func Parse(src string) (*File, error) {
 			if e = p.next(); e != nil {
 				return nil, e
 			}
-		} else if block != nil && block.Kind == "mapping" {
-			entry, e = p.mapChild()
-			if e != nil {
-				return nil, e
-			}
-		} else if p.tok.kind == "pair" {
-			entry, e = p.juxtaposition()
-			if e != nil {
-				return nil, e
-			}
 		} else if p.defineStart() {
+			if p.tok.pos.Column != 1 {
+				return nil, p.errorf("define は行頭から書いてください")
+			}
 			if block != nil {
 				return nil, p.errorf("define はテーマまたはセクションに書いてください")
 			}
 			entry, e = p.declaration()
-			if e != nil {
-				return nil, e
-			}
+		} else if !p.exprIndent {
+			return nil, p.errorf("式は半角スペース4個、地の文は2個下げてください")
+		} else if block != nil && block.Kind == "mapping" {
+			entry, e = p.mapChild()
+		} else if p.tok.kind == "pair" {
+			entry, e = p.juxtaposition()
 		} else {
 			entry, e = p.entry()
-			if e != nil {
-				return nil, e
-			}
+		}
+		if e != nil {
+			return nil, e
 		}
 		if e = p.view(&entry); e != nil {
 			return nil, e
@@ -1601,7 +1607,6 @@ func Parse(src string) (*File, error) {
 			if p.tok.kind == "comment" {
 				return nil, p.errorf("ブロックの開始行に注釈は書けません")
 			}
-			p.textIndent += 2
 		}
 		if e = p.annotatedEnd(&entry.Annotations); e != nil {
 			return nil, e

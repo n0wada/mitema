@@ -16,13 +16,13 @@ open Arts.Other
 [[Study]]
 define F(X) like local
 define Copy(X) like S::Theory.F
-F(A)
-S::F(A => B)
-Other::F(A)
-G(S::F(A))
-A =[S::F(B)]=> C
-S::Theory.X -> Other::Theme.Y
-Alias=[S::Theory.X]`)
+    F(A)
+    S::F(A => B)
+    Other::F(A)
+    G(S::F(A))
+    A =[S::F(B)]=> C
+    S::Theory.X -> Other::Theme.Y
+    Alias=[S::Theory.X]`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,19 +95,19 @@ define F(X) like other`)
 func TestOpenScope(t *testing.T) {
 	f, err := Parse(`open "W.1"."Law as practice" as "my::book"
 [[T]]
-"my::book"::Read()
+    "my::book"::Read()
 === R
 open W.R
 [[T]]
-R::F()
+    R::F()
 === R
 open Other.R
 [[T]]
-R::F()
+    R::F()
 ---- Next
 ===
 [[T]]
-open -> as`)
+    open -> as`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ open -> as`)
 			t.Fatal(rows.Statements[i])
 		}
 	}
-	for _, src := range []string{"open A", "open W. as X", "open W.R as", "open W.R as A\nopen Other.R as A", "open W.R\n=== X\n[[T]]\nR::F()", "open W.R\n---- X\n[[T]]\nR::F()", "[[T]]\nopen W.R", "[[T]]\nW.R::F()", "open W.R\n[[T]]\nR::T.F()", "open W.R\n[[T]]\ndefine R::F()"} {
+	for _, src := range []string{"open A", "open W. as X", "open W.R as", "open W.R as A\nopen Other.R as A", "open W.R\n=== X\n[[T]]\n    R::F()", "open W.R\n---- X\n[[T]]\n    R::F()", "[[T]]\n    open W.R", "[[T]]\n    W.R::F()", "open W.R\n[[T]]\n    R::T.F()", "open W.R\n[[T]]\ndefine R::F()"} {
 		if _, err := Parse(src); err == nil {
 			t.Errorf("accepted %q", src)
 		}

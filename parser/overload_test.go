@@ -17,15 +17,15 @@ func parseOverloads(t *testing.T, src string) *File {
 }
 
 func TestRedeclarationDropsOldBodyStatements(t *testing.T) {
-	f := parseOverloads(t, `F(A)
+	f := parseOverloads(t, `    F(A)
 define F(X) {
-X -> B
-X -> C
+    X -> B
+    X -> C
 }`)
 	if got := len(f.Tables().Statements); got != 3 {
 		t.Fatalf("before edit: got %d statements", got)
 	}
-	if err := f.Add("[[Later]]\ndefine F(X) {\nX -> D\n}"); err != nil {
+	if err := f.Add("[[Later]]\ndefine F(X) {\n    X -> D\n}"); err != nil {
 		t.Fatal(err)
 	}
 	rows := f.Tables().Statements
@@ -43,15 +43,15 @@ X -> C
 }
 
 func TestOverloadResolution(t *testing.T) {
-	f := parseOverloads(t, `F(A => B)
-F(A -> B)
-F(A x-> B)
-F(A -[see]-> B)
-F(A <> B)
-F(A,B)
-F()
-F((A = [B]))
-F((A => B))
+	f := parseOverloads(t, `    F(A => B)
+    F(A -> B)
+    F(A x-> B)
+    F(A -[see]-> B)
+    F(A <> B)
+    F(A,B)
+    F()
+    F((A = [B]))
+    F((A => B))
 define F(X => Y) like symbol
 define F(X -> Y) like association
 define F(X x-> Y) like negative
@@ -72,16 +72,16 @@ define F(X) like general`)
 func TestOverloadKeywords(t *testing.T) {
 	f := parseOverloads(t, `define 贈与(贈る者, 受取人) like recipient
 define 贈与(贈る者, 品物) like gift
-贈与(太郎, 受取人=花子)
-贈与(品物=[本, 花], 贈る者=太郎)
-贈与(太郎, 花子)
-贈与(太郎, 贈る者=花子)
-贈与(太郎, 場所=東京)
-贈与(品物=本, 品物=花)
-贈与(太郎)
-贈与(太郎, 品物=[])
-贈与(太郎, 品物=[G()])
-贈与(太郎, 品物=A => B)`)
+    贈与(太郎, 受取人=花子)
+    贈与(品物=[本, 花], 贈る者=太郎)
+    贈与(太郎, 花子)
+    贈与(太郎, 贈る者=花子)
+    贈与(太郎, 場所=東京)
+    贈与(品物=本, 品物=花)
+    贈与(太郎)
+    贈与(太郎, 品物=[])
+    贈与(太郎, 品物=[G()])
+    贈与(太郎, 品物=A => B)`)
 	tables := f.Tables()
 	entries := Scope{Theme: "T"}.Entries(f)
 	for i, want := range []string{"recipient", "gift", "", "", "", "", "", "gift", "gift", "gift"} {
@@ -103,7 +103,7 @@ define 贈与(贈る者, 品物) like gift
 		t.Fatal(string(data), err)
 	}
 	for _, bad := range []string{"F(X=A,B)", "F(X=)", "F(X=Y=Z)"} {
-		if _, err := Parse("[[T]]\n" + bad); err == nil {
+		if _, err := Parse("[[T]]\n    " + bad); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
 	}
@@ -111,16 +111,16 @@ define 贈与(贈る者, 品物) like gift
 
 func TestOverloadSpecificityAcrossFiles(t *testing.T) {
 	a := parseOverloads(t, `define F(X -> Y,Z) {
- Old(X)
+    Old(X)
 }
 define F(X,Y -> Z) {
- Y -> Z
+    Y -> Z
 }
-F(A -> B,C -> D)
-F(A,B -> C)
-F(A -> B,C)`)
+    F(A -> B,C -> D)
+    F(A,B -> C)
+    F(A -> B,C)`)
 	b := parseOverloads(t, `define F(X -> Y,Z) {
- X -> Y
+    X -> Y
 }
 define F(A,B)`)
 	tables, err := BuildTables(a, b)
@@ -133,8 +133,8 @@ define F(A,B)`)
 		t.Fatal(rows)
 	}
 	c := parseOverloads(t, `define F(X -> Y,Z -> W) like both
-G(F(A -> B,C -> D))
-A =[F(A -> B,C -> D)]=> B`)
+    G(F(A -> B,C -> D))
+    A =[F(A -> B,C -> D)]=> B`)
 	tables, err = BuildTables(a, b, c)
 	if err != nil {
 		t.Fatal(err)

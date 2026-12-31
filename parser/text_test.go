@@ -13,7 +13,7 @@ func TestTextParagraphs(t *testing.T) {
 			"[[冬の居間]]", "  窓の外が青くなる。", "[冬の色]",
 			"  赤い実を見つけた。", "  A -> B || C = D ^夜 #赤 ## 本文", "    ## 旅行記から",
 			"  赤い糸を一本。", "  \t", "  赤い糸を一本。",
-			"ナナカマドの実 -> 織り柄", "  ## 試作", "  '手触り' と \"色", "    余白も残す。",
+			"    ナナカマドの実 -> 織り柄", "  ## 試作", "  '手触り' と \"色", "   余白も残す。",
 		}, nl)
 		f, err := Parse(src)
 		if err != nil {
@@ -23,7 +23,7 @@ func TestTextParagraphs(t *testing.T) {
 		es := theme.Sections[0].Entries
 		if len(es) != 5 || es[0].Kind != "text" || es[0].Position != (Position{4, 3}) ||
 			es[0].Text != "赤い実を見つけた。\nA -> B || C = D ^夜 #赤 ## 本文" ||
-			es[4].Text != "'手触り' と \"色\n  余白も残す。" {
+			es[4].Text != "'手触り' と \"色\n 余白も残す。" {
 			t.Fatalf("paragraphs: %+v", es)
 		}
 		tables := f.Tables()
@@ -55,22 +55,85 @@ func TestTextParagraphs(t *testing.T) {
 	}
 }
 
+func TestStatementIndentation(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		for _, gap := range []string{nl, nl + nl} {
+			src := strings.Join([]string{
+				"[[T]]", "[S]", "  A -> B", "    A -> B", "  F(X)", "    F(X)",
+				"  A = B", "    A = B", "  A || B", "    A || B", "  End.",
+			}, gap)
+			f, err := Parse(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
+			want := []string{"text", "relation", "text", "application", "text", "definition", "text", "juxtaposition", "text"}
+			if len(es) != len(want) {
+				t.Fatal(es)
+			}
+			for i, kind := range want {
+				column := 5
+				if kind == "text" {
+					column = 3
+				}
+				if es[i].Kind != kind || es[i].Position.Column != column {
+					t.Fatalf("entry %d: %+v", i, es[i])
+				}
+			}
+		}
+	}
+}
+
+func TestLiteralStatementMarkers(t *testing.T) {
+	f, err := Parse(`[[T]]
+  ---- W
+  === R
+  [S]
+  define F()
+  || empty
+        || empty
+  09:10  青   貸出   原
+    貸出("09:10", 青, 原)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	if len(es) != 4 || es[0].Text != "---- W\n=== R\n[S]\ndefine F()\n|| empty" ||
+		es[1].Kind != "juxtaposition" || es[1].Pair[0].Raw != "" ||
+		es[2].Text != "09:10  青   貸出   原" || es[3].Kind != "application" {
+		t.Fatal(es)
+	}
+}
+
+func TestInvalidStatementIndentation(t *testing.T) {
+	for _, line := range []string{
+		"A -> B", " A -> B", "\tA -> B", " \t   A -> B", "　A -> B",
+		"F()", "A = B", "A ~> B", "A || B", "    plain prose",
+		"    [[U]]", "    [S]", "    define F()", "    ---- W", "    === R",
+		"define F() {\nA -> B\n}", "    A ~> B {\nX -> Y\n    }",
+	} {
+		if _, err := Parse("[[T]]\n" + line); err == nil {
+			t.Errorf("accepted %q", line)
+		}
+	}
+}
+
 func TestTextInsideBlocks(t *testing.T) {
 	f, err := Parse(`[[T]]
 define Text(X) {
-    X -> Y
-    X is literal here.
-  X ~> Y {
-      First pair.
+  X -> Y
+  X is literal here.
+    X ~> Y {
+  First pair.
         ## source
     A -> B
-      Last pair.
+  Last pair.
     C -> D ~> E -> F
-  }
-    End of body.
+    }
+  End of body.
 }
   Outside.
-Text(Z)`)
+    Text(Z)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +173,7 @@ open Book.Other
   R2
 [[T]]
   T1
-A -> B
+    A -> B
 === S
   S1
 ---- W
@@ -197,14 +260,14 @@ func TestNamespaceTextWithoutThemes(t *testing.T) {
 func TestTextBoundaries(t *testing.T) {
 	for _, src := range []string{
 		"  before theme", "[[T]]\nplain prose", "[[T]]\n@source(x)\n  paragraph",
-		"[[T]]\ndefine F() {\n  @role\n    text\n}",
-		"[[T]]\nA ~> B {\n  @role\n    text\n}",
+		"[[T]]\ndefine F() {\n    @role\n  text\n}",
+		"[[T]]\n    A ~> B {\n    @role\n  text\n}",
 	} {
 		if _, err := Parse(src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
 	}
-	f, err := Parse("[[T]]\n  A -> B\nA\n  -> B\n  => C\n    || D -> E\n  More.\n=== R\n[[U]]\n  End.")
+	f, err := Parse("[[T]]\n  A -> B\n    A\n  -> B\n  => C\n    || D -> E\n  More.\n=== R\n[[U]]\n  End.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,11 +280,11 @@ func TestTextBoundaries(t *testing.T) {
 
 func TestTextAfterReplacingDescriptions(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
-		f, err := Parse(strings.Join([]string{"[[T]]", "  First.", "A = old", "B = old", "  Second."}, nl))
+		f, err := Parse(strings.Join([]string{"[[T]]", "  First.", "    A = old", "    B = old", "  Second."}, nl))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := f.Add("B = new" + nl + "A = new"); err != nil {
+		if err := f.Add("    B = new" + nl + "    A = new"); err != nil {
 			t.Fatal(err)
 		}
 		es := f.Worlds[0].Realms[0].Themes[0].Entries

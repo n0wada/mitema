@@ -4,10 +4,10 @@ import "testing"
 
 func TestEmphasisScope(t *testing.T) {
 	f, err := Parse(`[[X]]
-*剣* + **天秤** -> **剣 + 天秤**
-天秤 -> **[*公正*?, "**", *??*]**
-F(**"A*B"**?)
-説明 = **本文** ## *注釈*`)
+    *剣* + **天秤** -> **剣 + 天秤**
+    天秤 -> **[*公正*?, "**", *??*]**
+    F(**"A*B"**?)
+    説明 = **本文** ## *注釈*`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ F(**"A*B"**?)
 		t.Fatal("changed literal asterisks")
 	}
 	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B** ?", "**[A]*", "**", "**A -> B**"} {
-		if _, err := Parse("[[X]]\nX -> " + rhs); err == nil {
+		if _, err := Parse("[[X]]\n    X -> " + rhs); err == nil {
 			t.Errorf("accepted %q", rhs)
 		}
 	}
@@ -38,10 +38,10 @@ F(**"A*B"**?)
 
 func TestHigherEmphasisLevels(t *testing.T) {
 	f, err := Parse(`[[X]]
-***A*** + ****B**** -> *****A + B*****
-A -> *****[****B****?, ***??***, "******"]*****
-*****F(***A***?)*****
-説明 = ******本文****** ## ******注釈******`)
+    ***A*** + ****B**** -> *****A + B*****
+    A -> *****[****B****?, ***??***, "******"]*****
+    *****F(***A***?)*****
+    説明 = ******本文****** ## ******注釈******`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ A -> *****[****B****?, ***??***, "******"]*****
 
 func TestListEmphasisInTables(t *testing.T) {
 	f, err := Parse(`[[T]]
-**[A, B]** -> ***[*C*, *****D*****]***`)
+    **[A, B]** -> ***[*C*, *****D*****]***`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,19 +81,19 @@ func TestListEmphasisInTables(t *testing.T) {
 
 func TestWholeRelationEmphasis(t *testing.T) {
 	f, err := Parse(`[[T]]
-**A -> B**
-**A** -> B
+    **A -> B**
+    **A** -> B
 @source(book)
-*** **[A,B]** x-> *****[*C*,D?]***** *** #tag
+    *** **[A,B]** x-> *****[*C*,D?]***** *** #tag
     ## note
-****A -> B
+    ****A -> B
     => C****
-*A | B | C*
-*****F(A)*****
+    *A | B | C*
+    *****F(A)*****
 define G(X) {
- **X -[sees]-> Y**
+    **X -[sees]-> Y**
 }
-**A -> B, C**`)
+    **A -> B, C**`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ define G(X) {
 
 func TestInvalidWholeRelationEmphasis(t *testing.T) {
 	for _, s := range []string{"**A -> B*", "*A -> B**", "******A -> B******", "**A -> B", "A -> B**", "**A -> B** -> C", "**A -> B**?", "F(**A -> B**)", "**A ~> B**", "**A = B**"} {
-		if _, err := Parse("[[T]]\n" + s); err == nil {
+		if _, err := Parse("[[T]]\n    " + s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
 	}

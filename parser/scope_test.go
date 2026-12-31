@@ -9,30 +9,30 @@ import (
 
 func TestScopeEntries(t *testing.T) {
 	first, err := mitema.Parse(`[[T]]
-A = implicit
+    A = implicit
 === R
 [[T]]
-A = direct
+    A = direct
 [B.C]
-A = first
+    A = first
 [B.C]
-A = second
+    A = second
 ["B.C"]
-A = literal
+    A = literal
 [[T]]
-A = reopened
+    A = reopened
 === S
 [[T]]
 [B.C]
-A = other
+    A = other
 === R
 [[T]]
 [B.C]
-A = third`)
+    A = third`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := mitema.Parse("===\n[[T]]\nA = explicit\n=== R\n[[T]]\n[B.C]\nA = third\n[[U]]\n[B.C]\nA = unrelated")
+	second, err := mitema.Parse("===\n[[T]]\n    A = explicit\n=== R\n[[T]]\n[B.C]\n    A = third\n[[U]]\n[B.C]\n    A = unrelated")
 	if err != nil {
 		t.Fatal(err)
 	}

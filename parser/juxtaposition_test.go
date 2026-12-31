@@ -3,7 +3,7 @@ package mitema
 import "testing"
 
 func TestJuxtaposition(t *testing.T) {
-	f, err := Parse("[[劇]]\r\n[一]\r\nA -> B\r\n|| 戸枠 -[動く]-> 上手\r\n律「待った」||\r\n[二]\r\nA | B || \"A || B\"\r\n\"A > B\" || It's over.\r\nC -> D ## || note")
+	f, err := Parse("[[劇]]\r\n[一]\r\n    A -> B\r\n    || 戸枠 -[動く]-> 上手\r\n    律「待った」||\r\n[二]\r\n    A | B || \"A || B\"\r\n    \"A > B\" || It's over.\r\n    C -> D ## || note")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestJuxtaposition(t *testing.T) {
 
 func TestInvalidJuxtaposition(t *testing.T) {
 	for _, line := range []string{" || ", "A || B || C", "A|||B", "A ->\nB || C", "A || B\n -> C"} {
-		if _, err := Parse("[[T]]\n" + line); err == nil {
+		if _, err := Parse("[[T]]\n    " + line); err == nil {
 			t.Errorf("accepted %q", line)
 		}
 	}

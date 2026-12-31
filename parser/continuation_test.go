@@ -27,6 +27,9 @@ func TestLineContinuation(t *testing.T) {
 		for _, nl := range []string{"\n", "\r\n"} {
 			var trees [2]*File
 			for i, src := range pair {
+				if !strings.HasPrefix(src, "define ") {
+					src = "    " + src
+				}
 				var err error
 				trees[i], err = Parse("[[物語]]" + nl + strings.ReplaceAll(src, "\n", nl))
 				if err != nil {
@@ -41,7 +44,7 @@ func TestLineContinuation(t *testing.T) {
 }
 
 func TestContinuationBoundaries(t *testing.T) {
-	f, err := Parse("[[X]]\nA -> B\n => C\n #tag\n ## text\nF()\n説明 = 前半 \\\n次 = \"前半 \\\n後半\" ## 注釈 \\\n---- S\n=== R\n[[Y]]\nG()")
+	f, err := Parse("[[X]]\n    A -> B\n => C\n #tag\n ## text\n    F()\n    説明 = 前半 \\\n    次 = \"前半 \\\n後半\" ## 注釈 \\\n---- S\n=== R\n[[Y]]\n    G()")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,14 +56,14 @@ func TestContinuationBoundaries(t *testing.T) {
 }
 
 func TestInvalidLineContinuation(t *testing.T) {
-	for _, s := range []string{"A -> B\n\n -> C", "F(A\n\n -> B)", "X -> (A\n\n -> B)", "A ->\n\nB", "A -> B ## note\n -> C", "A -> B\n#tag\n -> C",
-		"A -> B\n?", "A -> B\n---- S\n -> C", "F(A,\n)", "A -> B\n C", "A = text\n -> C", "A =\ntext",
+	for _, s := range []string{"A -> B\n\n    -> C", "F(A\n\n -> B)", "X -> (A\n\n -> B)", "A ->\n\nB", "A -> B ## note\n    -> C", "A -> B\n#tag\n    -> C",
+		"A -> B\n?", "A -> B\n---- S\n    -> C", "F(A,\n)", "A -> B\n    C", "A = text\n    -> C", "A =\ntext",
 		"F(A, \\\nB)", "A -> B \\\nC", "A -> \"line\nbreak\"", "A ->\nB ?"} {
-		if _, err := Parse("[[X]]\n" + s); err == nil {
+		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
 	}
-	_, err := Parse("[[X]]\n序盤\n ==> 中盤\n ==> )")
+	_, err := Parse("[[X]]\n    序盤\n ==> 中盤\n ==> )")
 	if err == nil || !strings.HasPrefix(err.Error(), "4:6:") {
 		t.Fatal(err)
 	}

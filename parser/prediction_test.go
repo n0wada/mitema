@@ -9,9 +9,9 @@ import (
 
 func TestPrediction(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-?位置 -> ?速度 -> 時刻?
-A -> [?*B*, ?C + D, ?(E -> F), ??]
-F(?A, ?G(), B?)
+    ?位置 -> ?速度 -> 時刻?
+    A -> [?*B*, ?C + D, ?(E -> F), ??]
+    F(?A, ?G(), B?)
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ F(?A, ?G(), B?)
 
 func TestInvalidPrediction(t *testing.T) {
 	for _, s := range []string{"?位置? -> B", "A -> ? B", "A -> ?[B, C]", "A -> ?*??*", "A -> ???", "F(?A?)", "?A = B", "define F(?A)", "A -> B + ?C", "?A ~> B"} {
-		if _, err := mitema.Parse("[[T]]\n" + s); err == nil {
+		if _, err := mitema.Parse("[[T]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}

@@ -6,12 +6,13 @@ Mitema is a text language for describing relationships between concepts.
 [[The North Wind and the Sun]]
   The traveler loosens his grip on the cloak.
   Once he feels warm, he takes it off himself.
-Sun => Persuasion
+
+    Sun => Persuasion
 ```
 
-The indented paragraph describes what the traveler does. The last line records one reading of that scene. The sun symbolizes persuasion.
+The first paragraph describes what the traveler does. The last line records one reading of that scene. The sun symbolizes persuasion.
 
-Start each line of prose under a heading with two ASCII spaces. Consecutive lines form one paragraph. A blank line or an expression ends it. Keep expressions flush left under a theme or section. Inside a single block, use two spaces for expressions and four for prose.
+Write headings and `define` in column one. Use two ASCII spaces for prose and four for expressions. Keep the same indentation inside blocks. Consecutive prose lines form one paragraph. Leave a blank line before the expression for readability if you like.
 
 The parser stores each paragraph as a `Text` statement in source order. To annotate a paragraph, start a new line with `##` immediately below it. See [the prose rules](https://github.com/n0wada/mitema/blob/main/SPEC.md#24-prose-text) for examples.
 

@@ -8,14 +8,14 @@ import (
 
 func TestView(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-外套を脱ぐこと => 勝利 ^太陽 #結果 ## note
-A -> B -> C^ North Wind
-F(A) ^"a^b"
-"x^2" => Y
-A ~> B {
- X -> Y ^child
+    外套を脱ぐこと => 勝利 ^太陽 #結果 ## note
+    A -> B -> C^ North Wind
+    F(A) ^"a^b"
+    "x^2" => Y
+    A ~> B {
+    X -> Y ^child
 } ^parent
-left || right ^pair
+    left || right ^pair
 `)
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +47,7 @@ left || right ^pair
 }
 
 func TestViewDescriptions(t *testing.T) {
-	f, err := mitema.Parse("[[T]]\nA = old ^X\nA = other ^Y\nA = default\nA = new ^X")
+	f, err := mitema.Parse("[[T]]\n    A = old ^X\n    A = other ^Y\n    A = default\n    A = new ^X")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestViewDescriptions(t *testing.T) {
 	if es := scope.Entries(f); len(es) != 3 || es[2].Description != "new" {
 		t.Fatal(es)
 	}
-	g, err := mitema.Parse("[[T]]\nA = final ^Y")
+	g, err := mitema.Parse("[[T]]\n    A = final ^Y")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,8 +69,11 @@ func TestViewDescriptions(t *testing.T) {
 }
 
 func TestInvalidView(t *testing.T) {
-	for _, s := range []string{"A -> B ^", "A -> B ^X ^Y", "A -> B ^X.Y", "A ^X -> B", "define F(X) ^X", "A = ^X"} {
-		if _, err := mitema.Parse("[[T]]\n" + s); err == nil {
+	if _, err := mitema.Parse("[[T]]\ndefine F(X) ^X"); err == nil {
+		t.Error("accepted view on a declaration")
+	}
+	for _, s := range []string{"A -> B ^", "A -> B ^X ^Y", "A -> B ^X.Y", "A ^X -> B", "A = ^X"} {
+		if _, err := mitema.Parse("[[T]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}

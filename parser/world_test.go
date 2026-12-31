@@ -8,7 +8,7 @@ import (
 )
 
 func TestWorldMarkerAndArrow(t *testing.T) {
-	f, err := mitema.Parse("---- S\n=== R\n[[T]]\nA --> B\nC = ---- text")
+	f, err := mitema.Parse("---- S\n=== R\n[[T]]\n    A --> B\n    C = ---- text")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,10 +21,10 @@ func TestWorldMarkerAndArrow(t *testing.T) {
 func TestWorldBoundaries(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		f, err := mitema.Parse(strings.Join([]string{
-			"=== D", "[[T]]", "A = implicit",
-			"  ----\tSocial  Science #1  ", `## world`, "=== D", `## realm`,
-			"[[T]]", "A = named", "---- B", "===", "[[T]]", "A = reset",
-			"----", "===", "[[T]]", "A==== text",
+			"=== D", "[[T]]", "    A = implicit",
+			"----\tSocial  Science #1  ", `## world`, "=== D", `## realm`,
+			"[[T]]", "    A = named", "---- B", "===", "[[T]]", "    A = reset",
+			"----", "===", "[[T]]", "    A==== text",
 		}, nl))
 		if err != nil {
 			t.Fatal(err)
@@ -40,7 +40,7 @@ func TestWorldBoundaries(t *testing.T) {
 			t.Fatalf("statements: %+v", tables.Statements)
 		}
 	}
-	for _, src := range []string{"====", "==== A", "--- A", "----Bad", "----- A", "[[T]]\n---- S\nA -> B", "[[T]]\n@id(a)\n---- S", "[[T]]\ndefine F(X) {\n---- S\n}"} {
+	for _, src := range []string{"====", "==== A", "--- A", "----Bad", "----- A", "[[T]]\n---- S\n    A -> B", "[[T]]\n@id(a)\n---- S", "[[T]]\ndefine F(X) {\n---- S\n}"} {
 		if _, err := mitema.Parse(src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
@@ -49,7 +49,7 @@ func TestWorldBoundaries(t *testing.T) {
 
 func TestNamespaceContents(t *testing.T) {
 	for _, prefix := range []string{"", "=== R\n", "---- W\n", "---- W\n=== R\nopen A.B\n"} {
-		for _, body := range []string{"\n## note", "\n#tag", "@id(x)", "@id(x)\nopen C.D", "@id(x)\n=== S", "@id(x)\n\n[[T]]", "[S]", "A -> B"} {
+		for _, body := range []string{"\n## note", "\n#tag", "@id(x)", "@id(x)\nopen C.D", "@id(x)\n=== S", "@id(x)\n\n[[T]]", "[S]", "    A -> B"} {
 			if _, err := mitema.Parse(prefix + body); err == nil {
 				t.Errorf("accepted %q", prefix+body)
 			}
@@ -67,7 +67,7 @@ func TestNamespaceContents(t *testing.T) {
 ## realm
 open A.B
 [[T]] ## note
-B::F()`); err != nil {
+    B::F()`); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -99,18 +99,18 @@ func TestWorldScopeAndTables(t *testing.T) {
 === D
 [[T]] #one
 [S.X] #first
-X = old
+    X = old
 ---- B
 === D
 [[T]] #two
 [S.X] #second
-X = keep
+    X = keep
 ---- A
 === D
 [[T]]
 [S.X]
-X = local`)
-	b := parse("---- A\n=== D\n[[T]]\n[S.X]\nX = latest\ndefine F(X) {\nX -> Y\n}\nF(X)")
+    X = local`)
+	b := parse("---- A\n=== D\n[[T]]\n[S.X]\n    X = latest\ndefine F(X) {\n    X -> Y\n}\n    F(X)")
 	scope := mitema.Scope{World: "A", Realm: "D", Theme: "T", Section: mitema.Name{Parts: []string{"S", "X"}}}
 	if entries := scope.Entries(a); len(entries) != 1 || entries[0].Description != "local" {
 		t.Fatal(entries)

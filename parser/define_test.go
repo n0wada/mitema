@@ -10,12 +10,12 @@ func TestDefineLike(t *testing.T) {
 	f, err := Parse(`[[物語]]
 [交流]
 define 贈与(贈る者, 受け取る者, 贈り物) like a."b.c".d ## model
-対象 = 贈り物
-贈与(太郎, 花子, 本)
+    対象 = 贈り物
+    贈与(太郎, 花子, 本)
 define like(X) like 贈与 {
-  対象 = X
+    対象 = X
 }
-like(本)`)
+    like(本)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,8 +64,8 @@ func TestBodylessDeclarations(t *testing.T) {
 			f, err := Parse(`[[物語]]
 define 贈与(贈る者, 受け取る者, 贈り物)` + tc.suffix + `
     #交流
-対象 = 贈り物
-贈与(太郎, 花子, 本)
+    対象 = 贈り物
+    贈与(太郎, 花子, 本)
 define 終了()`)
 			if err != nil {
 				t.Fatal(err)
@@ -103,7 +103,7 @@ func TestInvalidDefineLike(t *testing.T) {
 }
 
 func TestZeroArgumentDefine(t *testing.T) {
-	f, err := Parse("[[X]]\ndefine 変化() {\n}\n変化()\nF(変化())\nA=[変化()]=>A'=[変化]=>B\n変化(A)")
+	f, err := Parse("[[X]]\ndefine 変化() {\n}\n    変化()\n    F(変化())\n    A=[変化()]=>A'=[変化]=>B\n    変化(A)")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,14 +144,14 @@ func TestZeroArgumentDefine(t *testing.T) {
 func TestTransformationLabelApplication(t *testing.T) {
 	f, err := Parse(`[[洞窟の比喩]]
 define 拘束解除(道具, 人物) {
-  外すもの = 道具
-  解放される人物 = 人物
+    外すもの = 道具
+    解放される人物 = 人物
 }
-拘束された囚人 =[拘束解除([足の鎖, 首の鎖], 囚人)]=> 解放された囚人
+    拘束された囚人 =[拘束解除([足の鎖, 首の鎖], 囚人)]=> 解放された囚人
 define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 }
-解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],囚人)]=> 解放された囚人)
-解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],別人)]=> 解放された囚人)`)
+    解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],囚人)]=> 解放された囚人)
+    解放の記録(拘束された囚人 =[拘束解除([足の鎖,首の鎖],別人)]=> 解放された囚人)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,14 +180,14 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 		t.Fatal("matched a different label argument")
 	}
 	for _, body := range []string{"A =[F(B,)]=> C", "A =[F(B]=> C", "A -[F(B)]-> C"} {
-		if _, err := Parse("[[X]]\n" + body); err == nil {
+		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
 	}
 }
 
 func TestDefineNote(t *testing.T) {
-	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  ## Aが抜けるメンバー\r\n  ## Bが加入メンバー\r\n}\r\n入替([甲, 乙], 丙)"
+	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  ## Aが抜けるメンバー\r\n  ## Bが加入メンバー\r\n}\r\n    入替([甲, 乙], 丙)"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -206,7 +206,7 @@ func TestDefineNote(t *testing.T) {
 	if _, err = entries[0].Bind(entries[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
 	}
-	for _, body := range []string{"define F(A) {\n\"\"\"\n本文\n}", "define F(A) {\n===\n本文\n===\n}", "A ~> B {\n\"\"\"\n本文\n\"\"\"\n}"} {
+	for _, body := range []string{"define F(A) {\n\"\"\"\n本文\n}", "define F(A) {\n===\n本文\n===\n}", "    A ~> B {\n    \"\"\"\n本文\n\"\"\"\n}"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
@@ -216,15 +216,15 @@ func TestDefineNote(t *testing.T) {
 func TestDefineMemberChange(t *testing.T) {
 	f, err := Parse(`[[物語]]
 define メンバーいれかえ(A, B) {
- 抜けるメンバー = A
- 加入メンバー = B
- 注記 = [A]
- A ~> B {
-  旧 -> 新
+    抜けるメンバー = A
+    加入メンバー = B
+    注記 = [A]
+    A ~> B {
+    旧 -> 新
  }
 }
-序盤==>メンバー加入(B, C)==>中盤==>メンバーいれかえ([B, C], D)==>終盤
-注記 = A`)
+    序盤==>メンバー加入(B, C)==>中盤==>メンバーいれかえ([B, C], D)==>終盤
+    注記 = A`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,13 +254,13 @@ func TestDefineArgumentPatterns(t *testing.T) {
 [例]
 @id(例)
 define F(X => Y, Z = ["本文, )"], W) {
- X -> W
+    X -> W
 }
-F(国 => [船, 家], (注 = ["本文, )"]), 羅針盤)
-F(国 > 船, (注 = ["本文, )"]), 羅針盤)
-F(国 => 船, (注 = [別]), 羅針盤)
-F(国 => 船, 羅針盤)
-G(国 => 船, (注 = ["本文, )"]), 羅針盤)`)
+    F(国 => [船, 家], (注 = ["本文, )"]), 羅針盤)
+    F(国 > 船, (注 = ["本文, )"]), 羅針盤)
+    F(国 => 船, (注 = [別]), 羅針盤)
+    F(国 => 船, 羅針盤)
+    G(国 => 船, (注 = ["本文, )"]), 羅針盤)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,8 +284,8 @@ func TestMixedChainPattern(t *testing.T) {
 	f, err := Parse(`[[T]]
 define F(X => Y > Z) {
 }
-F(A => B > C)
-F(A => B -> C)`)
+    F(A => B > C)
+    F(A => B -> C)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ F(A => B -> C)`)
 }
 
 func TestInvalidDefine(t *testing.T) {
-	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\nA -> B", "define F(A) {\ndefine G(B) {\n}\n}", "F(A = text,B)", "F(A => B > [C])", "F([A,B],)"} {
+	for _, body := range []string{"define F(,) {\n}", "define F(A,A) {\n}", "define F(X => [Y]) {\n}", "define F(A) {\n    A -> B", "define F(A) {\ndefine G(B) {\n}\n}", "    F(A = text,B)", "    F(A => B > [C])", "    F([A,B],)"} {
 		if _, err := Parse("[[X]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}

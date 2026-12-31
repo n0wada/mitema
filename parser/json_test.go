@@ -29,10 +29,10 @@ func decodeJSON(t *testing.T, data []byte) any {
 
 func TestJSONMappingAndChain(t *testing.T) {
 	tables := parseTables(t, `[[T]]
-A ~> B {
-  C -> D
+    A ~> B {
+    C -> D
 }
-A -> ?? x-> B?`)
+    A -> ?? x-> B?`)
 	// Keep only the declarations used here and give them stable IDs.
 	ids := make(map[int]int)
 	var declarations []mitema.Declaration
@@ -64,20 +64,20 @@ open Arts.Other
 define 贈与(贈る者, 受取人) like recipient
 define 贈与(贈る者, 品物) like gift
 define F(X) {
-  X -> B
+    X -> B
 }
-贈与(太郎, 受取人=花子)
-贈与(品物=[本, 花], 贈る者=太郎)
+    贈与(太郎, 受取人=花子)
+    贈与(品物=[本, 花], 贈る者=太郎)
 @source(book) #review ## page 3
-**A -> ?? x-> B?** #tag ## note
-A ~> B {
-  C -> D
+    **A -> ?? x-> B?** #tag ## note
+    A ~> B {
+    C -> D
 }
-F([火, 人形, S::Theory.X])
-影 -> **火** + 人形?
-F([])
-F((A = [B]))
-X -> (A -> B x=[F(C)]=> D?)`)
+    F([火, 人形, S::Theory.X])
+    影 -> **火** + 人形?
+    F([])
+    F((A = [B]))
+    X -> (A -> B x=[F(C)]=> D?)`)
 	checkJSONFile(t, tables, "testdata/detailed_tables.json")
 }
 
@@ -108,11 +108,11 @@ func TestJSONNestedElements(t *testing.T) {
 @important #review
 @important #review ##
 @source(book)
-F()
-X -> (A x=[F()]=> B?)
-G(H(), [], W.R::T.X, (A = [B]))
-**A x-> B?** #tag ## note
-A -> ?B`)
+    F()
+    X -> (A x=[F()]=> B?)
+    G(H(), [], W.R::T.X, (A = [B]))
+    **A x-> B?** #tag ## note
+    A -> ?B`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)
@@ -256,11 +256,11 @@ func TestPathNamespacesAndApplications(t *testing.T) {
 open Library.One as A
 open Library.Two as B
 [[T]]
-T."X.Y" -> Other::Theme
-X = [T.Y, A::Theme.Z]
-G(A::F(X), B::F(X))
-A::F(X) = first
-B::F(X) = second`)
+    T."X.Y" -> Other::Theme
+    X = [T.Y, A::Theme.Z]
+    G(A::F(X), B::F(X))
+    A::F(X) = first
+    B::F(X) = second`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)
@@ -294,8 +294,8 @@ B::F(X) = second`)
 
 func TestOperatorLabels(t *testing.T) {
 	tables := parseTables(t, `[[T]]
-A =[F(B)]=> C
-X -> (A =[F]=> B -> C =[F(B)]=> D)`)
+    A =[F(B)]=> C
+    X -> (A =[F]=> B -> C =[F(B)]=> D)`)
 	edge := tables.Statements[0].Elements[2]
 	ops := tables.Statements[1].Elements[1].Elements[0].Operators
 	if edge.Type != "application" || len(ops) != 3 || ops[0].Label != "F" || ops[1].Label != nil || !reflect.DeepEqual(ops[2].Label, &edge) {

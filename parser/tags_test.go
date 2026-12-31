@@ -10,7 +10,7 @@ func TestMetadataEmptyStrings(t *testing.T) {
 @important #tag
 @review #tag ##
 @source(book) #tag ## note
-A -> B`)
+    A -> B`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ A -> B`)
 
 func TestSynonymItemAnnotations(t *testing.T) {
 	f, err := Parse(`[[衣服]]
-外套 = [
+    外套 = [
   服装.マント, #分類
   #西洋 ## 一つ目
   ## 補足
@@ -68,7 +68,7 @@ func TestSynonymArgumentAnnotations(t *testing.T) {
 define F(X = [マント #仮
 ]) {
 }
-F((外套 = [マント #実 ## 呼び出し
+    F((外套 = [マント #実 ## 呼び出し
 ]))`)
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ F((外套 = [マント #実 ## 呼び出し
 }
 
 func TestPredicationTag(t *testing.T) {
-	f, err := Parse("[[X]]\n鳥 := #翼 #分類\n鳥:=#翼?\n鳥 : 翼 #翼")
+	f, err := Parse("[[X]]\n    鳥 := #翼 #分類\n    鳥:=#翼?\n    鳥 : 翼 #翼")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,14 +103,14 @@ func TestPredicationTag(t *testing.T) {
 		t.Fatalf("annotations: %+v", f.Annotations)
 	}
 	for _, s := range []string{"鳥 := # 翼", "鳥 := ##翼", "鳥 : #翼"} {
-		if _, err := Parse("[[X]]\n" + s); err == nil {
+		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted missing right term: %s", s)
 		}
 	}
 }
 
 func TestAnnotationTags(t *testing.T) {
-	src := "===\n## #header\n[[X]]\nA -> [\nB, #項目 ## C#言語\nC\n]\n#航海\t#第三章 #航海 ## 文中は #第三章 を参照\n## メモ\n説明 = \"#文字列\"\n\n#第三章を参照"
+	src := "===\n## #header\n[[X]]\n    A -> [\nB, #項目 ## C#言語\nC\n]\n#航海\t#第三章 #航海 ## 文中は #第三章 を参照\n## メモ\n    説明 = \"#文字列\"\n\n#第三章を参照"
 	f, err := Parse(src)
 	if err != nil {
 		t.Fatal(err)
@@ -138,13 +138,13 @@ func TestAnnotationTags(t *testing.T) {
 func TestTagsAndComments(t *testing.T) {
 	f, err := Parse(`[[北風と太陽]]
 @id("12345")
-北風 => 強制 #test ## マネしちゃだめ
+    北風 => 強制 #test ## マネしちゃだめ
 define 贈与(贈る者, 受け取る者, 贈り物) {
   #test #贈与 ## #本文 ## そのまま
-  贈る者 -[贈る]-> 贈り物
+    贈る者 -[贈る]-> 贈り物
 }
-鳥 := #翼 #分類
-光 <> 闇 ## #タグではない`)
+    鳥 := #翼 #分類
+    光 <> 闇 ## #タグではない`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ define 贈与(贈る者, 受け取る者, 贈り物) {
 	check(2, "", "分類")
 	check(3, "#タグではない")
 	for _, suffix := range []string{"#", "# 本文", "#test 本文", "#test#別", "#test #"} {
-		if _, err := Parse("[[X]]\nA -> B " + suffix); err == nil {
+		if _, err := Parse("[[X]]\n    A -> B " + suffix); err == nil {
 			t.Errorf("accepted %q", suffix)
 		}
 	}
@@ -174,14 +174,14 @@ func TestTrailingAnnotations(t *testing.T) {
 #section
 ## doc
 @src(x)
-A -> B #one
+    A -> B #one
     #two #one ##
 ## text
     ##
 ## last
 
 #detached
-C -> [
+    C -> [
  D,
  #item
  ## note
@@ -213,10 +213,10 @@ C -> [
 
 func TestRejectTagAfterComment(t *testing.T) {
 	for _, body := range []string{
-		"A -> B ## note\n#late", "A -> B\n##\n#late",
-		"A -> B #tag ##\n#late", "[S] ## note\n#late",
-		"A = [B,\n## note\n#late\nC]", "A -> [B ## note\n, #late\nC]",
-		"A ~> B {\n C -> D\n} ## note\n#late",
+		"    A -> B ## note\n#late", "    A -> B\n##\n#late",
+		"    A -> B #tag ##\n#late", "[S] ## note\n#late",
+		"    A = [B,\n## note\n#late\nC]", "    A -> [B ## note\n, #late\nC]",
+		"    A ~> B {\n    C -> D\n} ## note\n#late",
 	} {
 		if _, err := Parse("[[T]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)

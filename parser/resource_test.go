@@ -8,19 +8,19 @@ import (
 
 func TestResource(t *testing.T) {
 	tables := parseTables(t, `[[素材]]
-北風 ~ <北風>
-<光><><闇>
-<動物> > <犬>
-<北風> x-> 旅人
-<椅子> + <机> => 読書
-居間 : [<椅子>, <"家具.机">]
+    北風 ~ <北風>
+    <光><><闇>
+    <動物> > <犬>
+    <北風> x-> 旅人
+    <椅子> + <机> => 読書
+    居間 : [<椅子>, <"家具.机">]
 define 比較(X) {
-  X ~ <X>
+    X ~ <X>
 }
-比較(<北風>)
-<北風>
+    比較(<北風>)
+    <北風>
     -> 寒さ
-"<北風>" ~ 北風`)
+    "<北風>" ~ 北風`)
 	rows := tables.Statements
 	check := func(e mitema.Element, kind, key string) {
 		t.Helper()
@@ -46,11 +46,11 @@ define 比較(X) {
 
 func TestResourceCellsJSON(t *testing.T) {
 	tables := parseTables(t, `[[劇]]
-<北風> || <太陽>
-"<北風>" || <北風>が吹いている
-<北風> => 強制 || <"A || B">
-|| <足音>
-<映像> ||`)
+    <北風> || <太陽>
+    "<北風>" || <北風>が吹いている
+    <北風> => 強制 || <"A || B">
+    || <足音>
+    <映像> ||`)
 	data, err := json.Marshal(tables)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +82,7 @@ func TestResourceCellsJSON(t *testing.T) {
 
 func TestInvalidResource(t *testing.T) {
 	for _, s := range []string{"<>", "< >", "<A", "<A.B>", "<A::B>", "<A>.B", "<A>()", "<A\n>", "<<A>>"} {
-		if _, err := mitema.Parse("[[T]]\n" + s + " -> B"); err == nil {
+		if _, err := mitema.Parse("[[T]]\n    " + s + " -> B"); err == nil {
 			t.Errorf("accepted %q", s)
 		}
 	}

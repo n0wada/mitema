@@ -4,11 +4,11 @@ import "testing"
 
 func TestRelationTerm(t *testing.T) {
 	f, err := Parse(`[[例]]
-(王 -[支配する]-> 民衆) ~ (父 -[支配する]-> 家族)
-疑う((太郎 -> 宝石), 太郎 -> 宝石)
-X -> [(A -> B, C)?, **(A x-> B?)** + C]
-警察 -> ((太郎 -> 宝石) -> 疑い)
-文 = 説明 (補足)`)
+    (王 -[支配する]-> 民衆) ~ (父 -[支配する]-> 家族)
+    疑う((太郎 -> 宝石), 太郎 -> 宝石)
+    X -> [(A -> B, C)?, **(A x-> B?)** + C]
+    警察 -> ((太郎 -> 宝石) -> 疑い)
+    文 = 説明 (補足)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,9 +36,9 @@ X -> [(A -> B, C)?, **(A x-> B?)** + C]
 
 func TestRelationTermKeepsListAndOperandOrder(t *testing.T) {
 	f, err := Parse(`[[例]]
-太郎 -[信じる]-> (A -> [B, C])
-主張((A ~ B))
-主張((B ~ A))`)
+    太郎 -[信じる]-> (A -> [B, C])
+    主張((A ~ B))
+    主張((B ~ A))`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,8 +65,8 @@ func TestRelationTermKeepsListAndOperandOrder(t *testing.T) {
 
 func TestParenthesizedDescription(t *testing.T) {
 	f, err := Parse(`[[例]]
-容疑 = (太郎 -[盗む]-> 宝石) ## 説明
-証拠 = (補足) 証言を参照`)
+    容疑 = (太郎 -[盗む]-> 宝石) ## 説明
+    証拠 = (補足) 証言を参照`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestParenthesizedDescription(t *testing.T) {
 func TestInvalidRelationTerm(t *testing.T) {
 	for _, s := range []string{"(A -> B)", "X -> ()", "X -> (A)", "X -> (A -> )", "X -> (A -> B",
 		"X -> (A -> B) C", "X -> (A, B)", "X -> (A = B)"} {
-		if _, err := Parse("[[例]]\n" + s); err == nil {
+		if _, err := Parse("[[例]]\n    " + s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
 	}

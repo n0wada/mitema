@@ -7,9 +7,9 @@ import (
 
 func TestRealmSeparatorAndColonOperators(t *testing.T) {
 	f, err := Parse(`[[T]]
-R::T.X:S::U.Y
-R::T.X:=属性
-R::T.X:>例
+    R::T.X:S::U.Y
+    R::T.X:=属性
+    R::T.X:>例
 define F() like "A::B"::T."C::D"`)
 	if err != nil {
 		t.Fatal(err)
@@ -30,14 +30,14 @@ define F() like "A::B"::T."C::D"`)
 func TestQualifiedPaths(t *testing.T) {
 	f, err := Parse(`[[T]]
 [A.B]
-S.R::Theme.Section.X -> R::Theme.X
-Theme.Section.X -> "A/B"
-[R::Theme] -> X
+    S.R::Theme.Section.X -> R::Theme.X
+    Theme.Section.X -> "A/B"
+    [R::Theme] -> X
 define F(X = [S.R::Theme.X]) like "S.1"."R/2"::Theme.Model
-F((A = [S.R::Theme.X]))
-F((A = [S.Q::Theme.X]))
-F((A = [R::Theme.X]))
-X = [S.R::Theme.X]`)
+    F((A = [S.R::Theme.X]))
+    F((A = [S.Q::Theme.X]))
+    F((A = [R::Theme.X]))
+    X = [S.R::Theme.X]`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ X = [S.R::Theme.X]`)
 }
 
 func TestQualifiedPathIdentity(t *testing.T) {
-	f, err := Parse("[[T]]\nF(R::A) = old\nF(S.R::A) = keep\nF(R::A) = new")
+	f, err := Parse("[[T]]\n    F(R::A) = old\n    F(S.R::A) = keep\n    F(R::A) = new")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestQualifiedPathIdentity(t *testing.T) {
 }
 
 func TestInvalidQualifiedPaths(t *testing.T) {
-	for _, src := range []string{"R/T.X -> Y", "define F() like R/T.F", "[R::T]", "::T -> X", "R:: -> X", "S.R.Q::T -> X", "R::T::X -> X", "R::T()", "F(R::T?)", "define F() like R::"} {
+	for _, src := range []string{"    R/T.X -> Y", "define F() like R/T.F", "[R::T]", "    ::T -> X", "    R:: -> X", "    S.R.Q::T -> X", "R::T::X -> X", "    R::T()", "    F(R::T?)", "define F() like R::"} {
 		if _, err := Parse("[[T]]\n" + src); err == nil {
 			t.Errorf("accepted %q", src)
 		}
@@ -103,7 +103,7 @@ func TestMultiwordNames(t *testing.T) {
 		var trees [2]*File
 		for i, src := range pair {
 			var err error
-			trees[i], err = Parse("[[X]]\n" + src)
+			trees[i], err = Parse("[[X]]\n    " + src)
 			if err != nil {
 				t.Fatalf("%q: %v", src, err)
 			}
@@ -118,12 +118,12 @@ func TestNameBoundaries(t *testing.T) {
 	f, err := Parse(`[[The North Wind and the Sun]]
 [First act.Last scene]
 @source text(English edition)
-North Wind -> "two  spaces"
-"A+B" -> "well-being"
+    North Wind -> "two  spaces"
+    "A+B" -> "well-being"
 define give directions(station guide, lost traveler) {
-  station guide -[gives directions to]-> lost traveler
+    station guide -[gives directions to]-> lost traveler
 }
-give directions(station attendant, young visitor)`)
+    give directions(station attendant, young visitor)`)
 	if err != nil {
 		t.Fatal(err)
 	}

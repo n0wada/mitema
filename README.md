@@ -10,6 +10,8 @@ Mitema is a language for describing concepts through their relationships. It is 
 
 The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic unit of a myth.
 
+Start headings and `define` in column one. Indent [prose](SPEC.md#24-prose-text) by two ASCII spaces and expressions by four, even inside blocks. A blank line between prose and expressions is optional.
+
 ## Actions and a moral in “The North Wind and the Sun”
 
 When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Use `----` to open a world, `===` to open a realm, `[[name]]` to select a theme, and `[name]` to group statements in sections. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
@@ -19,22 +21,22 @@ When the North Wind blows, the traveler clutches his cloak. When the Sun warms h
 [[The North Wind and the Sun]]
 
 [Contest]
-winning condition = get the traveler to take off his cloak
-North Wind -[blows at]-> traveler
-Sun -[warms]-> traveler
+    winning condition = get the traveler to take off his cloak
+    North Wind -[blows at]-> traveler
+    Sun -[warms]-> traveler
 
 [Changes]
-cloaked traveler =[strong wind]=> traveler clutching the cloak
-traveler clutching the cloak =[sunlight]=> traveler without a cloak
+    cloaked traveler =[strong wind]=> traveler clutching the cloak
+    traveler clutching the cloak =[sunlight]=> traveler without a cloak
 
 [Outcome]
-Removing the cloak => Victory ^Sun
-Removing the cloak => Defeat ^North Wind
-Removing the cloak => Comfort ^Traveler
+    Removing the cloak => Victory ^Sun
+    Removing the cloak => Defeat ^North Wind
+    Removing the cloak => Comfort ^Traveler
 
 [Moral]
-North Wind => coercion
-Sun => persuasion
+    North Wind => coercion
+    Sun => persuasion
 ```
 
 `-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
@@ -86,12 +88,12 @@ A `~>` block can pair individual terms and map entire relations.
 
 ```text
 [[Water systems and electric circuits]]
-Water system ~> Electric circuit {
+    Water system ~> Electric circuit {
     Water flow -> Current
     Pressure difference -> Voltage
     Pressure difference -[drives]-> Water flow
         ~> Voltage -[drives]-> Current
-}
+    }
 ```
 
 Inside the block, `Water flow -> Current` pairs two terms in the outer mapping. The final `~>` maps the relationship between a flow and what drives it.
