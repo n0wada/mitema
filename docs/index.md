@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Mitema
   text: 概念のつながりを書く
-  tagline: 物語の読み解きから、モチーフの発想まで。短い記号で関係を書き分ける言語です。
+  tagline: 物語の読み解きから、モチーフの発想まで。地の文で場面を描き、短い式で関係を示す言語です。
   image:
     src: /mitema.png
     alt: Mitema の紋章

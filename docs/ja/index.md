@@ -6,6 +6,7 @@
 - [設計思想](/ja/guide/design)
 - [クイックスタート](/ja/guide/quick-start)
 - [基本的な書き方](/ja/guide/syntax)
+- [地の文と関係式](/ja/guide/prose)
 
 ## 組み込み演算子
 
@@ -49,6 +50,7 @@
 
 | 試したいこと | 用例 |
 | --- | --- |
+| 風景から受けた印象を部屋のデザインに移す | [冬の居間](/ja/guide/prose) |
 | 同じ出来事を違う立場から読む | [ホテルの厨房の扉](/ja/operators/association#hotel) |
 | 物語を役割ごとに読み直す | [オイディプス神話](/ja/guide/design#myth)・[羅生門](/ja/examples/story#rashomon) |
 | 昔話から共通の型を取り出す | [馬と小舟](/ja/advanced/schemas#gift)・[シンデレラの異伝](/ja/advanced/mapping#slipper) |

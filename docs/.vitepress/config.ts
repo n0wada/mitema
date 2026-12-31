@@ -8,6 +8,7 @@ const sidebar = [
       { text: '設計思想', link: '/ja/guide/design' },
       { text: 'クイックスタート', link: '/ja/guide/quick-start' },
       { text: '基本的な書き方', link: '/ja/guide/syntax' },
+      { text: '地の文と関係式', link: '/ja/guide/prose' },
     ],
   },
   {
