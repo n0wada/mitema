@@ -98,8 +98,10 @@ triangle | quadrilateral | pentagon  ## Triangles, quadrilaterals, and pentagons
 spring | summer | autumn | winter  ## Spring, summer, autumn, and winter are each a season.
 coercion | persuasion  ## Coercion and persuasion are two ways of influencing someone.
 
-["-> Association"]
-## Record what the term on the left brings to mind. Compare the dove and the broken clock with the same examples in the next section.
+["-> Semantic association"]
+## Record what the left term means in context or brings to mind. Compare the dove and the broken clock with the next section.
+removing the cloak -> victory ^Sun  ## The Sun gets the traveler to remove the cloak and wins under the rules of the contest.
+draw -> one point  ## In this tournament each team earns one point for a draw.
 dove -> peace  ## Seeing a dove brings peace to mind.
 broken clock -> attachment to the past  ## A broken clock makes me think of holding on to the past.
 North Wind -> cold  ## The words “North Wind” bring cold air to mind.
@@ -114,7 +116,8 @@ applause -> [praise, welcome]  ## The sound of applause brings praise and welcom
 old photograph -> nostalgia  ## An old photograph stirs up feelings of nostalgia.
 
 ["=> Symbolic relation"]
-## Record what the motif on the left symbolizes in a particular work or design.
+## Use this kind of semantic association when the motif on the left symbolizes the concept on the right.
+removing the cloak => freedom from constraint  ## In this play the character finally takes off the cloak others put on her when she assumed her duties.
 dove => peace  ## In this poster, the dove symbolizes peace.
 broken clock => attachment to the past  ## The set designer puts a broken clock on stage to symbolize the protagonist’s attachment to the past.
 North Wind => coercion  ## In the fable, the North Wind symbolizes the use of force to make someone comply.
@@ -319,14 +322,14 @@ define cueStart(person) {
     person -[rings]-> opening bell
 }
 
-cueStart(stage manager)  ## The description and the relation describe the same person’s role.
+cueStart(stage manager)  ## The comment and the relation describe the same person’s role.
 
 define raiseCurtain(curtain, cue) {
   The curtain covers the front of the stage.
   Raise it when the cue arrives.
 }
 
-raiseCurtain(main curtain, opening bell)  ## Prose alone defines the procedure for raising the curtain.
+raiseCurtain(main curtain, opening bell)  ## Comments alone define the procedure for raising the curtain.
 
 [Final curtain]
 ## Record what happens between the fall of the curtain and the audience’s departure.
@@ -459,8 +462,8 @@ possible nesting materials(twigs + feathers?, things found by(little bird)?)  ##
 night sky =[dawn]=> dawn sky x=[sunrise]=> blue sky  ## Only the second transformation is negated.
 
 [Four negative arrows]
-dove x-> peace  ## A dove does not bring peace to mind.
-dove x=> peace  ## In this picture the dove does not symbolize peace.
+draw x-> victory  ## In this tournament a draw does not count as a win.
+removing the cloak x=> victory ^Sun  ## The act wins the contest but does not symbolize victory in this reading.
 Taro x--> Hanako  ## Deny the link from Taro to Hanako in the diagram.
 pupa x==> butterfly  ## The pupa did not become a butterfly.
 
@@ -469,7 +472,7 @@ seated(father)  ## The father has taken his seat.
 mother := not yet seated  ## The mother has yet to take her seat.
 
 [Reasons for choosing a relation]  ## This note belongs to the heading.
-## Use ## to give the evidence behind a reading. Ordinary comments are also welcome.
+## Use ## to explain the evidence for a reading or add other details.
 @source(fable)
 nest => safety
 #fable #symbol
@@ -534,10 +537,10 @@ define contest(winner, loser) {
 @topic(contest)
 ["^ Viewpoints"]
 ## A viewpoint needs no declaration. Put one before any trailing tags or notes.
-removing the cloak => victory ^Sun #outcome ## The Sun wins.
-removing the cloak => defeat ^North Wind
-removing the cloak => comfort ^traveler
-removing the cloak => end of the contest  ## No viewpoint specified.
+removing the cloak -> victory ^Sun #outcome ## The Sun wins.
+removing the cloak -> defeat ^North Wind
+removing the cloak -> comfort ^traveler
+removing the cloak -> end of the contest  ## No viewpoint specified.
 strong wind -> cold -> cloak ^traveler  ## The chain and each edge share the view.
 contest(Sun, North Wind) ^narrator
 cloak = protection from the cold ^traveler

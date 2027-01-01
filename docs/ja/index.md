@@ -6,7 +6,7 @@
 - [設計思想](/ja/guide/design)
 - [クイックスタート](/ja/guide/quick-start)
 - [基本的な書き方](/ja/guide/syntax)
-- [地の文と関係式](/ja/guide/prose)
+- [コメントと関係式](/ja/guide/prose)
 
 ## 組み込み演算子
 
@@ -19,7 +19,7 @@
 - [~ 類似](/ja/operators/similarity)
 - [~> 対応](/ja/operators/mapping)
 - [| 同等下位語](/ja/operators/siblings)
-- [-> 連想](/ja/operators/association)
+- [-> 意味連関](/ja/operators/association)
 - [=> 象徴](/ja/operators/symbolization)
 - [:= 述定](/ja/operators/predication)
 - [--> 関係図](/ja/operators/connection)

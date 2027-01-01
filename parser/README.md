@@ -36,16 +36,16 @@ applies only to the projected declaration columns.
 
 Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
 
-## Prose
+## Comments
 
 Start headings, `open` and `define` in column one. At the start of a new
-statement, exactly two ASCII spaces mark prose. Expressions may use any
+statement, exactly two ASCII spaces mark a comment. Expressions may use any
 other indentation, including none. The same rules apply inside blocks and
 to fragments passed to `Add`. Continuations take precedence.
 
-Use prose for prerequisite knowledge. Prose comments stay in the saved source
-and create no entries or table rows. Only prose directly inside `define`
-supplies the schema’s `note`.
+Use comments to record prerequisite knowledge. Comments stay in the saved
+source and create no entries or table rows. Only comments directly inside
+`define` supply the schema’s `note`.
 Lines starting with `#` follow the tag and annotation rules at any indentation.
 
 ```text
@@ -56,8 +56,8 @@ Rowan berries -> a touch of red in the weave
 ```
 
 This example yields one relation. To attach a note, write `##` on the
-relation or immediately below it. Prose takes no annotations or metadata.
-See [Section 2.4](../SPEC.md#24-prose-comments-and-definitions).
+relation or immediately below it. Comments take no annotations or metadata.
+See [Section 2.4](../SPEC.md#24-comments-and-definitions).
 
 ```text
 [[Living room]]
@@ -72,15 +72,15 @@ define comfortable distance(A, B) {
 The two lines inside the braces form one paragraph in `Entry.Description`.
 The table stores this definition in `Declaration.Note` (JSON `note`).
 The reading-room comment stays in the source. This definition produces no
-statements. A declaration without prose has an empty `Note`.
+statements. Without a comment directly inside `define`, `Note` is empty.
 
 ### Migrating existing files
 
-Four-space expressions still work. Change any three-space prose to exactly
-two spaces. Move annotations formerly attached to paragraphs to the relevant
-statement or heading. Use two-space prose outside `define` for source-only notes.
+Four-space expressions still work. If you indented comments by three spaces,
+change the indent to two. Move annotations from paragraphs to the relevant
+statement or heading. Keep source-only comments outside `define`.
 
-The built-in `Text` and prose entries have been removed, along with
+The built-in `Text` and standalone comment entries have been removed, along with
 `Entry.Text`, `World.Entries` and `Realm.Entries`. Read schema definitions and
 built-in meanings from `Declaration.Note`. The JSON `description` column has
 been removed. Move `##` annotations formerly attached to `define` to a heading
@@ -187,6 +187,13 @@ Built-ins come first. For `Kind == "builtin"`, `Declaration.Name` holds the oper
 symbol or `Chain`. `Declaration.Note` holds the meaning defined in
 [Section 9.2](../SPEC.md#92-declaration-table). These descriptions add no
 statement rows. A call to `Chain(...)` follows ordinary name resolution.
+
+`->` links a term to its meaning in context or to something it brings to mind.
+`=>` links a motif to the concept it symbolizes. Each arrow keeps its own schema ID.
+For `Sun => persuasion`, the parser emits one `=>` statement. It does not add
+a separate `->` statement. The built-in parameter names for `->` and `x->`
+are `連関元` (source) and `連関先` (target).
+
 Each overload has a separate row and body. Within a world and realm,
 only a later declaration with the same name, ordered parameter names
 and patterns replaces the previous declaration. Unresolved calls share
@@ -201,7 +208,7 @@ A model path alone creates no row.
 
 `Statement.OwnerID` identifies the owning theme, section or declaration.
 `Statement.SchemaID` identifies the applied schema, including undefined targets.
-Prose paragraphs directly inside `define` are joined with `\n\n` in
+Comment paragraphs directly inside `define` are joined with `\n\n` in
 `Declaration.Note`, preserving `\n` within paragraphs. Body expressions
 use the declaration as their owner and keep their own notes.
 
@@ -225,7 +232,7 @@ Mapping details follow their parent in
 a list of ordered statement references. Read each `StatementID` from
 `parent.Elements[2].Elements`. An empty block gives an empty list.
 Without a block the mapping has just two elements. Each reference points
-to a `~>` row with two terms or two relations. Prose in a mapping is always a source comment.
+to a `~>` row with two terms or two relations. Comments in a mapping stay in the source only.
 
 IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
 are followed by a built-in `Chain` row. Its ordered `Elements` have type
@@ -284,7 +291,7 @@ marker before reading `*a.Text`. This replaces the separate boolean flag.
 | `#tag ## note` | `*a.Text == "note"` | `"text": "note"` |
 
 When constructing an annotation in Go, leave `Text` nil for tags alone.
-To supply a comment, set `Text` to the address of a string variable,
+To supply a `##` note, set `Text` to the address of a string variable,
 including an empty string for a bare `##`.
 
 In the table projection, `A + B - B` becomes `-(+(A, B), B)`.
@@ -295,7 +302,7 @@ retains all three components in order. Only the last has `Absent` set.
 `Atom.Group` holds the inner item in `human + (horse - head)`, keeping the
 absence of the head local to the horse.
 
-Lists preserve order and duplicates. `A -> []` records zero associations.
+Lists preserve order and duplicates. `A -> []` records zero semantic associations.
 `A ->` is a syntax error. Read a chain one link at a time.
 In `[A, B] -> C -> D`, only the first link expands, so `C -> D` occurs once.
 `Item.Uncertainty` distinguishes `NoUncertainty` (A), `Uncertain` (A?) and `Prediction` (?A). In `A -> B? -> C`, both
@@ -315,7 +322,7 @@ Definitions with `=`, standalone calls and term mappings such as `A ~> B`
 use `Entry.Left`. For `**F(A)**`, read the call and its emphasis from
 `Entry.Left.Items[0].Atoms[0]`. Only a whole relation can set `Entry.Emphasis`.
 
-Place metadata above a statement and tags and comments at its end or on
+Place metadata above a statement and tags and notes at its end or on
 consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment.
 A line with just `##` contributes an empty line to a multiline `note`.
 Tag-only lines contribute no text.
@@ -345,7 +352,7 @@ preserve order and duplicates. Each `Name` retains its `World`, `Realm` and
 `Bind` compares synonym lists in order, component by component.
 
 `SynonymAnnotations[i]` stores the annotations for the occurrence at
-`SynonymPaths[i]`. They become tags and comments on that list element
+`SynonymPaths[i]`. They become tags and notes on that list element
 in the tables, independently of annotations on the enclosing statement.
 
 For simple names such as `F(A?)` and `F(?A)`, read `Argument.Name` and
@@ -377,7 +384,7 @@ A `define` entry represents a schema declaration. The schema can be concrete or 
 `Bind` matches actual arguments to formal parameters and returns the correspondence
 for interpreting the body. Mitema specifies no return value for the application.
 
-A `define` entry holds its signature in `Signature`, prose in `Description` and
+A `define` entry holds its signature in `Signature`, comments in `Description` and
 ordered body expressions in `Children`. For `define F(X) like S.R::T.F`, `Entry.Like` retains the parsed
 name and `Declaration.Like` serializes as
 `{"world":"S","realm":"R","parts":["T"],"name":"F"}`. Both `like` and the braced body are optional.

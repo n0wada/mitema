@@ -1362,7 +1362,7 @@ func Parse(src string) (*File, error) {
 		}
 		if p.tok.kind == "prose" {
 			if len(meta) > 0 {
-				return nil, p.errorf("自然文にメタデータは付けられません")
+				return nil, p.errorf("コメントにメタデータは付けられません")
 			}
 			if block != nil && block.Kind == "define" {
 				if block.Description != "" {
@@ -1379,10 +1379,10 @@ func Parse(src string) (*File, error) {
 		}
 		if theme == nil && p.tok.kind != "world" && p.tok.kind != "realm" {
 			if sawWorldMarker && !sawRealmMarker {
-				return nil, p.errorf("ワールド直下には地の文、注釈、レルム宣言のみ置けます")
+				return nil, p.errorf("ワールド直下にはコメント、注釈、レルム宣言のみ置けます")
 			}
 			if p.tok.syntax() != "open" && p.tok.syntax() != "[[" && p.tok.syntax() != "@" {
-				return nil, p.errorf("レルム直下には地の文、注釈、open 宣言、テーマ宣言のみ置けます")
+				return nil, p.errorf("レルム直下にはコメント、注釈、open 宣言、テーマ宣言のみ置けます")
 			}
 		}
 		if p.tok.kind == "comment" {

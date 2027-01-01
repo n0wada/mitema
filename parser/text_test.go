@@ -36,7 +36,7 @@ func TestSourceComments(t *testing.T) {
 			}
 		}
 		data, err := json.Marshal(tables)
-		if err != nil || strings.Contains(string(data), "literal") || strings.Contains(string(data), `"description":`) || !strings.Contains(string(data), `"note":"左辺から右辺を連想する。"`) {
+		if err != nil || strings.Contains(string(data), "literal") || strings.Contains(string(data), `"description":`) || !strings.Contains(string(data), `"note":"左辺から右辺への意味のつながりを表す。"`) {
 			t.Fatal(err, string(data))
 		}
 	}

@@ -6,88 +6,52 @@
   <img src="mitema.png" alt="Mitema emblem with interwoven warp and weft threads" width="120">
 </p>
 
-Mitema is a language for describing concepts through their relationships. It is designed to help you derive knowledge from those relationships and define motifs for use in your designs.
+Mitema is a language for expressing relationships between concepts in short lines of text. You can use it to derive knowledge from these relationships and to define and design motifs.
 
-The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic unit of a myth.
-
-Start headings and `define` in column one. Expressions can start there too. Reserve exactly two ASCII spaces for [prose](SPEC.md#24-prose-comments-and-definitions). Use prose comments for the knowledge a relation assumes. Blank lines around prose are optional.
-
-## Actions and a moral in “The North Wind and the Sun”
-
-When the North Wind blows, the traveler clutches his cloak. When the Sun warms him, he takes it off. Use `----` to open a world, `===` to open a realm, `[[name]]` to select a theme, and `[name]` to group statements in sections. [Aesop’s fable](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm)
-
-```text
-=== Aesop’s Fables
-[[The North Wind and the Sun]]
-
-[Contest]
-winning condition = get the traveler to take off his cloak
-North Wind -[blows at]-> traveler
-Sun -[warms]-> traveler
-
-[Changes]
-cloaked traveler =[strong wind]=> traveler clutching the cloak
-traveler clutching the cloak =[sunlight]=> traveler without a cloak
-
-[Outcome]
-Removing the cloak => Victory ^Sun
-Removing the cloak => Defeat ^North Wind
-Removing the cloak => Comfort ^Traveler
-
-[Moral]
-North Wind => coercion
-Sun => persuasion
-```
-
-`-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
-
-Append `^name` to specify whose viewpoint the statement expresses. No declaration is required.
+The name Mitema comes from the Spanish word *mitema*, meaning *mytheme*, a basic unit of myth.
 
 ## Basic operators
 
-Write multiword names directly, as in `North Wind`. Use double quotes for names containing syntax symbols, such as `"well-being"`, or to preserve repeated spaces.
-
-Use `+` (combination) and `-` (privation) to build a single term. In `clock - hands + sand => eternity`, a clock with sand and no hands symbolizes eternity.
-
 | Operator | Meaning | Example |
 |---|---|---|
-| `=` | Write a description or a list of synonyms. | `cloak = a loose outer garment`, `cloak = [mantle]` |
-| `:` | Meronymy. The terms on the right are parts of the whole on the left. | `cloak : [collar, hem]` |
-| `>` | Hyponymy. The term on the right is a kind of the term on the left. | `clothing > cloak` |
-| `:>` | Exemplification. Give the term on the right as an example of the term on the left. | `cloak :> the traveler’s cloak` |
-| `<>` | Antonymy. The terms have opposite meanings. | `cold <> warmth` |
-| `~` | Similarity. The two terms resemble each other. | `father ~ son` |
-| `~>` | Mapping. Map the left side to the right side. | `blue line on a map ~> river` |
-| `\|` | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
-| `->` | Association. The term on the left brings the term on the right to mind. | `North Wind -> cold` |
-| `=>` | Symbolic relation. The term on the left symbolizes the concept on the right. | `Sun => persuasion` |
-| `:=` | Predication. Tag the subject with an attribute or capability. | `traveler := wearing(cloak)`, `bird := #wing` |
-| `-->`, `-[label]->` | Connect two terms in a relationship diagram. The optional label names the relationship. | `Sun -[warms]-> traveler` |
-| `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
-| `x->`, `x=>`, `x-->`, `x==>` | Negative association, symbolism, relationship and transformation arrows. Leave a space before the arrow. | `dove x-> peace`, `Taro x-[meets]-> Hanako` |
+| `=` | A description or a list of synonyms | `cloak = a garment worn over other clothes`, `cloak = [mantle]` |
+| `:` | Each item on the right is part of the whole on the left | `cloak : [collar, hem]` |
+| `>` | The right side is a kind of the left side | `clothing > cloak` |
+| `:>` | The right side is a specific example of the left side | `cloak :> the traveler’s cloak` |
+| `<>` | Opposite meanings | `cold <> warmth` |
+| `~` | Similarity | `father ~ son` |
+| `~>` | Map a term or relation on the left to one on the right | `blue line on a map ~> actual river` |
+| `\|` | List co-hyponyms without naming their common category | `coercion \| persuasion` |
+| `->` | The term on the left means or brings to mind the term on the right | `North Wind -> cold air` |
+| `=>` | The motif on the left symbolizes the concept on the right | `Sun => persuasion` |
+| `:=` | Assign an attribute or function | `traveler := wearing(cloak)`, `bird := #wing` |
+| `-->`, `-[label]->` | Connect two terms in a diagram. An optional label names the relationship | `Sun -[warms]-> traveler` |
+| `==>`, `=[label]=>` | The left side becomes the right side. An optional label names the event or process | `cloaked traveler =[sunlight]=> traveler without a cloak` |
+| `x->`, `x=>`, `x-->`, `x==>` | Negate an arrow. Leave a space between the left term and the arrow | `draw x-> victory`, `Taro x-[meets]-> Hanako` |
+| `\|\|` | Present the two sides together as a pair | `cloak : collar \|\| The collar is part of the cloak.` |
 
-A `define` declaration accepts tags and metadata. Indent its prose definition by exactly two spaces inside the braces.
+You can use a name containing spaces, such as `North Wind`, directly as a term.
 
-```text
-  Hanako’s birthday prompted this example.
-
-define giving(giver, recipient, gift) {
-  #sociology
-  The giver gives a gift to the recipient.
-}
-```
-
-Prose directly inside `define` supplies the declaration’s `note`. This example produces no body statements. The birthday comment before the declaration stays in the source. Use `##` on body expressions only, never on the declaration itself.
+Enclose a name in double quotes, as in `"Sun"`, if it contains syntax symbols or if you want to preserve consecutive spaces.
 
 ## Schema declarations and applications
 
-In Mitema, a schema represents meaning through elements and their relationships. The general pattern of giving connects a giver, a recipient, and a gift. Both this pattern and the specific act described by `giving(Taro, Hanako, apple)` are schemas.
+In Mitema, a schema is a pattern that conveys meaning through its elements and the relationships between them.
 
-A definition uses `=` to give synonyms or a description. A schema declaration uses `define` to name a schema and describe its roles and their relationships. You can also start with examples without writing a declaration first.
+Use the `define` keyword to declare a schema.
+
+For example, this schema for giving a gift shows how the giver, the recipient and the gift are related.
+
+```text
+define giving(giver, recipient, gift) {
+    giver -[gives]-> gift
+    recipient -[receives]-> gift
+}
+```
 
 ## Mappings and chains
 
-A `~>` block can pair individual terms and map entire relations.
+In a single `~>` block, you can map terms to terms and relations to relations.
 
 ```text
 [[Water systems and electric circuits]]
@@ -99,13 +63,32 @@ Water system ~> Electric circuit {
 }
 ```
 
-Inside the block, `Water flow -> Current` pairs two terms in the outer mapping. The final `~>` maps the relationship between a flow and what drives it.
+## The events and moral of “The North Wind and the Sun”
 
-In the chain `A -> ?? -> B`, both links share the same unknown term `??`. In `A -> B?`, the single `?` leaves open whether the relation holds.
+In [Aesop’s “The North Wind and the Sun”](https://www.gutenberg.org/files/19994/19994-h/19994-h.htm), the traveler takes off his cloak. Here’s how to describe that scene in Mitema.
 
-## Parser, specification and license
+```text
+=== Aesop’s Fables
+[[The North Wind and the Sun]]
 
-Use the [Go parser](parser/README.md) to build a syntax tree with `mitema.Parse` and project it into `Declaration` and `Statement` tables with `file.Tables()`. The third argument of `~>` lists references to the mapping details. A built-in `Chain` row references the links of an ordinary chain.
+[Contest]
+winning condition = get the traveler to take off his cloak
+North Wind -[blows at]-> traveler
+Sun -[warms]-> traveler
 
-- [Specification](SPEC.md) ([日本語](SPEC.ja.md)) — syntax, EBNF, data model, JSON interchange format and TypeScript types.
+[Outcome]
+traveler =[strong wind]=> clutched his cloak ^North Wind
+traveler =[sunlight]=> took off his cloak ^Sun
+
+[Moral]
+  The harder the North Wind tried to blow off the traveler’s cloak, the tighter the traveler gripped the collar.
+  As the Sun warmed him, the traveler chose to take off his cloak.
+pressure -> resistance
+warmth -> voluntary action
+```
+
+## Specification, parser and license
+
+- [English specification](SPEC.md) ([日本語](SPEC.ja.md)) — syntax, grammar (EBNF), data model, JSON interchange format and TypeScript type definitions.
+- [Go parser](parser/README.md)
 - [MIT License](LICENSE)

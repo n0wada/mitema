@@ -7,14 +7,15 @@ Mitema is a text language for describing relationships between concepts.
   The traveler loosens his grip on the cloak.
   Once he feels warm, he takes it off himself.
 
+Removing the cloak -> Victory ^Sun
 Sun => Persuasion
 ```
 
-The first paragraph describes what the traveler does. The last line records one reading of that scene. The sun symbolizes persuasion.
+Use `->` for a **semantic association**. Under the rules of the contest, removing the cloak means victory for the Sun (`^Sun`). You can also use `->` for something the scene brings to mind. Use `=>` when a motif **symbolizes** a concept. Here the Sun’s actions represent persuasion.
 
-Write headings and `define` in column one. Expressions may start in column one or use any indentation except exactly two ASCII spaces. Those two spaces mark prose. A blank line between prose and an expression is optional.
+Write headings and `define` in column one. Start each comment line with exactly two ASCII spaces. Expressions may use any other indentation, including none. A blank line between a comment and an expression is optional.
 
-Prose comments stay in the source. Prose directly inside `define` supplies the declaration’s `note`. Neither creates a statement. The declaration accepts tags and metadata. You can attach `##` notes to headings and body expressions. See [the prose rules](https://github.com/n0wada/mitema/blob/main/SPEC.md#24-prose-comments-and-definitions).
+Comments create no statements. Comments directly inside `define` supply the declaration’s `note`. All other comments stay in the source only. The declaration accepts tags and metadata. You can attach `##` notes to headings and body expressions. See [the rules for comments](https://github.com/n0wada/mitema/blob/main/SPEC.md#24-comments-and-definitions).
 
 - [Getting started](https://github.com/n0wada/mitema/blob/main/README.md)
 - [Operator examples](https://github.com/n0wada/mitema/blob/main/training/operators.en.mitema)

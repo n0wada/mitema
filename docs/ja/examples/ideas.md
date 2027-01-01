@@ -79,7 +79,7 @@
 時計 - 針 + 蔦 => 永遠  ## 季節の移り変わりを描く場面で再検討する。
 ```
 
-ここでは [メタデータ](../advanced/metadata)の `@status(selected)` を採用、 `@status(reserve)` を保留の印としました。案を選んだかどうかと、その絵が何を[象徴](../operators/symbolization)するかを分けて残せます。 砂の見せ方は[地の文](../guide/prose)に、保留案をいつ見直すかはその式の注釈に残しました。
+ここでは [メタデータ](../advanced/metadata)の `@status(selected)` を採用、 `@status(reserve)` を保留の印としました。案を選んだかどうかと、その絵が何を[象徴](../operators/symbolization)するかを分けて残せます。 砂の見せ方は[コメント](../guide/prose)に、保留案をいつ見直すかはその式の注釈に残しました。
 
 ## 実物を手がかりに、形を決める {#watch}
 

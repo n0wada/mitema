@@ -8,7 +8,7 @@ const sidebar = [
       { text: '設計思想', link: '/ja/guide/design' },
       { text: 'クイックスタート', link: '/ja/guide/quick-start' },
       { text: '基本的な書き方', link: '/ja/guide/syntax' },
-      { text: '地の文と関係式', link: '/ja/guide/prose' },
+      { text: 'コメントと関係式', link: '/ja/guide/prose' },
     ],
   },
   {
@@ -23,7 +23,7 @@ const sidebar = [
       { text: '~ 類似', link: '/ja/operators/similarity' },
       { text: '~> 対応', link: '/ja/operators/mapping' },
       { text: '| 同等下位語', link: '/ja/operators/siblings' },
-      { text: '-> 連想', link: '/ja/operators/association' },
+      { text: '-> 意味連関', link: '/ja/operators/association' },
       { text: '=> 象徴', link: '/ja/operators/symbolization' },
       { text: ':= 述定', link: '/ja/operators/predication' },
       { text: '--> 関係図', link: '/ja/operators/connection' },

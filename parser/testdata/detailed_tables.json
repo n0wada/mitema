@@ -187,16 +187,16 @@
       "elements": [
         {
           "type": "parameter",
-          "value": "連想元"
+          "value": "連関元"
         },
         {
           "type": "parameter",
-          "value": "連想先"
+          "value": "連関先"
         }
       ],
       "metadata": [],
       "tags": [],
-      "note": "左辺から右辺を連想する。"
+      "note": "左辺から右辺への意味のつながりを表す。"
     },
     {
       "id": 10,
@@ -218,7 +218,7 @@
       ],
       "metadata": [],
       "tags": [],
-      "note": "左辺が右辺の概念を象徴する。"
+      "note": "左辺のモチーフが右辺の概念を象徴する。"
     },
     {
       "id": 11,
@@ -359,16 +359,16 @@
       "elements": [
         {
           "type": "parameter",
-          "value": "連想元"
+          "value": "連関元"
         },
         {
           "type": "parameter",
-          "value": "連想先"
+          "value": "連関先"
         }
       ],
       "metadata": [],
       "tags": [],
-      "note": "左辺から右辺を連想しない。"
+      "note": "左辺から右辺への意味のつながりを否定する。"
     },
     {
       "id": 18,

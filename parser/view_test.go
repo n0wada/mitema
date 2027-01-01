@@ -8,7 +8,7 @@ import (
 
 func TestView(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
-    外套を脱ぐこと => 勝利 ^太陽 #結果 ## note
+    外套を脱ぐこと -> 勝利 ^太陽 #結果 ## note
     A -> B -> C^ North Wind
     F(A) ^"a^b"
     "x^2" => Y
