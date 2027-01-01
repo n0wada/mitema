@@ -27,37 +27,31 @@ Sun => persuasion
 
 ### 1.1 World and realm declarations
 
-At the start of a line, `----` opens a world and `===` opens a realm in the current world. Both may be reopened. Every file begins in the unnamed realm of the unnamed world. An existing file starting with `=== Aesop’s Fables` therefore selects that realm in the unnamed world.
+In column one, `----` opens a world and `===` opens a realm in the current world. Both may be reopened. Files start in the unnamed realm of the unnamed world.
 
-A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of the current world. Both declarations close the active theme and section. After opening a world, explicitly declare a realm before any `open` or theme declaration, even if the realm is unnamed.
+Omitting the name opens an unnamed world or realm. Both declarations close the current theme and section. After `----`, declare a realm before any `open` or theme declaration. Use `===` even for the unnamed realm.
 
 Write both markers at the start of the line. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply.
 
-A world may contain realm declarations. A realm may contain `open` and theme declarations. Prose comments (Section 2.4) may appear before the first heading or under any heading.
-
-Group tags and annotations for a world or realm immediately after its declaration (Section 7.1). Blank lines are allowed. Metadata may immediately precede the first theme declaration, including in the implicit realm at the start of a file. Standalone tags and annotations cannot precede the first theme.
+Prose comments may appear before or under any heading (Section 2.4). Start world and realm tags and notes on the very next line, with no intervening blank line. Metadata may directly precede the first theme. Standalone tags and notes are invalid before it (Section 7).
 
 ### 1.2 Themes and sections
 
 On a line of its own, `[[name]]` opens a theme and `[name]` opens a section within the current theme. Both require a name. `[[]]` and a line consisting of `[]` are invalid.
 
-`[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part of a path separately, as in `["Cave"."Ascent"]`. To use a path as a term, omit the brackets, as in `Cave.Ascent ~> Perception.Change`.
+`[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part separately, as in `["Cave"."Ascent"]`. Omit the brackets in term references. Under the theme `[[Allegory]]`, use `Allegory.Cave.Ascent.prisoner` to refer to `prisoner` in that section.
 
 A section stays open until the next section, theme, realm, or world begins. Reopening `[[name]]` in the same world and realm returns to the body of that theme, outside any section. Reopening a section under the same theme appends to that section.
 
-Across files, merge same-named themes only when both world and realm names match. Unnamed levels match other unnamed levels at the same position.
-
-For the rules on attaching information to a reopened heading, see Section 7.5.
+Across files, merge same-named themes only when both world and realm names match. Unnamed levels match other unnamed levels at the same position. Section 7.5 covers annotations and metadata on reopened headings.
 
 ### 1.3 Concept identity and reference paths
 
-**The same name denotes the same concept.** Readers can consider different aspects of that concept together across worlds, realms, themes, sections, and files. Section 2.1 defines when names are identical.
+**The same name denotes the same concept** across worlds, realms, themes, sections and files. Each entry has a scope. Individual identifiers have none. Section 2.1 defines name identity.
 
-Scope belongs to entries. Mitema does not track membership for individual identifiers. Qualifying a name with its location preserves the identity of the concept.
+A single name such as `traveler` denotes a concept. In a path, `::` separates the realm from the theme. A path without `::` starts with a theme in the current world and realm.
 
-In a reference path, `::` separates the realm from the theme. A path without `::` starts with the theme in the current world and realm. A single name such as `traveler` still denotes a concept.
-
-Write either a realm or `world.realm` before `::` and a theme immediately after it. Quote literal double colons in names, as in `"A::B"`. Section headings such as `[A.B]` remain relative to the current theme and cannot specify a namespace. Use an alias for external applications (Section 1.4).
+Write either a realm or `world.realm` before `::` and a theme immediately after it. Quote literal separators as in `"A.B"` and `"A::B"`. Section headings such as `[A.B]` remain relative to the current theme and cannot specify a namespace. Use an alias for external applications (Section 1.4).
 
 | Path | World | Realm | Theme |
 |---|---|---|---|
@@ -67,30 +61,13 @@ Write either a realm or `world.realm` before `::` and a theme immediately after 
 
 #### Unnamed namespaces and unresolved references
 
-Only references from within the same world can target entries in an unnamed world. Only references from within the same unnamed realm of the same world can target entries in that realm. These rules apply across files. Omitting a world or realm name selects the current world or realm.
+Omitted qualifiers default to the current world and realm. An unnamed world is accessible only from within that world. An unnamed realm is accessible only from that realm in the same world.
 
-For example, from another realm in the unnamed world, `Aesop::Wind and Sun.traveler` refers to a term in the realm `Aesop` of that unnamed world. From a different world, the same path refers to `Aesop` in that world.
-
-Preserve syntactically valid references even if they remain unresolved after reading all input files. An unresolved reference is not a read error. An external checker may report an error for any reference it cannot resolve within a specified set of files.
-
-These rules also apply to model references in `like` clauses (Section 6.1).
+Preserve syntactically valid references without a parse error even if they remain unresolved across all inputs. External checkers may report them as errors. These rules also apply to models in `like` clauses (Section 6.1).
 
 #### References across files
 
-Within the same world and realm, write `A.B.C` to refer to a term `C` in section `[B]` under theme `[[A]]`, even across files. For example, suppose `fable.mitema` contains this relation.
-
-```text
-[[The North Wind and the Sun]]
-[Contest]
-North Wind -[blows at]-> traveler
-```
-
-In `notes.mitema`, refer to the left-hand name as `The North Wind and the Sun.Contest.North Wind` and the right-hand name as `The North Wind and the Sun.Contest.traveler`.
-
-```text
-[[Interpretation]]
-The North Wind and the Sun.Contest.North Wind => coercion
-```
+File boundaries do not affect resolution. From another file in the same world and realm, `The North Wind and the Sun.Contest.traveler` refers to `traveler` in the opening example.
 
 ### 1.4 Opening a realm for reference
 
@@ -112,7 +89,7 @@ define informal exchange(A, B, X, Y) like Soc::Exchange theory.exchange
 
 - An alias lasts until the next `===`, `----` or end of file. Duplicate aliases within that scope are errors. Reopening a realm requires redeclaring any aliases needed there. Quote a realm name containing the separate word `as`.
 - In paths and `like`, an alias before `::` takes precedence over a realm of the same name in the current world. Explicit `world.realm::` prefixes bypass aliases.
-- External calls use `alias::schema(...)` and require a declared alias, including in nested calls and transformation labels. Match only against declarations in the target realm (Section 6.2). Unqualified calls still match only within the current realm.
+- External calls use `alias::schema(...)` and require a declared alias, including in nested calls and transformation labels. Match within the target realm for qualified calls and the current realm otherwise (Section 6.2).
 - `open` neither loads files automatically nor copies definitions or relations into the current realm. Preserve references and calls even when the target is absent from the inputs.
 
 ## 2. Lexical rules and lines
@@ -127,7 +104,7 @@ Identifiers with the same value after decoding are identical. For example, `Sun`
 
 #### Keywords in names
 
-Names that might be mistaken for schema declarations can be written by enclosing them in double quotes (e.g., '"define" = provides a definition').
+Quote a name that could start a declaration, as in `"define giving"(Taro)`.
 
 #### Viewpoints
 
@@ -137,7 +114,7 @@ A statement can end with one `^name` before tags or notes, as in `Removing the c
 
 Horizontal whitespace consists of spaces (U+0020) and tabs (U+0009). An ideographic space (U+3000) cannot serve as a separator. LF and CRLF each count as one line break. A lone CR is invalid. Empty files, blank lines, and a final line without a line break are valid.
 
-Operators follow the longest-match rule. For example, `=>`, `==>`, and the opening `=[` of a labeled transformation take precedence over the definition operator `=`. Names such as `notebook`, `roadmap`, and `viewer` each form a single identifier. Within descriptions, quoted identifiers, and annotations, the rules for that context determine which keywords and syntax symbols count as text.
+Match the longest operator first. `=>`, `==>` and `=[` take precedence over `=`. Section 4.2 distinguishes `A=[B]` from `A=[B]=>C`.
 
 ### 2.3 Line continuation
 
@@ -166,13 +143,11 @@ giving(
 )
 ```
 
-A blank line or a statement annotation ends a chain. Section 7.3 covers list item annotations. Keep each name and operator intact and each `?` adjacent to its term. Write an unquoted description on the same line as the definition operator `=`. For a multiline description, start with a double quote (Section 4.2).
+A blank line, statement tag or note ends a chain. Section 7.3 covers list item annotations. Keep each name and operator intact and each `?` adjacent to its term. Write an unquoted description on the same line as the definition operator `=`. For a multiline description, start with a double quote (Section 4.2).
 
 ### 2.4 Prose comments and definitions
 
-Use prose comments to record **prerequisite knowledge**. Make explicit the conditions and criteria the writer takes for granted when expressing a relation. The prose and the relation may overlap in content.
-
-At a statement boundary, reserve indentation of **exactly two ASCII spaces** for prose. Expressions may start in column one or use any other indentation. A blank line between prose and an expression is optional.
+Use prose comments to record **prerequisite knowledge**, such as the conditions or criteria a relation assumes. Prose may overlap with the relation. At a statement boundary, **exactly two ASCII spaces** mark prose. Blank lines between prose and expressions are optional.
 
 ```text
 [[A beach house in Southern California]]
@@ -185,9 +160,7 @@ Low furniture + clear space by the window -> a sense of openness
 ## In this room I checked the view while sitting back on the sofa.
 ```
 
-Here the prerequisite knowledge concerns how to judge whether furniture is low enough and how to estimate clear space. The relation records what the combination brings to mind for the writer.
-
-The relation produces one statement. The `##` line supplies its `note`. The prose comment stays in the source.
+The criteria for judging height and space stay in the source. The table contains one relation, with the `##` line as its `note`.
 
 | Construct | Indentation and meaning |
 |---|---|
@@ -213,10 +186,10 @@ Winter woods ~> living room {
 }
 ```
 
-- Continuations and delimited expressions follow Section 2.3 first. At a statement boundary inspect the entire indent of ASCII spaces and tabs. Three spaces or an indent containing a tab do not mark prose. Ideographic spaces are not indentation. Brace depth has no effect.
-- Whitespace-only lines are blank. Recognize `#` at the start of the indented line before testing for prose. Arrows, `||`, `##`, quotes and parameter names within prose are literal. Prose lines take no tags, annotations or metadata and break attachment to the preceding statement.
-- Directly inside `define`, strip the two leading spaces and preserve trailing whitespace. Join consecutive lines with `\n` into a paragraph. Blank lines, expressions and other interruptions separate paragraphs. Join the paragraphs in order with `\n\n` in `Declaration.note`. Calls do not substitute parameter names in this text.
-- Prose creates no `Statement` rows. The example records a prose definition and two relations for `reflect light`. A mapping block always treats prose as a comment, even inside `define`. It contributes neither mapping details nor definition text.
+- Continuations and delimited expressions take precedence (Section 2.3). Check the full indent at any block depth. Three spaces or an indent containing a tab do not mark prose. Ideographic spaces do not count as indentation. Lines of horizontal whitespace alone are blank.
+- Recognize an initial `#` after indentation first. Within prose, `##`, `||`, arrows and quotes are literal. Prose takes no tags, notes or metadata and ends attachment to the preceding statement.
+- Directly inside `define`, strip only the two leading spaces, preserving trailing whitespace. Join consecutive lines with `\n` and paragraphs separated by blank lines, expressions or other interruptions with `\n\n`. Store the result in source order in `Declaration.note` without parameter substitution.
+- Prose creates no `Statement` rows. Prose inside a mapping block is always a comment, even within `define`. It contributes neither definition text nor mapping details.
 
 ## 3. Terms
 
@@ -233,11 +206,11 @@ Enclose a list in square brackets and separate its elements with commas. An empt
 
 #### Signed components and grouping
 
-`-` expresses privation. The single term `clock - hands + sand` describes a clock with sand and no hands. The operators `+` and `-` have equal precedence. Each applies to the name, application, parenthesized relation, or parenthesized combination immediately following it. The first component is always positive. Unary `-` is invalid.
+`-` expresses privation. The term `clock - hands + sand` describes a clock with sand and no hands. `+` and `-` have equal precedence. Each applies to the next name, external data reference, application, parenthesized relation or grouped combination. The first component is always positive. Unary `-` is invalid.
 
-Keep each sign with its component when reordering. For example, `clock - hands + sand` and `clock + sand - hands` mean the same thing. In `clock + hands - hands`, the presence and absence of hands are both recorded without cancellation. In `clock - hands => time standing still`, the clock without hands is a symbol. In `clock x-> hands`, `x->` negates the relation.
+Moving each sign with its component gives the equivalent `clock + sand - hands`. In `clock + hands - hands`, presence and absence do not cancel. Whether `clock - hands : hands` is contradictory is a matter of interpretation. In `clock x-> hands`, `x->` negates the relation.
 
-Enclose a combination in parentheses to use it as one component. In `human + (horse - head)`, the horse lacks a head. Groups can nest. The parser preserves the grouping and each sign. In `clock - hands : hands`, it keeps `clock - hands` on the left and `hands` on the right. Whether they contradict each other is a matter of interpretation.
+A parenthesized combination forms one component. In `human + (horse - head)`, the horse lacks a head. Groups can nest. The parser preserves grouping and signs.
 
 `A-B->C` reads as `A - B -> C`. The parser recognizes `->`, `-->`, and `-[` before a single `-`. Quote names containing a hyphen, as in `"A-B"`.
 
@@ -253,19 +226,17 @@ giving(Taro, Hanako, apple) => affection
 witness(Jiro, giving(Taro, Hanako, apple))
 ```
 
-Mitema specifies no return value for an application. The entire application serves as one term. In the second line, the act of giving symbolizes affection. In the third, that act is what Jiro witnesses.
-
-A schema declaration using `define` can make the arguments and their relationships explicit (Section 6). Without a declaration, readers use the name, arguments, and context to interpret the application.
+An application can stand alone as a statement or serve as a single term. It has no specified return value. A `define` declaration (Section 6) can specify how arguments relate. Without one, readers use the name, arguments and context.
 
 #### Application syntax
 
-An application can stand alone as a statement, as in `prisoner(Alex)`, or serve as a term in a relation, as in `prisoner(Alex) -[sees]-> shadow`. Use `A()` for a call with no arguments.
+A **formal parameter** in a declaration specifies how to receive an **actual argument** in a call. Write `A()` for a call with no arguments. Preserve the name and arguments in source order.
 
-In the syntax, a **formal parameter** in a declaration specifies how to receive an **actual argument** written in an application. The parser preserves the application name and the arguments in source order.
+Arguments may be terms other than a bare `??`, relations or definitions with synonym lists. Direct arguments accept `?` on simple names, external data references, applications, parenthesized relations and combinations. `move(?position)` marks prediction and `move(position?)` marks uncertainty (Section 4.5).
 
-Arguments can be names, lists, applications, combinations, relation expressions, or definition expressions with synonym lists. A `?` immediately after an argument name marks that argument as uncertain, as in `projection(fire, puppet?, wall)`. A direct argument can carry `?` on a single name, an application, a parenthesized relation, or a combination. The same argument forms accept a prefix `?` for prediction, as in `move(?position)`.
+A direct `name = value` in a call is a keyword argument. All arguments may use keywords, or keyword arguments may follow positional arguments as in `giving(Taro, object=apple, recipient=Hanako)`. Positional arguments cannot follow keyword arguments.
 
-Keyword arguments may follow positional arguments, as in `giving(Taro, object=apple, recipient=Hanako)`. All arguments may use keywords. A positional argument cannot follow a keyword argument. A direct `name = value` in a call is a keyword argument. `F(X = [Y])` passes a list by keyword and `F((X = [Y]))` passes a definition expression. A formal pattern still uses `define F(X = [Y])`. The arrow in `F(A =[change]=> B)` remains a relation operator.
+`F(X = [Y])` passes a list by keyword and `F((X = [Y]))` passes a definition expression. Write a formal definition pattern as `define F(X = [Y])`. The arrow in `F(A =[change]=> B)` is a relation operator.
 
 Commas at the outermost level inside the parentheses separate arguments. To list several terms on the right of a relation within one argument, use brackets, as in `interpret(cave => [visible world, ignorance], shadow)`. The relation remains part of the call.
 
@@ -280,7 +251,7 @@ North Wind -> [**gale**, *strength*?]
 cave : *****[rock wall, entrance]*****
 ```
 
-The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, and annotations are literal text.
+The first line emphasizes only `fire`, the second the combination and the fourth the list. A trailing `?` immediately follows the closing asterisks, as in the third line. Quote a name containing an asterisk, as in `"fire*puppet"`. Asterisks in descriptions and notes are literal.
 
 To emphasize an entire relation statement, enclose both sides and the operator. Put any trailing tags or comments after the closing asterisks.
 
@@ -302,26 +273,13 @@ prisoner -[freed by]-> puppet carrier?  ## It is uncertain whether the puppet ca
 prisoner -[freed by]-> ??                 ## Someone freed the prisoner. Their identity is unknown.
 ```
 
-`??` does not change the operator or mark the relation as uncertain. Each occurrence represents an unknown term in its own right. If `??` stands for the person who freed the prisoner and another `??` stands for the person who led the prisoner outside, the two people may or may not be the same.
-
-`Taro x-[meets]-> ??` means there is an unidentified person Taro did not meet. The negation applies to meeting that person. Taro may have met other people.
+`??` leaves the polarity and uncertainty of the relation unchanged. `Taro x-[meets]-> ??` means there is an unidentified person Taro did not meet. He may have met others.
 
 `??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component joined by `+` or `-`, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
 
 #### Sharing an unknown in a chain
 
-A single `??` in the middle of a chain represents one unknown term shared by both adjacent links.
-
-```text
-Taro -[meets]-> ?? -[meets]-> Hanako
-```
-
-The person Taro met also met Hanako. The parser keeps both links in one chain. In the following two statements, the two occurrences of `??` may or may not refer to the same person.
-
-```text
-Taro -[meets]-> ??
-?? -[meets]-> Hanako
-```
+In `Taro -[meets]-> ?? -[meets]-> Hanako`, the person Taro met also met Hanako. Both links share one occurrence of `??`. Separate occurrences may or may not refer to the same person (Section 9.5).
 
 ### 3.5 Term formation
 
@@ -331,24 +289,9 @@ Taro -[meets]-> ??
 Taro -[denies]-> (Taro -[steals]-> jewel)
 ```
 
-Here, `jewel` remains the right term of the parenthesized relation. The inner relation produces no separate statement.
+A parenthesized relation can nest or appear on either side of a relation, in a list, as an argument or in a combination. A bare `(A -> B)` cannot stand alone as a statement. In `Taro -[believes]-> (A -> [B, C])` the entire right side remains one term. The list does not expand into two statements.
 
-A parenthesized relation can appear on either side of a relation, in a list, as an argument, or within a combination. Parenthesized relations can nest. A bare `(A -> B)` cannot stand alone as a statement.
-
-A parenthesized relation remains one term even when it contains a list. In the following statement, the right side of the “believes” arrow is a single term.
-
-```text
-Taro -[believes]-> (A -> [B, C])
-```
-
-Depending on context, a reader may interpret this as Taro believing both of the following. Mitema does not expand the original statement into these two statements.
-
-```text
-Taro -[believes]-> (A -> B)
-Taro -[believes]-> (A -> C)
-```
-
-`claim(A -> B)` passes a relation expression. `claim((A -> B))` passes a parenthesized relation as a single term. At runtime, the argument can be resolved within the call. Neither form registers the inner relation as a separate statement in the enclosing scope. When reading the file, an anonymous expression cannot be referenced directly from outside the call.
+`claim(A -> B)` passes a relation and `claim((A -> B))` passes a relation as a term. Both can be resolved within the call. The inner relation creates no separate statement. An anonymous expression cannot be referenced directly from outside the call.
 
 ### 3.6 External data references
 
@@ -397,19 +340,13 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 #### Categories, examples, and opposites
 
-`clothing > cloak` classifies a cloak as a kind of clothing. `clothing :> cloak` gives a cloak as an example of clothing. An example can also be an individual item, as in `cloak :> the traveler’s cloak`. A list such as `clothing :> [cloak, shirt]` gives examples without claiming to cover every possibility.
+`clothing > cloak` classifies a cloak, while `clothing :> cloak` gives an example. Both can hold for the same pair. Examples may include individual items or cases too atypical to warrant a subcategory. `clothing :> [cloak, shirt]` leaves room for other examples.
 
-An example need not be typical enough to warrant its own subcategory. An example can later become a category, and a category can serve as an example. Both `>` and `:>` can hold for the same pair.
-
-`means of influence > [coercion, persuasion]` lists two co-hyponyms under a common category. `coercion | persuasion` leaves the category implicit. If every link in a chain uses `|`, the whole sequence forms one group in the same category. Use `<>` for an explicit opposition, as in `light <> darkness`. Spaces around `|` are optional. Quote a name containing `|`, as in `"A|B"`.
+Omitting the common category in `means of influence > [coercion, persuasion]` gives `coercion | persuasion`. A chain consisting solely of `|` forms one group. Use `<>` to express opposition. Spaces around `|` are optional. Quote a literal bar as in `"A|B"`.
 
 #### Parts and attributes
 
-`cave : [rock wall, entrance]` identifies the rock wall and the entrance as parts of the cave. The list leaves open whether the cave has other parts. In `cave : wall with shadows`, the words after the colon name a part of the cave.
-
-`subject := attribute` says that the subject has the given attribute or capability in the stated context. The right-hand side can also be an application or a list. Each assignment to the same subject is retained separately.
-
-Use `:=` much like tagging a subject. `bird : wing` identifies a wing as part of a bird. `bird := #wing` tags the bird with `#wing`. `bird := wing` is also valid, though the convention for naming parts is to use `:`.
+`bird : wing` identifies a part and leaves other parts unspecified. `bird := wing` assigns an attribute. The form `bird := #wing` works like tagging the bird, with `#wing` as the name on the right (Section 7.2). `:=` also accepts applications and lists on the right. Keep each assignment separately.
 
 #### Similarity and mapping
 
@@ -417,15 +354,11 @@ Use `:=` much like tagging a subject. `bird : wing` identifies a wing as part of
 
 #### Association and symbolism
 
-`dove -> peace` records that a dove brings peace to mind. `dove => peace` records that a dove symbolizes peace in a particular work or design. The `->` operator implies no time order.
-
-Symbolism does not imply association. Someone can understand that the dove stands for peace without thinking of peace when seeing a dove. `dove => peace` and `dove x-> peace` can both hold.
-
-Use `broken clock => attachment to the past` to interpret what a broken clock symbolizes or to find a motif that conveys attachment to the past. In both cases, write the motif on the left and the concept it symbolizes on the right.
+`->` expresses association without implying time order. For `=>`, put the motif on the left and the concept it symbolizes on the right. Symbolism does not imply association. `dove => peace` and `dove x-> peace` can both hold.
 
 ### 4.2 Synonymy and descriptions
 
-In a definition, skip horizontal whitespace after `=`. An opening `[` introduces a synonym list. Any other opening character starts a description. Definitions cannot take negative arrows or uncertainty markers (Section 4.5).
+Skip horizontal whitespace after `=`. A leading `[` introduces a synonym list. Anything else starts a description. Definitions themselves take no polarity, uncertainty or prediction markers (Section 4.5).
 
 ```text
 cloak = [clothing.mantle]
@@ -434,7 +367,7 @@ cloak = a loose outer garment
 
 #### Synonym lists
 
-A right-hand side starting with `[` must consist of a nonempty synonym list. Quote names as in Section 2.1. Line breaks and annotations follow the rules for lists on the right of a relation. `=[label]=>` is a transformation arrow.
+Enclose one or more comma-separated names or paths in brackets. Each item is a synonym of the left term. Line breaks and annotations follow the rules for right-hand lists in relations. `A=[B]` defines a synonym. `A=[B]=>C` is a labeled transformation.
 
 Synonymy is reflexive, symmetric, and transitive. Each name is synonymous with itself, and `A = [B]` implies `B = [A]`. Names in the same list are synonyms of one another, so `A = [B, C]` implies `B = [C]`. Separate definitions `A = [B]` and `B = [C]` also imply `A = [C]`. Synonyms can be used interchangeably when referring to a concept.
 
@@ -444,9 +377,7 @@ Preserve the names and definitions as written. Derived relationships need not be
 
 #### Descriptions
 
-A description must be nonempty. Trim surrounding horizontal whitespace and preserve internal whitespace and punctuation. An initial double-quoted passage can contain `#` and line breaks and requires a closing quote. Outside it, stop at an annotation, the end of the logical line, or the end of input.
-
-A quoted phrase on its own is a description, including its quotation marks. In `X = (A -> B)`, the description is the literal text `(A -> B)`, including the parentheses.
+A description must be nonempty. Trim surrounding horizontal whitespace and keep the remaining text verbatim. An initial double-quoted passage can include `#`, `^` and line breaks and requires a closing quote. Outside it, stop at a viewpoint, annotation, line break or end of input. The quotes in `X = "A"` and parentheses in `X = (A -> B)` are part of the description.
 
 #### Repeated definitions
 
@@ -458,7 +389,7 @@ When both sides are lists, the relation covers every pairing of a left element w
 
 `A -> []` records zero associations. It expresses neither negation nor uncertainty. Omitting the right-hand term as in `A ->` is a syntax error.
 
-Only the right-hand side allows the shorthand `A -> B, C` for `A -> [B, C]`. A bracketed list on the right can span multiple lines, with line breaks between elements. Separate elements with commas and close the list after the last element. Section 7.3 describes where annotations can appear.
+Only the right side allows `A -> B, C` as shorthand for `A -> [B, C]`. A bracketed list cannot end in a comma. See Section 3.2 for argument separators and Sections 2.3 and 7.3 for line breaks and list annotations.
 
 ```text
 [fire, puppet] -> shadow  ## Fire and the puppet each relate to the shadow.
@@ -493,15 +424,13 @@ The four negative arrows are `x->`, `x=>`, `x-->` and `x==>`. Leave whitespace b
 
 In either form, appending `?` to a term on either side marks each relation involving that occurrence as uncertain. In `A -> B? -> C` both links are uncertain. In `A x-> [B?, C]` only the link to B is uncertain.
 
-A trailing `?` applies to an entire combination. It cannot mark a whole list or `??`. An unstated relation is undefined.
+A leading `?` marks a **prediction target** whose value or state is to be estimated. `closed door =[pull]=> ?open door` predicts the state after an action. The parser records the marker and leaves estimation to the runtime.
 
-A leading `?` immediately before a term marks it as a **prediction target** whose value or state the runtime estimates from available information. For example, `ball -[landing point]-> ?position` predicts a position and `closed door =[pull]=> ?open door` predicts the state after an action. The parser records the marker and leaves estimation to the runtime.
-
-Prefix and suffix markers are allowed in the same positions and are mutually exclusive. `?A?` is invalid. In `?A + B` the whole combination is predicted. In `[?A, B?]`, A is predicted and the relation involving B is uncertain. Both links in `A -> ?B -> C` share the same prediction target B. Neither a whole list nor `??` can be marked.
+Both markers are allowed in the same positions. They attach directly to a term and apply to a whole combination (`?A + B`, `A + B?`). They cannot occur together (`?A?`) or mark a whole list or `??`. In `[?A, B?]`, A is predicted and the relation to B is uncertain. Both links in `A -> ?B -> C` share prediction target B. An unstated relation is undefined.
 
 ### 4.6 Juxtaposition
 
-Use `||` to pair a relation with a plain-language explanation of its meaning or a description of how to implement the action it represents. For example, the same relation can describe tracking a ball with a camera or by reading its coordinates in a game.
+`||` records an ordered pair. For example, a relation can be paired with an explanation of its meaning or a description of how to perform an action.
 
 ```text
 [[Bicycles]]
@@ -515,9 +444,11 @@ eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
 eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
 ```
 
-Each row is an independent ordered pair. No column declarations are required. `||` itself implies no particular relationship or simultaneity. The parser records the implementation descriptions above as text and does not execute them.
+Each row is independent and needs no column declaration. `||` implies no relationship or simultaneity. The parser does not execute actions.
 
-Use exactly one unquoted pair of adjacent vertical bars on a single physical statement line. No continuation is allowed. Trim spaces and tabs from the ends of each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. A single `|` still denotes co-hyponymy. Ignore separators in world and realm declarations, annotations. A trailing `##` comment annotates the entire row.
+Use exactly one unquoted `||` on a single physical line. Trim horizontal whitespace around each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. Ignore `||` in world and realm declarations and notes. A trailing viewpoint or `##` note applies to the pair.
+
+In `A || B #example`, `#example` belongs to the right cell. Tag the pair on the line immediately below it or after an explicit viewpoint.
 
 A whole-cell external data reference retains its type. Do not interpolate references in prose such as `Listen to <North Wind>`. Otherwise, parse each complete cell as a relation statement if possible, otherwise as text. In `A | B || "A > B"`, the left cell is a relation and the right is text. Double quotes around the whole cell force text, including literal separators as in `"A || B"`. Double embedded quotes as in quoted names. A malformed relation can therefore become text.
 
@@ -537,7 +468,7 @@ ascent from the cave ~> intellectual ascent of the soul {
 }
 ```
 
-A detail of the form `A -> B` maps the two terms within the outer pair. In a detail of the form `A -> B ~> C -> D`, the arrows remain relation operators and `~>` maps the two relations (Section 5.2). The example maps the journey out of the cave to a change in understanding. The cave corresponds to the visible world, the world outside to the intelligible world, and the Sun to the Form of the Good. To omit the details, write `ascent from the cave ~> intellectual ascent of the soul` on one line.
+Inside the block, `A -> B` maps terms within the outer pair. In `A -> B ~> C -> D`, both arrows are relation operators (Section 5.2). Omit the block when no details are needed.
 
 ### 5.2 Mapping relations
 
@@ -560,17 +491,9 @@ Water system ~> Electric circuit {
 
 ### 6.1 The signature and body of `define`
 
-A **schema declaration** starts with `define name(parameters)`. The signature alone declares the name and formal parameters. The `like` clause and the braced body are independently optional.
+Write a **schema declaration** as `define name(parameters)` under a theme or section. The `like` clause and the braced body are independently optional. A declaration has meaning even without an application.
 
-```text
-define giving(giver, recipient, object)
-```
-
-To add a body, follow the signature or model path with `{ ... }`. The body can include definition statements using `=` to record synonyms or descriptions (Section 4.2).
-
-Declare schemas under a theme or section. A body may contain a prose definition (Section 2.4), definitions, relations, standalone applications and `~>` statements. Prose alone is sufficient. The declaration accepts tags and metadata. See Section 7 for annotations on body expressions.
-
-A schema declaration has meaning even without an application. The following declaration describes giving in general. The signature declares three formal parameters, and the body describes how they relate.
+The body can contain a prose definition (Section 2.4), definitions, relations, standalone applications, mappings and juxtapositions. Prose alone is sufficient. The declaration accepts tags and metadata (Section 7).
 
 ```text
 define giving(giver, recipient, object) {
@@ -592,40 +515,28 @@ define release(restraints, person) {
 bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 ```
 
-In the call to `release` on the arrow, `restraints` receives the entire list `[ankle chains, neck chain]` and `person` receives `prisoner`. The two lines of the body describe a single act of release that brings about this change.
+Here `restraints` receives the whole list and `person` receives `prisoner`. A parameter used as a term in the body refers to its argument. A bare arrow label stays literal.
 
-Parameter names are in scope within the body of their declaration. In a term, a parameter name refers to the value passed in the call. On the right of a definition, a parameter reference must occupy the entire unquoted right-hand side. For example, `things removed = restraints` refers to the first argument. `things removed = [restraints]` records `restraints` as a synonym for `things removed`.
+In a definition, only an entire unquoted right side matching a parameter name refers to its value. `things removed = restraints` refers to the first argument. `things removed = [restraints]` records `restraints` as a synonym for `things removed`.
 
 #### Declarations without parameters
 
-The next schema describes a single act of giving on Hanako’s birthday. The giver, recipient, and gift are all known, so this example needs no parameters.
-
-```text
-define giving on Hanako’s birthday() {
-    Taro -[gives]-> apple
-    Hanako -[receives]-> apple
-}
-
-giving on Hanako’s birthday() => affection
-```
-
-When there are no parameters, keep the parentheses in both the signature and the application. The application `giving on Hanako’s birthday()` can stand alone as a statement or serve as a term, as it does above.
+Keep `()` in both the declaration and the call even without parameters, as in `define giving on Hanako’s birthday()` and `giving on Hanako’s birthday()`.
 
 #### Model paths with `like`
 
 After the parameter list, write `like` followed by one path to specify a model for an independent schema in the current theme or section.
 
 ```text
-define giving(giver, recipient, object) like a.b::c.giving
 define giving(giver, recipient, object) like a.b::c.Exchange.giving
 define donation(donor, recipient, gift) like giving {
     donor -[supports]-> recipient
 }
 ```
 
-A `like` path must end with a schema name. A single name such as `like giving` refers to a schema in the current world and realm. For longer paths, the first component after `::` (or the first component overall if `::` is absent) names the theme. Any components between the theme and the schema name identify sections. For example, `like a.b::c.Exchange` names the schema `Exchange` in theme `c`, while `like a.b::c.Exchange.giving` names the schema `giving` in section `[Exchange]`. `like a.b::c` is a syntax error because the schema name is missing. The parser does not append the declaration name.
+The path must end with a schema name. `like giving` refers to a schema in the current world and realm. For a qualified model, write the theme, any section names and the schema name in order (Section 1.3). `like a.b::c` is invalid because the schema name is missing. The parser never supplies the declaration name.
 
-Quote components containing literal dots or double colons to distinguish them from separators. The model may be in an unloaded file. The declaration inherits neither parameters nor body. Applications match the local signature alone, which may differ from the model in parameter count and names. Only the position immediately after a declaration's parameter list treats `like` as a keyword.
+The model need not be loaded. The declaration inherits neither parameters nor body. Match calls against the declaration’s own signature, which may differ in parameter count and names. `like` is a keyword only immediately after the parameter list.
 
 #### Declaration scope and replacement
 
@@ -671,41 +582,23 @@ The first interpretation selects the `=>` pattern and the second selects the gen
 
 ## 7. Tags, annotations, and metadata
 
-Section 2.4 covers prose comments and definitions. The following forms are stored in the tables.
+Section 2.4 covers prose. Write metadata directly above its target (Section 7.4). Place tags and notes as follows.
 
-| Form | Where to write it | What it documents |
-|---|---|---|
-| `#tag` | On or below a statement, heading or bodyless `define`, below a world or realm header or immediately inside `{` | The statement, heading, declaration or block |
-| `## text` | Same positions as tags, except on `define` declarations | The statement, heading or mapping block |
-| `@name` or `@name(value)` | On consecutive lines immediately above a target | The target alone (Section 7.4) |
+| Target | Placement of `#tag` and `## note` |
+|---|---|
+| World or realm | Immediately below the declaration |
+| Theme, section, ordinary statement or mapping detail | Inline or immediately below |
+| Juxtaposition | Inline or immediately below. Inline tags follow a viewpoint (Section 4.6) |
+| Entire mapping block | Immediately below `{` |
+| `define` declaration | Tags only. Immediately below `{` with a body, inline or immediately below the signature otherwise |
+| Metadata itself | Inline only |
+| Right-hand list item or synonym | After the item or its separating comma (Section 7.3) |
 
 ### 7.1 Descriptions in annotations
 
 Join consecutive `##` lines, including an inline first line, with `\n` into one `note`. A bare `##` contributes an empty line. A real blank line ends attachment. Tag-only lines contribute no text.
 
-| Placement | What the comment documents |
-|---|---|
-| Immediately after `----` | That world |
-| Immediately after `===` | That realm |
-| Immediately after `[[name]]` | That theme |
-| Immediately after `[name]` | That section |
-| Immediately below `{` in a mapping | The entire mapping |
-
-Start world and realm tags and notes on the line immediately following the header.
-
-```text
-[[The Social Construction of Reality]]
-[Three relationships]
-## See Parts II and III. All three operate simultaneously in society.
-People -[produce through activity]-> Society
-## Activity here includes working with others.
-People -[experience as an objective reality]-> Society
-Society -[shapes through socialization]-> People
-```
-
-The first note belongs to the section and the second to the first relation.
-
-A `define` declaration cannot take a `##` annotation. Reject `##` on or immediately below a bodyless declaration or immediately inside its opening brace. This includes a bare `##` and a note following declaration tags.
+A `##` note on a `define` declaration is a syntax error, even after tags or with no text. Statements inside the body can have notes.
 
 ```text
 define release(restraints, person) {
@@ -717,31 +610,28 @@ define release(restraints, person) {
 }
 ```
 
-The declaration has the tag `story` and the note “Free the person by removing the restraints.” The trailing `##` supplies the first definition statement’s `note`. Section 2.4 governs the prose definition.
+The declaration has `tags` equal to `["story"]` and the prose definition as its `note`. The inline `##` belongs to the first definition statement.
 
 ### 7.2 Tags and comments
 
-Use `##` primarily to explain why you wrote a particular relation. Give the observation behind an interpretation or the reason for choosing an operator. You can also leave ordinary comments. Both cells of `||` are part of the recorded pair. A trailing `##` annotates the pair as a whole.
-
-Write a tag as `#name` and a comment as `## text`. Either can appear alone. For each target, put all tags before the first comment, even across lines. Separate tags from one another and from `##` with spaces or tabs. The placement rules below use “annotation” for tags, a comment, or both.
+Write `#name` for a tag and `## text` for a note. Either may appear alone. Notes may explain an interpretation or a choice of operator, or give general comments. Put all tags for a target before its first `##`. Adding tags on subsequent lines for that target is an error. Separate tags from each other and from `##` with horizontal whitespace.
 
 A tag name contains at least one character and excludes spaces, tabs, line breaks, and `#`. Keep names without the leading `#` in source order, including duplicates. A lone `#`, `# text`, and `#tag text` are invalid.
 
-Skip spaces and tabs immediately after `##` and preserve the rest of the line as comment text. Any `#` or `##` in the text is literal. Tags alone have empty comment text. These rules do not apply inside quoted identifiers, or initial quoted strings in definitions.
+Skip horizontal whitespace immediately after `##` and retain the rest of the line. Further `#` and `##` are literal. Inside a quoted name or the initial quoted part of a description, `#` starts neither a tag nor a note.
 
 ```text
 North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
-bicycle : pedal  ## A pedal is a component fitted to a bicycle, not a kind of bicycle.
 light => hope || A lighthouse beam appears over the dark sea.  ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
 ```
 
-The first line has the tags `fable` and `moral`. The second explains the choice of `:`. In the third, the right cell describes the scene and the note explains why the light symbolizes hope.
+The `##` on the second line annotates the entire pair.
 
 At the start of the right side of `:=`, a `#` immediately followed by one unquoted word forms a single name including the `#`. In `bird := #wing #classification ## A feature of birds`, `#wing` is the right-hand term, `classification` is the statement tag, and `A feature of birds` is the comment text.
 
 ### 7.3 Annotation placement
 
-Write **metadata → statement → tags → comments**. Only the statement is required. Start tags or comments at the end of the statement line or immediately below it. Consecutive annotation lines belong to the same statement. Indenting these lines does not affect ownership.
+For ordinary statements, use the order **metadata → statement → tags → notes**. Only the statement is required. Consecutive lines of tags and notes attach to the same target regardless of indentation.
 
 ```text
 @source(aesop)
@@ -752,9 +642,7 @@ North Wind => coercion  #fable
 ## The harder the wind blows, the tighter the traveler holds it.
 ```
 
-A line containing only `##` preserves an empty comment. Adding a tag to the same target after the first `##` is an error. A blank line ends attachment. Standalone annotations after a blank line retain their text and position without attaching to either neighboring statement.
-
-The same rules apply to theme and section headings. Annotate metadata on its own line.
+Here the bare `##` inserts a blank line in `note`. Standalone tags and notes after a real blank line retain their content and position without attaching to either neighboring statement.
 
 ```text
 North Wind -> [
@@ -767,17 +655,15 @@ North Wind -> [
     ## Applies to the entire enumeration.
 ```
 
-In a right-hand list or synonym list, annotations after an item or its separating comma belong to that item. Annotations cannot immediately follow a list opener. Notes on the last item or statement may extend up to the closing delimiter. Annotations after a `]` that completes a statement belong to the whole statement.
+In a right-hand relation list or a synonym list, tags and notes following an item or a comma belong to the preceding item. They cannot immediately follow `[`. After a `]` that ends the statement they apply to the whole statement.
 
-Start declaration tags and mapping block tags or notes on the line immediately below `{`. Neither brace accepts trailing annotations, even after a view. Annotations immediately below `}` are invalid. Body statements, mapping details and metadata may carry their own `##` notes.
+Neither brace accepts trailing tags or notes, even after a viewpoint. Tags and notes immediately below `}` are also invalid.
 
 ### 7.4 Metadata
 
 Place `@name` or `@name(value)` immediately above its target, one entry per line. The name must immediately follow `@`. If a value is present, `(` must immediately follow the name. The name and value each consist of one identifier. Omit the parentheses when there is no value. Empty parentheses as in `@name()` are invalid.
 
-Metadata can attach to themes, sections, schema declarations, definitions, relations, standalone applications, `~>` statements, and individual correspondences within a `~>` block. Users determine the meaning of each metadata name and whether its values must be unique.
-
-Multiple metadata lines must be consecutive and retain their source order. Blank lines and standalone annotations cannot interrupt the sequence or separate it from its target. Metadata without a target is invalid. A bare name cannot stand alone as a statement, even when preceded by metadata.
+Metadata can attach to themes, sections, schema declarations, statements (including juxtapositions) and mapping details. Users determine its meaning and any uniqueness constraints. Preserve source order. No blank lines, standalone tags or notes may interrupt the sequence or separate it from its target. Metadata without a target and bare names as statements are invalid.
 
 ```text
 [[Typical examples]]
@@ -802,9 +688,7 @@ North Wind -[blows at]-> traveler
 
 ### 7.5 Reopening themes and sections
 
-Apply this rule separately to each theme name within a world and realm and each full section path within a theme. When reading several files together, check all of them as a unit.
-
-At most one occurrence of each heading may carry any metadata, tags, or annotations. It need not be the first occurrence. That heading may carry multiple items as specified in Sections 7.1–7.4. Attaching information to a second occurrence is an error even if the kinds differ or the contents are identical. Information attached to other targets, such as statements or schema declarations in the body, does not count.
+Across all inputs, at most one occurrence of a theme within a world and realm, or of a full section path within a theme, may carry metadata, tags or notes. That occurrence may carry multiple items and need not be the first. A second annotated heading is invalid even if the kinds differ or the contents match. This restriction excludes statements and declarations in the body.
 
 ```text
 [[NorthWindAndSun]]
@@ -840,6 +724,7 @@ Sections 2.2–2.4 govern horizontal whitespace, continuation and indentation. H
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
 | `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before a viewpoint, an annotation or the end of the line. |
 | `PROSE` | One paragraph under Section 2.4, excluding its final line break |
+| `CELL` | Nonempty contents of one side of a juxtaposition (Section 4.6) |
 | `ANNOTATION` | One or more tags with an optional `##` comment, or a `##` comment alone, excluding the line break (Section 7.2) |
 | `TAGS` | An `ANNOTATION` consisting only of tags, without `##` |
 | `WORLD_HEADER` | A line with `----` and an optional world name (Section 1.1) |
@@ -884,7 +769,7 @@ Apply Section 7.1 to the full run of tags and annotations attached to a declarat
 ```ebnf
 entry      ::= ( definition | relation_statement | mapping | call_statement | juxtaposition ) [ view ] ;
 view       ::= "^" name ;
-juxtaposition ::= [ CELL ] "||" [ CELL ] ; (* §4.6 *)
+juxtaposition ::= CELL "||" [ CELL ] | "||" CELL ;
 relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
 synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
@@ -909,9 +794,7 @@ argument_value ::= value | marked_list | uncertain_argument
                  | "(" term "=" synonym ")" | single_edge | chain ;
 ```
 
-In the statement `A -> B, C`, the comma enumerates the terms on the right. In `F(A -> B, C)`, the comma separates two arguments, `A -> B` and `C`. Write `F(A -> [B, C])` to pass the entire relation as a single argument.
-
-In chains and relation patterns in formal parameters, choose an `operator` and any arrow label independently for each link. Parameter names must be unique within each `define` signature.
+A comma enumerates the right side in `A -> B, C` and separates arguments in `F(A -> B, C)` (Section 3.2). Relation patterns in formal parameters also allow a separate operator and label per link (Section 6.2).
 
 ### 8.3 Terms and lists
 
@@ -920,7 +803,8 @@ name        ::= IDENT | QUOTED_IDENT ;
 model_path  ::= dotted_name | name [ "." name ] "::" name "." dotted_name ;
 path        ::= [ name [ "." name ] "::" ] dotted_name ;
 dotted_name ::= name { "." name } ;
-atom        ::= path | resource | application | relation_term | group ;
+atom        ::= path | non_path ;
+non_path    ::= resource | application | relation_term | group ;
 resource    ::= "<" name ">" ;
 group       ::= "(" ( factor join factor { join factor } | emphasis plain_sum emphasis ) ")" ;
 relation_term ::= "(" relation ")" ;
@@ -933,9 +817,8 @@ unknown     ::= "??" | emphasis "??" emphasis ;
 
 marked_name    ::= name | emphasis name emphasis ;
 uncertain_argument ::= "?" predictable | predictable "?" ;
-predictable ::= ( marked_name | application | emphasis application emphasis
-                         | relation_term | emphasis relation_term emphasis
-                         | factor join factor { join factor } | emphasis plain_sum emphasis ) ;
+predictable ::= marked_name | non_path | emphasis non_path emphasis
+              | factor join factor { join factor } | emphasis plain_sum emphasis ;
 
 term        ::= item | marked_list ;
 item        ::= value | unknown ;
@@ -955,43 +838,25 @@ list_item   ::= relation_item item_gap ;
 
 The opening and closing `emphasis` markers must contain the same number of asterisks. Each run of asterisks forms one token. Runs of six or more are invalid.
 
-`value` covers names, applications, parenthesized relations, and combinations of these joined by `+` or `-`. A `?` must immediately follow the item. A path on its own cannot take `?` when passed directly as an argument.
-
-Lists on the right of a relation follow `right_list`. Section 7.3 governs line breaks and annotations within the list.
+A prefix `?` (prediction) or suffix `?` (uncertainty) must touch its term. In direct arguments, neither marker is allowed on a path alone or on items of a list. Section 7.3 covers line breaks and annotations in `right_list`.
 
 ## 9. Data model
 
-Mitema uses two logical tables, `Declaration` and `Statement`. A Declaration table may cover all worlds or one world. A schema stores its prose definition in `Declaration.note` and owns an ordered sequence of statements for its body expressions. Physical partitioning is implementation specific.
+Mitema uses two logical tables. `Declaration` records scopes and schemas. `Statement` records applications in those scopes. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`.
 
-| Source construct | Representation |
-|---|---|
-| Scope or heading | A shared `Declaration` row (Section 9.1) |
-| Built-in or named schema | A `Declaration` row for each built-in (including `Chain`), declaration or undeclared target (Section 9.2) |
-| Expression under a theme, section or schema declaration | `owner_id` identifies the owner and `schema_id` identifies the target (Section 9.3) |
-| Nested expression | An inline Element (Section 9.4) |
-| Enumeration or chain | A nonempty enumeration occupies one row. See Section 9.5 for empty lists, grouping and `Chain` references. |
+Both tables store `elements` as recursive lists preserving order and duplicates. There is no separate Element table. A `Declaration` table may cover all worlds or one world. Physical partitioning is implementation specific.
 
-An empty string (`""`) and an empty list (`[]`) are distinct values.
-
-Lists preserve source order and duplicates. Section 1 determines scope and Section 7 determines annotation ownership. Applications do not inherit information attached to headings.
-
-`Declaration` and `Statement` also store formal parameters and actual arguments, respectively, in `elements` (Element[], Section 9.4). This is an ordered, recursive list. There is no separate Element table.
+Statements and applications do not inherit metadata, tags or notes from headings.
 
 ### 9.1 Declaration rows for the hierarchy
 
-The tuple `world`, `realm`, `theme`, `section` identifies a heading. `__top_level` is an ordinary name.
+Identify a heading by `world`, `realm`, `theme` and `section`. Use `TOP_LEVEL` (`"__top_level__"`) for inapplicable levels in the first three columns. This covers all three for built-ins, `realm` and `theme` for world rows, and `theme` for realm rows. Unnamed worlds and realms use `""`.
 
-Use `TOP_LEVEL` (Go: `mitema.TopLevel`, JSON: `"__top_level__"`) for inapplicable levels in `world`, `realm` and `theme`. Unnamed worlds and realms use `""`. Built-ins use the constant in all three columns, world rows in `realm` and `theme`, and realm rows in `theme`.
+In those three columns only, prefix literal names starting with `__top_level__` with one more copy of the constant. `__top_level` is an ordinary name. Use decoded names directly in `name` and in `section`, the path relative to the theme. Use `[]` outside sections. In Go, use `mitema.TopLevel` for the constant and `mitema.ScopeName(name)` to compare a literal name with these three columns.
 
-To distinguish literal names beginning with `__top_level__`, prefix those names with one more copy of the constant in these three columns only. Use `mitema.ScopeName(name)` for literal name queries. The original `name` and `section` are unchanged.
+Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Across repeated declarations and files, append tags in input order and join nonempty `note` values with `\n\n`.
 
-`section` is a path relative to the theme. Declarations outside sections always use `[]`. Each component is the decoded name, with no `ScopeName` encoding even for the first component.
-
-Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Use the scope’s own name for `name`, or the empty string for an unnamed scope. Across repeated declarations and files, append tags in input order and join nonempty `note` values with `\n\n`.
-
-Store one row per distinct theme and explicitly opened section, including those with empty bodies.
-
-Reopening a heading creates no additional row. Take `metadata`, `tags`, and `note` from a single occurrence as specified in Section 7.5. Default `note` to the empty string and the other fields to empty lists.
+Store one row per distinct theme and explicitly opened section, including empty ones. Take `metadata`, `tags` and `note` from a single occurrence (Section 7.5). Default `metadata` and `tags` to `[]` and `note` to `""`.
 
 | Heading | world | realm | theme | section |
 |---|---|---|---|---|
@@ -1003,57 +868,40 @@ Reopening a heading creates no additional row. Take `metadata`, `tags`, and `not
 
 ### 9.2 Declaration table
 
-Use the theme name for a theme and the final path component for a section.
-
 | Column | Type | Meaning |
 |---|---|---|
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
-| `world` | string | World name, or the empty string for the unnamed world. Use `TOP_LEVEL` when inapplicable |
-| `realm` | string | Realm name, or the empty string for the unnamed realm. Use `TOP_LEVEL` when inapplicable |
-| `theme` | string | Theme name. Use `TOP_LEVEL` when inapplicable |
-| `section` | string[] | Full section path in order from outermost to innermost, or `[]` outside sections |
+| `world`, `realm`, `theme` | string | Names of the enclosing levels (Section 9.1) |
+| `section` | string[] | Path relative to the theme |
 | `kind` | string | `builtin`, `world`, `realm`, `theme`, `section`, `schema` |
-| `name` | string | Schema name. Built-ins use an operator symbol or `Chain` |
-| `elements` | Element[] | Formal parameters in signature order. Use `[]` for undeclared schemas |
+| `name` | string | Scope name (`""` if unnamed, final component for sections) or schema name. Built-ins use an operator symbol or `Chain` |
+| `elements` | Element[] | Formal parameters in order. Use `[]` for scopes, undeclared schemas and parameterless declarations |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
 | `tags` | string[] | Tag names without the leading `#` |
 | `note` | string | A heading’s `##` annotation, prose directly inside `define` or the meaning of a built-in. Use the empty string for absent notes and unresolved targets |
+| `opens` | object[] | Targets and aliases of `open` on a realm, in input order. Omit when empty |
 | `like` | object | Model reference. Omit when absent |
 
-Labeled arrows use `-->` or `==>` as their `name` and carry the label as an argument. Nested expressions use the same symbols in `schema`. The row kind and ID distinguish built-ins from user schemas with the same name.
+Create one `kind = builtin` row per built-in, including `Chain`. The row kind and ID distinguish built-ins from same-named user schemas. For example, the `note` for the built-in `->` explains that the left term brings the right term to mind.
 
-The optional `opens` array on realm rows preserves targets and aliases in input order. Omit it when empty. Store paths and `like` with aliases expanded to the target world and realm. An external application references a schema ID in the target world and realm even when unresolved.
+In `like`, expand aliases in `world` and `realm` and default omitted qualifiers to the current values (`""` for unnamed scopes). Use decoded names without `TOP_LEVEL` escaping. Store the model schema name in `name` and the path from theme through sections in `parts`.
 
-When present, `like` has four fields. Use decoded names without `TOP_LEVEL` escaping.
-
-- Expand aliases in `world` and `realm`. Default omitted qualifiers to the current world and realm. Use the empty string for unnamed scopes.
-- `name` is the model schema name.
-- `parts` contains the theme followed by the section names in order. Store the schema name only in `name`. Keep an explicit location even if the model is not loaded. For example, `like Gifts.giving` yields `["Gifts"]` in `parts`.
-- For a bare name, consider all effective declarations of that name in the same world and realm after signature replacement across all inputs. If they share a single theme and section path, use that location. With no candidates or multiple locations, set `parts` to `[]`. The derived schema's parameters do not narrow the candidates.
+- Keep an explicit location even if the model is unloaded. `like Gifts.giving` yields `["Gifts"]` in `parts`.
+- For a bare name, consider all effective declarations of that name in the same world and realm after replacement. Use the path if there is exactly one location. Use `[]` for no candidates or multiple locations. The derived schema’s parameters do not narrow the candidates.
 
 #### Resolving named applications
 
-Both declared and undeclared user schemas have `kind = schema`. Undeclared schemas retain their world and realm, with `theme = TOP_LEVEL`, `section = []` and `elements = []`. To find them, select `kind = schema` and `theme = TOP_LEVEL`. Worlds, realms, themes and sections use `elements = []`.
+Apply Section 6 across all inputs and create one `kind = schema` row per effective signature. Calls before the declaration, nested calls and label calls all reference the selected ID. A `like` path alone creates no row.
 
-Create one Declaration row per effective signature. Resolve applications across all inputs under Section 6.2. Unresolved calls share an undeclared row per world, realm and name, separate from all declarations. Never infer parameters from actual arguments. Nested calls and arrow label calls follow the same rule. A `like` path alone is not an application.
-
-Earlier calls reference the selected declaration’s ID. For repeated declarations of the same signature retain only the last location, parameters, model, body and annotations.
+Unresolved applications share a separate row per target world, realm and name. Set `kind = schema`, `theme = TOP_LEVEL` and `section = []`. Never infer parameters from arguments.
 
 #### Signatures and bodies
 
-`elements` holds the signature's formal parameters. For a user declaration, its length gives the number of direct arguments. For example, `define analogy(X => Y, Z)` takes two arguments and binds three names. Matching follows Section 6.2.
+For a user schema, the length of `elements` counts direct parameters. `define analogy(X => Y, Z)` binds three names but has length 2.
 
-Select rows with the declaration’s ID in `owner_id` to read its body statements. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`. To recover top-level statements in order, skip rows referenced as mapping details or chain links and read them through the enclosing row (Sections 9.3 and 9.5).
-
-Read the natural-language definition from `note`. Expressions in the body belong to the declaration and do not create independent statements in the enclosing scope. A prose-only definition has no body statements.
-
-A `define` without prose has an empty `note`. Notes on body expressions and metadata stay with those items.
-
-The specification defines the meaning of each built-in. Store it in the declaration’s `note`. For example, `afternoon sun -> warmth` produces one relation row. Its `schema_id` points to the built-in `->` declaration, whose `note` explains that the left term brings the right term to mind.
+Body statements use the declaration’s ID as `owner_id` and produce no duplicate rows in the enclosing scope. Notes on expressions and metadata stay with those items. A prose-only declaration has no body statements (Section 2.4).
 
 ### 9.3 Statement table
-
-A standalone relation containing an empty list on either side generates no row. A nonempty enumeration occupies one row. For chains, see Section 9.5.
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -1067,63 +915,51 @@ A standalone relation containing an empty list on either side generates no row. 
 | `tags` | string[] | Tag names without the leading `#` |
 | `note` | string | Note with line breaks preserved. Defaults to the empty string. |
 
-Read the scope from the Declaration row identified by `owner_id` and the application name from the one identified by `schema_id`. `elements` holds actual arguments. Binary operators take the left and right terms in that order, followed by the arrow label if present. The right side of `=` is a description (`text`), a synonym list (`list`) or a reference to a formal parameter in a declaration body (`parameter`, Section 6.1).
+Binary operators take the left and right terms in order in `elements`. The right side of `=` is a description (`text`), a synonym list (`list`) or a parameter reference in a declaration body (`parameter`).
 
-| Example | Operator | Meaning |
-|---|---|---|
-| `A -> B` | `->` | Affirmed |
-| `A x-> B` | `x->` | Negated |
-| `A -> B?` | `->` | Uncertain, affirmative form |
-| `A x-> B?` | `x->` | Uncertain, negative form |
+The labeled forms `-[label]->`, `=[label]=>`, `x-[label]->` and `x=[label]=>` refer to `-->`, `==>`, `x-->` and `x==>` respectively. Store the label as the third element of a `Statement` or in the corresponding operator’s `label` within a nested relation (Section 10.2).
 
-Each arrow has a distinct built-in schema identified by the Statement’s `schema_id`. Labelled `x-[label]->` and `x=[label]=>` reference `x-->` and `x==>` respectively. Keep `?` in each Element’s `uncertainty` field. Preserve both rows if both forms occur. An unstated relation is undefined and produces no row.
-Use `"prediction"` for a prefix and `"uncertain"` for a suffix. Omit the field for unmarked items.
+Affirmative and negative forms have distinct `schema_id` values. Keep both rows if both occur. An unstated relation generates no row. A `?` marks the term and leaves the operator unchanged (Section 9.4).
 
-The built-in `~>` takes a source, a target and an optional list of mapping details. Without a block, including for mappings between relations, supply only the first two arguments. An explicit empty block gives an empty list as the third argument.
+The built-in `~>` declares three parameters for the source, target and mapping details. Without a block, supply only two arguments. A block adds a third argument, a `list` of references to child rows in source order. An empty block gives an empty list.
 
-Each mapping detail expression follows the parent as a separate Statement row with the same owner. The third argument is a `list` of Statement references in source order. For example, `[A, B, [ref(2), ref(3)]]` points to rows 2 and 3. A correspondence uses the parent's `~>` schema and holds two terms or two relations. Follow the references when reconstructing the block and skip the referenced rows as standalone statements.
+Store one row per detail in source order immediately after the parent, with the same `owner_id` and `schema_id`. Each row holds two terms or two relations.
 
 ### 9.4 Recursive elements
 
-An Element has no scope of its own. Relations nested in arguments, enclosed in parentheses for term formation, or used on either side of a mapping stay inline, even when they form chains. They do not generate link rows or a `Chain` row.
+An Element has no scope of its own. Expressions nested in arguments, parenthesized relations, mappings and juxtaposition cells stay inline, even when they form chains. They generate no separate statements or `Chain` rows.
 
-Each Element has a `type` and carries information appropriate to that type.
-
-| Kind | Information retained |
+| `type` | Information retained |
 |---|---|
-| Name, description, formal parameter | `value` holds a name or original text |
-| External data reference (`resource`) | `value` holds the decoded key without angle brackets or surrounding quotes. No path. |
-| List | `elements` holds the items in source order |
-| Path (`path`) | `path` is an object containing `world`, `realm` and `parts`. |
-| Application or definition expression | `schema` and `schema_id` identify the target. `elements` holds arguments or the two sides of the definition. |
-| Relation (`relation`) | `schema` and `schema_id` identify the first operator. Store terms in `elements` and operators in `operators`, each in source order. Each operator retains its kind and label. |
-| Term formation | `type` is `"relation_term"`. `elements` contains one `relation`. The wrapper has no schema ID. |
-| Statement reference (`statement`) | `statement_id` identifies a Statement row in the same projection. Array order preserves mapping details (Section 9.3) and chain links (Section 9.5) |
-| Unknown term | An occurrence of `??`. Section 9.5 specifies sharing in chains |
+| `name`, `text`, `parameter` | Name or original text in `value` |
+| `resource` | Decoded key without angle brackets or quotes in `value` |
+| `list` | Items in source order in `elements` |
+| `path` | Scope and path components in `path` (Section 10.2) |
+| `application`, `definition` | Target in `schema` and `schema_id`, arguments or both sides of a definition in `elements` |
+| `relation` | First operator in `schema` and `schema_id`, terms in `elements`, operators and labels in `operators`, all in source order |
+| `relation_term` | One `relation` in `elements`. The wrapper has no schema ID |
+| `statement` | ID of the referenced row in the same Statement table in `statement_id` |
+| `unknown` | One occurrence of `??`. See Section 9.5 for sharing in chains |
 
 Represent `+` and `-` as binary applications of the Combination and Privation schemas, respectively (`type` is `application`). Process parentheses first and fold each level from left to right. For example, `clock - hands + sand` becomes `+(-(clock, hands), sand)`, while `human + (horse - head)` becomes `+(human, -(horse, head))`. This preserves source order without changing the semantic reordering rules in Section 3.1.
 
-Keep emphasis (`emphasis`), uncertainty markers (`uncertainty`), tags, and notes on the element where they occur. Lists have no fixed capacity. Sections 3–6 govern the elements and argument counts allowed in each construct.
+Keep emphasis, tags and notes on the element where they occur. Set `uncertainty` to `"prediction"` for a prefix `?` and `"uncertain"` for a suffix. Omit it for unmarked items. Lists have no fixed capacity.
 
-Store a keyword argument’s name in `keyword` on the value Element. Omit it for positional arguments. Preserve the written order of actual arguments after matching.
-
-In `giving(Taro --> Hanako, apple)`, the first element is a relation containing two names and the second is a name. In `imagine(Jiro, giving(Taro, Hanako, apple))`, the second element is an application containing three names. Both outer applications have two elements. Store nested content inline without generating separate rows. For mapping blocks, see Section 9.3.
+Store a keyword argument’s name in `keyword` on the value Element. Omit it for positional arguments. Preserve argument order after matching.
 
 ### 9.5 Preserving enumerations and expanding chains
 
 #### Enumerations
 
-An enumeration denotes all pairs in Section 4.3. Store each list as a single Element. In `A -> [B, C, D] ## note`, the note and any statement metadata belong to a single Statement. Keep item annotations and emphasis on each item. In `Cave : *****[Wall, Entrance]*****`, the right-hand list Element has `emphasis = 5` and the Statement has `emphasis = 0`. List and item emphasis never changes statement emphasis. Each Statement produced by expanding a chain retains the emphasis specified for the whole chain.
+An enumeration denotes all pairs (Section 4.3). Only pairs containing an item with a trailing `?` are uncertain. Store a standalone binary relation in one row with one Element per list. If either side is an empty list, keep the syntax tree but emit no row.
 
-Only pairs containing an item marked with a trailing `?` are uncertain.
-
-Preserve lists passed as arguments, synonym lists, and parenthesized relations as units. A relation to an empty list expands to zero pairs. Retain the explicit empty list in the source syntax without generating any relations.
+Statement notes and metadata apply once to the whole relation. List and item annotations and emphasis stay on their elements. In `cave : *****[rock wall, entrance]*****`, `emphasis` is 5 on the list and 0 on the statement.
 
 #### Chains
 
 Expand an ordinary chain into adjacent pairs. Keep a leading list on the first link only. After the link rows, emit one Statement for the built-in `Chain` schema with the same owner. Its variadic parameter represents the ordered links. Its `elements` reference the emitted rows from left to right. Omit links with empty lists and emit no `Chain` if no links remain.
 
-Each link references its own operator schema. Store whole-chain metadata, tags and notes only on `Chain`. Keep whole-chain emphasis on both the links and `Chain`. To reconstruct the source, follow the references instead of emitting the links again. This representation is internal. An explicit call named `Chain` follows ordinary name resolution.
+Each link references its own operator. Store whole-chain metadata, tags and notes only on `Chain`. Keep emphasis and viewpoint on both the links and `Chain`. An explicit `Chain(...)` call follows ordinary name resolution.
 
 Group a chain in one row only when every operator is `|`, no item has either marker and no term is a list. For example, `A | B | C` forms one row with three arguments. Both `[A, B] | C | D` and `A | B? | C` follow ordinary chain expansion.
 
@@ -1145,11 +981,11 @@ The table abbreviates `elements` and omits the shared scope and other columns.
 | 105 | `->` | `[??, C]` |
 
 - `ref(n)` abbreviates an Element with `type = statement` and `statement_id = n`. Each chain occurrence has its own references.
-- The right term at position n and the left term at position n+1 share the same intermediate occurrence. The right term of 101 and the left term of 102 share one `??`. The unknowns in 104 and 105 are independent. In `A -> ?? -> ?? -> B` the two intermediate terms occupy different positions. No separate `unknown_id` is needed.
+- Each link shares its right term with the next link’s left term. Rows 101 and 102 share one `??`. Rows 104 and 105 contain separate occurrences. In `A -> ?? -> ?? -> B`, the two intermediate terms are distinct by position. There is no separate `unknown_id`.
 
 #### Reconstructing source
 
-When reconstructing text, preserve chain order and shared terms. Equivalent enumerations may be written as lists provided this preserves duplicates, the distinction between affirmation, negation, uncertainty, and prediction, and the ownership of annotations and metadata on individual items and on the whole statement.
+Read rows with the same `owner_id` in source order. Follow mapping details and chain links in reference order from their parent, skipping the referenced rows as independent statements. Equivalent enumerations may be grouped into lists if this preserves chain order, shared terms, duplicates, annotation and metadata ownership, and the distinctions among affirmation, negation, uncertainty and prediction.
 
 ## 10. JSON representation
 
@@ -1203,17 +1039,15 @@ export interface Statement {
 }
 ```
 
-Include every column from Section 9.2 or 9.3 under its exact column name. Object key order is immaterial. Arrays preserve order and duplicates. Encode an empty string as `""` and an empty list as `[]`. Both undeclared schemas and declarations with no parameters have `elements: []`.
+Use the column names from Section 9 as keys. Include every key without a `?`. Object key order is immaterial. Arrays preserve order and duplicates. Encode empty strings as `""` and empty lists as `[]`.
 
 IDs are positive integers scoped to the target table in the same document. Resolve `owner_id` and `schema_id` against `declarations` and `statement_id` against `statements` by `id`. IDs are independent of array indices. Forward references are allowed.
 
-The Go parser produces this format with `json.Marshal(file.Tables())` or `json.MarshalIndent(file.Tables(), "", "  ")`. For multiple files, pass the `Tables` returned by `mitema.BuildTables`. The conversion applies to the whole `Tables` value.
+In Go, marshal the entire `Tables` value from `file.Tables()` or `mitema.BuildTables` ([example](parser/README.md#json-interchange)).
 
 ### 10.2 Elements and metadata
 
 #### Element types
-
-Use `type` to distinguish variants. A `list` holds child elements in `elements`, while a `statement` references a row by `statement_id`. Each `unknown` represents an occurrence of `??`.
 
 Only elements with `type: "path"` carry a `path` object. Expand aliases and fill omitted `world` and `realm` from the current scope. Use empty strings for unnamed scopes. Use decoded names without `TOP_LEVEL` escaping. The nonempty `parts` array starts with the theme. A dot inside a quoted name stays within one component.
 
@@ -1295,9 +1129,9 @@ export interface RelationTermElement extends ElementBase {
 }
 ```
 
-An Element may also carry `emphasis` (integer 0–5), `uncertainty` (string), `tags` (string array) and `note` (string). Their defaults are `0`, unmarked, `[]` and `""` respectively.
+The defaults for `emphasis`, `uncertainty`, `tags` and `note` are `0`, unmarked, `[]` and `""`, respectively.
 
-For `relation`, `schema` and `schema_id` identify the first operator. Each entry in `operators` corresponds to one adjacent pair of terms. It has a `kind` string and an optional `label`. Omit `label` for an unlabelled operator. Use a string for a name and an application Element for a call, including a call with no arguments. For example, `=[F]=>` has the string label `"F"`, while `=[F()]=>` has a label with `type: "application"`, `schema: "F"`, its `schema_id` and `elements: []`. A standalone arrow statement keeps its label as its third element.
+In a `relation`, each entry of `operators` gives the `kind` and optional `label` for one adjacent pair of terms. Omit `label` when absent. Store a name as a string and a call as an `application`. `=[F]=>` has the string label `"F"`, while `=[F()]=>` has a zero-argument `application` with `elements: []`.
 
 #### Metadata and annotations
 
