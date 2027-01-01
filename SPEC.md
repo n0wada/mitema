@@ -106,9 +106,15 @@ Identifiers with the same value after decoding are identical. For example, `Sun`
 
 Quote a name that could start a declaration, as in `"define giving"(Taro)`.
 
-#### Viewpoints
+#### Scope of Application
 
-A statement can end with one `^name` before tags or notes, as in `Removing the cloak -> Victory ^Sun`. Spaces around `^` are optional. The name is unscoped and requires no declaration. Omission leaves the viewpoint unspecified. Quote names or descriptions containing a literal `^`. Chain rows and all their edges share the view. Put a mapping block’s view after its closing `}`. Detail rows have independent views.
+`--name` sets the **scope of application** of the whole statement. It specifies who or what the statement applies to, or the context in which it holds. In `Removing the cloak -> Victory --Sun`, the traveler taking off his cloak counts as a victory for the Sun.
+
+A statement can end with one `--name` before tags or notes. The name has no enclosing scope and requires no declaration. Omitting it leaves the scope of application unspecified. Spaces around `--` are optional. We recommend a space only before the marker.
+
+The parser recognizes `-->` before `--`. In descriptions and juxtaposition cells, runs of three or more hyphens remain literal text. Use double quotes to include a literal `--` in a name, description or text cell.
+
+A `Chain` row and its links share the same scope of application. Specify the scope of application for a mapping block after the closing `}`. Each detail row has its own optional `--name` and does not inherit the parent’s setting.
 
 ### 2.2 Whitespace and line endings
 
@@ -160,13 +166,13 @@ Low furniture + clear space by the window -> a sense of openness
 ## In this room I checked the view while sitting back on the sofa.
 ```
 
-The criteria for judging height and space stay in the source. The table contains one relation, with the `##` line as its `note`.
+The two lines describing how to judge height and space form one `Comment`. The JSON `statements` array contains that `Comment` followed by the relation’s `Statement`. The `##` line supplies the relation’s `note`.
 
 | Construct | Indentation and meaning |
 |---|---|
 | Headers, `open` and `define` | Start in column one |
 | Relations, definitions, calls, juxtaposition, mappings and mapping details | Any indentation except exactly two spaces. A theme is required |
-| Comments | Exactly two ASCII spaces. Directly inside `define`, comments supply the schema definition. Elsewhere they stay in the source only |
+| Comments | Exactly two ASCII spaces. Directly inside `define`, comments supply the schema definition. Elsewhere each paragraph produces one `Comment` |
 | Tags and annotations starting with `#` | Any indentation. Section 7 determines attachment |
 
 ```text
@@ -188,8 +194,8 @@ Winter woods ~> living room {
 
 - Continuations and delimited expressions take precedence (Section 2.3). Check the full indent at any block depth. Three spaces or an indent containing a tab do not mark a comment. Ideographic spaces do not count as indentation. Lines of horizontal whitespace alone are blank.
 - Check for `#` immediately after indentation first. Within a comment, `##`, `||`, arrows and quotes are literal. Comments take no tags, notes or metadata. Tags and notes after a comment cannot attach to the preceding statement.
-- For comments directly inside `define`, strip only the two leading spaces from each line, preserving trailing whitespace. Join consecutive lines with `\n` and paragraphs separated by blank lines, expressions or other interruptions with `\n\n`. Store the result in source order in `Declaration.note` without parameter substitution.
-- Comments create no `Statement` rows. Comments in a mapping block stay in the source only, even when the block is inside `define`. They contribute neither definition text nor mapping details.
+- Strip only the two leading ASCII spaces from each comment line, preserving trailing whitespace. Join consecutive lines with `\n` to form one paragraph. Keep paragraphs separated by blank lines, expressions or other interruptions distinct.
+- Only for comments directly inside `define`, join paragraphs in source order with `\n\n` and store the result in `Declaration.note` without parameter substitution. Do not emit a duplicate `Comment`. Comments inside mapping blocks still produce `Comment` objects, even within `define`.
 
 ## 3. Terms
 
@@ -212,7 +218,7 @@ Moving each sign with its component gives the equivalent `clock + sand - hands`.
 
 A parenthesized combination forms one component. In `human + (horse - head)`, the horse lacks a head. Groups can nest. The parser preserves grouping and signs.
 
-`A-B->C` reads as `A - B -> C`. The parser recognizes `->`, `-->`, and `-[` before a single `-`. Quote names containing a hyphen, as in `"A-B"`.
+`A-B->C` reads as `A - B -> C`. The parser recognizes `->`, `-->`, `--` and `-[` before a single `-`. Quote names containing a hyphen, as in `"A-B"`.
 
 ### 3.2 Schemas and applications
 
@@ -326,7 +332,7 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 | `~` | Similarity | The two terms resemble each other. | `father ~ son` |
 | `~>` | Mapping | Map terms or relations from left to right (Section 5). | `blue line on a map ~> river` |
 | `\|` | Co-hyponymy | List co-hyponyms without naming their common category. | `coercion \| persuasion` |
-| `->` | Semantic association | The left term means or evokes the right term in context. | `Removing the cloak -> Victory ^Sun`, `North Wind -> cold` |
+| `->` | Semantic association | The left term means or evokes the right term in context. | `Removing the cloak -> Victory --Sun`, `North Wind -> cold` |
 | `=>` | Symbolic relation | The motif on the left symbolizes the concept on the right. | `North Wind => coercion`, `Sun => Form of the Good` |
 | `:=` | Predication | Assign an attribute or capability to the term on the left. | `prisoner := bound(chains)` |
 | `-->`, `-[label]->` | Relationship arrow | Connect two terms in a relationship diagram. | `North Wind -[blows at]-> traveler` |
@@ -354,11 +360,11 @@ Omitting the common category in `means of influence > [coercion, persuasion]` gi
 
 #### Semantic association and symbolism
 
-Use `A -> B` when A means B in context or brings B to mind. The arrow does not imply time order. In `Removing the cloak -> Victory ^Sun`, the traveler taking off his cloak means victory for the Sun under the rules of the contest.
+Use `A -> B` when A means B in context or brings B to mind. The arrow does not imply time order. In `Removing the cloak -> Victory --Sun`, the traveler taking off his cloak means victory for the Sun under the rules of the contest.
 
 Symbolism is a kind of semantic association. Use `->` by default. Use `=>` when the term on the left serves as a motif representing the concept on the right. In `Sun => persuasion`, the Sun’s actions symbolize persuasion in the fable.
 
-`x=>` denies only the symbolic role. `x->` denies the semantic link itself. In the same context and from the same viewpoint, `A -> B` and `A x=> B` can both hold, but `A => B` and `A x-> B` cannot. The parser preserves the operator as written. It generates no additional `A -> B` row for `A => B`.
+`x=>` denies only the symbolic role. `x->` denies the semantic link itself. Given the same context and scope of application, `A -> B` and `A x=> B` can both hold, but `A => B` and `A x-> B` cannot. The parser preserves the operator as written. It generates no additional `A -> B` row for `A => B`.
 
 ### 4.2 Synonymy and descriptions
 
@@ -375,17 +381,17 @@ Enclose one or more comma-separated names or paths in brackets. Each item is a s
 
 Synonymy is reflexive, symmetric, and transitive. Each name is synonymous with itself, and `A = [B]` implies `B = [A]`. Names in the same list are synonyms of one another, so `A = [B, C]` implies `B = [C]`. Separate definitions `A = [B]` and `B = [C]` also imply `A = [C]`. Synonyms can be used interchangeably when referring to a concept.
 
-Applications may use metadata or other criteria to limit the scope of synonymy. In that case, select the applicable definitions before deriving synonym relationships.
+Applications may use metadata or other criteria to select definitions and derive synonym relationships from those definitions alone.
 
 Preserve the names and definitions as written. Derived relationships need not be stored as additional statements. Each synonym has its own description and does not inherit descriptions from other synonyms.
 
 #### Descriptions
 
-A description must be nonempty. Trim surrounding horizontal whitespace and keep the remaining text verbatim. An initial double-quoted passage can include `#`, `^` and line breaks and requires a closing quote. Outside it, stop at a viewpoint, annotation, line break or end of input. The quotes in `X = "A"` and parentheses in `X = (A -> B)` are part of the description.
+A description must be nonempty. Trim surrounding horizontal whitespace and keep the remaining text verbatim. An initial double-quoted passage can include `#`, `--` and line breaks and requires a closing quote. Outside it, stop at a scope of application marker, annotation, line break or end of input. The quotes in `X = "A"` and parentheses in `X = (A -> B)` are part of the description.
 
 #### Repeated definitions
 
-Adding a description for the same left term and viewpoint in the same world, realm, theme, and full section path replaces the previous description and its metadata and annotations. Keep only the last description in the parsed result and saved source. Process files in input order. Ignore emphasis and annotations when matching left terms. Other scopes and each `define` body are independent. Keep all synonym definitions and relations, including duplicates.
+Within the same world, realm, theme and full section path, a new description with the same left term and scope of application replaces the previous description and its metadata and annotations. Keep only the last description in the parsed result and saved source. Process files in input order. Ignore emphasis and annotations when matching left terms. Other scopes and each `define` body are independent. Keep all synonym definitions and relations, including duplicates.
 
 ### 4.3 Enumerating relations
 
@@ -450,9 +456,9 @@ eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the gam
 
 Each row is independent and needs no column declaration. `||` implies no relationship or simultaneity. The parser does not execute actions.
 
-Use exactly one unquoted `||` on a single physical line. Trim horizontal whitespace around each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. Ignore `||` in world and realm declarations and notes. A trailing viewpoint or `##` note applies to the pair.
+Use exactly one unquoted `||` on a single physical line. Trim horizontal whitespace around each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. Ignore `||` in world and realm declarations and notes. A trailing `--name` sets the scope of application for the entire pair. A trailing `##` note also applies to the pair.
 
-In `A || B #example`, `#example` belongs to the right cell. Tag the pair on the line immediately below it or after an explicit viewpoint.
+In `A || B #example`, `#example` belongs to the right cell. Tag the pair on the line immediately below it or after an explicit `--name`.
 
 A whole-cell external data reference retains its type. Do not interpolate references embedded in cell text such as `Listen to <North Wind>`. Otherwise, parse each complete cell as a relation statement if possible, otherwise as text. In `A | B || "A > B"`, the left cell is a relation and the right is text. Double quotes around the whole cell force text, including literal separators as in `"A || B"`. Double embedded quotes as in quoted names. A malformed relation can therefore become text.
 
@@ -592,7 +598,7 @@ Section 2.4 covers comments. Write metadata directly above its target (Section 7
 |---|---|
 | World or realm | Immediately below the declaration |
 | Theme, section, ordinary statement or mapping detail | Inline or immediately below |
-| Juxtaposition | Inline or immediately below. Inline tags follow a viewpoint (Section 4.6) |
+| Juxtaposition | Inline or immediately below. Inline tags follow `--name` (Section 4.6) |
 | Entire mapping block | Immediately below `{` |
 | `define` declaration | Tags only. Immediately below `{` with a body, inline or immediately below the signature otherwise |
 | Metadata itself | Inline only |
@@ -661,7 +667,7 @@ North Wind -> [
 
 In a right-hand relation list or a synonym list, tags and notes following an item or a comma belong to the preceding item. They cannot immediately follow `[`. After a `]` that ends the statement they apply to the whole statement.
 
-Neither brace accepts trailing tags or notes, even after a viewpoint. Tags and notes immediately below `}` are also invalid.
+Neither brace accepts trailing tags or notes, even after `--name`. Tags and notes immediately below `}` are also invalid.
 
 ### 7.4 Metadata
 
@@ -726,7 +732,7 @@ Sections 2.2–2.4 govern horizontal whitespace, continuation and indentation. H
 |---|---|
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separators `.` and `::`. See Section 7.2 for names starting with `#` immediately after `:=`. |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
-| `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before a viewpoint, an annotation or the end of the line. |
+| `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before the `--` marker, an annotation or the end of the line. |
 | `COMMENT` | One comment paragraph (Section 2.4), excluding its final line break |
 | `CELL` | Nonempty contents of one side of a juxtaposition (Section 4.6) |
 | `ANNOTATION` | One or more tags with an optional `##` note, or a `##` note alone, excluding the line break (Section 7.2) |
@@ -756,7 +762,7 @@ define_body  ::= "{" NL { TAGS NL }
                  { spacer | comment | entry_line } "}" ;
 parameter    ::= marked_name [ "=" synonym | edge marked_name { edge marked_name } ] ;
 entry_line   ::= { metadata_line } entry_end ;
-entry_end    ::= ( entry ending | term "~>" term map_block [ view ] NL ) ;
+entry_end    ::= ( entry ending | term "~>" term map_block [ scope_of_application ] NL ) ;
 
 spacer        ::= [ ANNOTATION ] NL ;
 ending        ::= [ ANNOTATION ] NL notes ;
@@ -771,8 +777,8 @@ Apply Section 7.1 to the full run of tags and annotations attached to a declarat
 ### 8.2 Statements and relation expressions
 
 ```ebnf
-entry      ::= ( definition | relation_statement | mapping | call_statement | juxtaposition ) [ view ] ;
-view       ::= "^" name ;
+entry      ::= ( definition | relation_statement | mapping | call_statement | juxtaposition ) [ scope_of_application ] ;
+scope_of_application ::= "--" name ;
 juxtaposition ::= CELL "||" [ CELL ] | "||" CELL ;
 relation_statement ::= relation | emphasis relation emphasis ;
 definition ::= term "=" ( synonym | DEFINITION_TEXT ) ;
@@ -780,7 +786,7 @@ synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
 mapping    ::= term "~>" term | relation "~>" relation ;
 map_block  ::= "{" NL notes { spacer | comment | map_line } "}" ;
-map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ view ] ending ;
+map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ scope_of_application ] ending ;
 
 relation   ::= single_edge { "," relation_item } | chain ;
 single_edge ::= left_term edge right_term ;
@@ -848,7 +854,7 @@ A prefix `?` (prediction) or suffix `?` (uncertainty) must touch its term. In di
 
 Mitema uses two logical tables. `Declaration` records scopes and schemas. `Statement` records applications in those scopes. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`.
 
-Both tables store `elements` as recursive lists preserving order and duplicates. There is no separate Element table. A `Declaration` table may cover all worlds or one world. Physical partitioning is implementation specific.
+`Declaration` and `Statement` store `elements` as recursive lists preserving order and duplicates. There is no separate Element table. A `Declaration` table may cover all worlds or one world. Physical partitioning is implementation specific.
 
 Statements and applications do not inherit metadata, tags or notes from headings.
 
@@ -912,7 +918,8 @@ Body statements use the declaration’s ID as `owner_id` and produce no duplicat
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
 | `schema_id` | ID | Target schema ID, including undefined targets |
 | `owner_id` | ID | Declaration ID of the owning theme, section or schema |
-| `view` | string | Viewpoint name. Omitted in JSON when unspecified |
+| `depth` | integer | Depth relative to the declaration identified by `owner_id`. Direct children have depth 0 |
+| `scope_of_application` | string | Name following `--`. Omitted in JSON when the scope of application is unspecified |
 | `elements` | Element[] | Actual arguments in source order |
 | `emphasis` | integer | Explicit emphasis on an entire relation statement or standalone application (0–5, default 0) |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
@@ -927,7 +934,21 @@ Affirmative and negative forms have distinct `schema_id` values. Keep both rows 
 
 The built-in `~>` declares three parameters for the source, target and mapping details. Without a block, supply only two arguments. A block adds a third argument, a `list` of references to child rows in source order. An empty block gives an empty list.
 
-Store one row per detail in source order immediately after the parent, with the same `owner_id` and `schema_id`. Each row holds two terms or two relations.
+Store one row per detail in source order after the parent, with the same `owner_id` and `schema_id`. Each row holds two terms or two relations.
+
+#### Depth relative to the owner
+
+For both `Statement` and `Comment`, `depth` starts at 0 directly inside the owner and increases by 1 on entering a mapping block. The parent mapping has depth 0. Details and comments inside the block have depth 1. Indentation, heading levels and reopening a heading do not affect depth. Always emit `depth` in JSON, including zero.
+
+A `define` declaration owns its body, so expressions directly inside it start at depth 0. The links and the `Chain` row produced by expanding a chain retain the original expression’s depth.
+
+#### Comment
+
+The `statements` array contains `Statement` and `Comment` objects in source order. Each `Comment` has four required fields, `type: "comment"`, `owner_id`, `depth` and `text`. The text is one paragraph as defined in Section 2.4. Comments have no `id` or `schema_id`. They do not consume statement IDs or serve as reference targets.
+
+Set `owner_id` to the declaration ID of the innermost open section, theme, realm or world. At the start of a file, use the unnamed realm of the unnamed world. Preserve this owner even when a named world or realm follows.
+
+Inside a mapping block, use the parent statement’s `owner_id` and interleave comments with the details in source order. For mappings inside `define`, this is the schema declaration’s ID. Comments contribute neither mapping details nor chain links.
 
 ### 9.4 Recursive elements
 
@@ -963,7 +984,7 @@ Statement notes and metadata apply once to the whole relation. List and item ann
 
 Expand an ordinary chain into adjacent pairs. Keep a leading list on the first link only. After the link rows, emit one Statement for the built-in `Chain` schema with the same owner. Its variadic parameter represents the ordered links. Its `elements` reference the emitted rows from left to right. Omit links with empty lists and emit no `Chain` if no links remain.
 
-Each link references its own operator. Store whole-chain metadata, tags and notes only on `Chain`. Keep emphasis and viewpoint on both the links and `Chain`. An explicit `Chain(...)` call follows ordinary name resolution.
+Each link references its own operator. Store whole-chain metadata, tags and notes only on `Chain`. Record the emphasis and scope of application on each link and on the `Chain` row. An explicit `Chain(...)` call follows ordinary name resolution.
 
 Group a chain in one row only when every operator is `|`, no item has either marker and no term is a list. For example, `A | B | C` forms one row with three arguments. Both `[A, B] | C | D` and `A | B? | C` follow ordinary chain expansion.
 
@@ -989,7 +1010,11 @@ The table abbreviates `elements` and omits the shared scope and other columns.
 
 #### Reconstructing source
 
-Read rows with the same `owner_id` in source order. Follow mapping details and chain links in reference order from their parent, skipping the referenced rows as independent statements. Equivalent enumerations may be grouped into lists if this preserves chain order, shared terms, duplicates, annotation and metadata ownership, and the distinctions among affirmation, negation, uncertainty and prediction.
+When reconstructing source from JSON, the original order of declarations relative to statements need not be preserved. Within each theme or section, we recommend emitting `define` declarations before the expressions and comments directly under that heading.
+
+After merging repeated headings, read rows with the same `owner_id` in source order. Follow mapping details and chain links in reference order from their parent, skipping the referenced rows as independent statements. Preserve each `Comment`’s `depth` and position relative to expressions. A comment immediately before a mapping block’s closing brace has `depth: 1`. One immediately after it has `depth: 0`.
+
+Equivalent enumerations may be grouped into lists if this preserves chain order, shared terms, duplicates, comment placement, annotation and metadata ownership, and the distinctions among affirmation, negation, uncertainty and prediction.
 
 ## 10. JSON representation
 
@@ -1000,7 +1025,14 @@ The JSON root is `Tables`. Read the TypeScript blocks as one module. A `?` marks
 ```typescript
 export interface Tables {
   declarations: Declaration[];
-  statements: Statement[];
+  statements: (Statement | Comment)[];
+}
+
+export interface Comment {
+  type: "comment";
+  owner_id: ID;
+  depth: number;
+  text: string;
 }
 
 export const TOP_LEVEL = "__top_level__" as const;
@@ -1034,7 +1066,8 @@ export interface Statement {
   id: ID;
   schema_id: ID;
   owner_id: ID;
-  view?: string;
+  depth: number;
+  scope_of_application?: string;
   elements: Element[];
   emphasis: Emphasis;
   metadata: Metadata[];
@@ -1045,7 +1078,7 @@ export interface Statement {
 
 Use the column names from Section 9 as keys. Include every key without a `?`. Object key order is immaterial. Arrays preserve order and duplicates. Encode empty strings as `""` and empty lists as `[]`.
 
-IDs are positive integers scoped to the target table in the same document. Resolve `owner_id` and `schema_id` against `declarations` and `statement_id` against `statements` by `id`. IDs are independent of array indices. Forward references are allowed.
+IDs are positive integers scoped to the target table in the same document. Resolve `owner_id` and `schema_id` against `declarations` and `statement_id` against `Statement` objects in `statements` by `id`. IDs are independent of array indices. Forward references are allowed.
 
 In Go, marshal the entire `Tables` value from `file.Tables()` or `mitema.BuildTables` ([example](parser/README.md#json-interchange)).
 

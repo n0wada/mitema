@@ -43,9 +43,9 @@ statement, exactly two ASCII spaces mark a comment. Expressions may use any
 other indentation, including none. The same rules apply inside blocks and
 to fragments passed to `Add`. Continuations take precedence.
 
-Use comments to record prerequisite knowledge. Comments stay in the saved
-source and create no entries or table rows. Only comments directly inside
-`define` supply the schema’s `note`.
+Use comments to record prerequisite knowledge. Each paragraph appears as a
+`Comment` in the JSON `statements` array, except directly inside `define`,
+where it supplies the schema’s `note`.
 Lines starting with `#` follow the tag and annotation rules at any indentation.
 
 ```text
@@ -71,16 +71,18 @@ define comfortable distance(A, B) {
 
 The two lines inside the braces form one paragraph in `Entry.Description`.
 The table stores this definition in `Declaration.Note` (JSON `note`).
-The reading-room comment stays in the source. This definition produces no
-statements. Without a comment directly inside `define`, `Note` is empty.
+The reading-room comment belongs to the theme. This example produces one
+`Comment` and no `Statement` rows. Without a comment directly inside `define`,
+the schema’s `Note` is empty.
 
 ### Migrating existing files
 
 Four-space expressions still work. If you indented comments by three spaces,
 change the indent to two. Move annotations from paragraphs to the relevant
-statement or heading. Keep source-only comments outside `define`.
+statement or heading. Put background information outside `define` to keep it
+separate from the schema definition.
 
-The built-in `Text` and standalone comment entries have been removed, along with
+The built-in `Text` and the old text entries have been removed, along with
 `Entry.Text`, `World.Entries` and `Realm.Entries`. Read schema definitions and
 built-in meanings from `Declaration.Note`. The JSON `description` column has
 been removed. Move `##` annotations formerly attached to `define` to a heading
@@ -208,6 +210,10 @@ A model path alone creates no row.
 
 `Statement.OwnerID` identifies the owning theme, section or declaration.
 `Statement.SchemaID` identifies the applied schema, including undefined targets.
+`Statement.Depth` and `Comment.Depth` count mapping blocks relative to that
+owner. Direct children have depth 0, including expressions in a `define`
+body. Opening a section or expanding a chain does not increase depth.
+
 Comment paragraphs directly inside `define` are joined with `\n\n` in
 `Declaration.Note`, preserving `\n` within paragraphs. Body expressions
 use the declaration as their owner and keep their own notes.
@@ -232,7 +238,9 @@ Mapping details follow their parent in
 a list of ordered statement references. Read each `StatementID` from
 `parent.Elements[2].Elements`. An empty block gives an empty list.
 Without a block the mapping has just two elements. Each reference points
-to a `~>` row with two terms or two relations. Comments in a mapping stay in the source only.
+to a `~>` row with two terms or two relations. Details and comments inside
+the block share the parent’s `OwnerID` and have `Depth` one greater than the
+parent. Comments never appear in the list of references.
 
 IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
 are followed by a built-in `Chain` row. Its ordered `Elements` have type
@@ -274,6 +282,24 @@ if err != nil {
 fmt.Println(string(data))
 ```
 
+JSON `statements` interleaves statements and comments in source order.
+If the `Winter colors` theme has ID 24, the following object precedes its relation.
+
+```json
+{"type":"comment","owner_id":24,"depth":0,"text":"I noticed the red berries only after a long walk."}
+```
+
+Check for `type: "comment"` before reading statement fields. Comments have
+no `id` or `schema_id`. Resolve `statement_id` by matching `id`, since a row’s
+array index may change when you insert a comment. Both kinds of row always
+include `depth`. A comment immediately before a mapping’s closing brace has
+`depth: 1`. The next comment outside the block has `depth: 0`.
+
+Go keeps `Tables.Statements` as `[]Statement`. Each `Tables.Comments` item
+records its `OwnerID`, `Depth`, `Text` and `AfterStatements`, the count of preceding
+statement rows. Marshaling merges the two slices and omits that count.
+An initial comment belongs to the unnamed realm of the unnamed world.
+
 `Tables.MarshalJSON` uses keys such as `owner_id`, writes required empty
 arrays as `[]`, and omits unused optional element fields. Marshaling an
 individual row, element or syntax tree directly still uses Go's default encoding.
@@ -311,7 +337,9 @@ The same holds for `A -> ?? -> B`. Both links share one unknown term.
 Separate statements `A -> ??` and `?? -> B` retain independent occurrences.
 
 `Parse` returns a syntax tree in source order, with positions on entries and
-annotations. Relations retain their terms and operators, including lists,
+annotations. Worlds, realms, themes, sections and mapping entries store
+paragraphs in `Comments` with their text and starting position.
+Relations retain their terms and operators, including lists,
 chains, labels, negative arrows and uncertainty. Tags and `##` annotations are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
 
@@ -425,6 +453,25 @@ name even if it matches a parameter of the enclosing declaration.
 
 From the repository root, run `go -C parser test ./...`.
 
+## Scope of Application
+
+In `West wind -> tailwind --eastbound ship`, `--eastbound ship` specifies
+what the statement applies to. `Entry.ScopeOfApplication` and
+`Statement.ScopeOfApplication` store the name `eastbound ship`. The JSON
+field is `"scope_of_application": "eastbound ship"`. If omitted, the Go
+value is `""` and the JSON field is absent.
+
+`mitema.Scope` selects entries by world, realm, theme and section.
+Statements under the same heading can have different scopes of application.
+The marker `--` is distinct from the relationship arrow `-->`. Quote a name,
+description or text cell containing a literal `--`.
+
+When upgrading, change `Entry.View` and `Statement.View` to
+`Entry.ScopeOfApplication` and `Statement.ScopeOfApplication`. In JSON,
+rename `view` to `scope_of_application`. Existing `--name` syntax still
+works. In older sources, replace the marker `^` with `--`. The parser
+reads a caret as ordinary text.
+
 ## Updating descriptions and saving
 
 ```go
@@ -434,10 +481,9 @@ if err := file.Add("[[T]]\n[S]\nA = revised"); err != nil {
 return file.Save("example.mitema")
 ```
 
-`Entry.View` and `Statement.View` hold the unscoped name following `^`. An empty string means the view was omitted. JSON omits `view` in that case.
-
-`Parse` and `Add` keep the last description for the same left term, viewpoint and full
-scope, including its own annotations and metadata. Each schema body is
+Within each world, realm, theme and section path, `Parse` and `Add` keep
+the last description for each combination of left term and scope of
+application, including its annotations and metadata. Each schema body is
 independent. The order of files passed to `BuildTables` or `Scope.Entries`
 determines which description wins, without modifying the input files.
 

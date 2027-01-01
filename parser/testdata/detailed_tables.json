@@ -633,6 +633,7 @@
       "id": 1,
       "schema_id": 9,
       "owner_id": 28,
+      "depth": 0,
       "elements": [
         {
           "type": "parameter",
@@ -652,6 +653,7 @@
       "id": 2,
       "schema_id": 26,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -672,6 +674,7 @@
       "id": 3,
       "schema_id": 27,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "keyword": "品物",
@@ -702,6 +705,7 @@
       "id": 4,
       "schema_id": 9,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -720,6 +724,7 @@
       "id": 5,
       "schema_id": 17,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "unknown"
@@ -739,6 +744,7 @@
       "id": 6,
       "schema_id": 16,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "statement",
@@ -773,6 +779,7 @@
       "id": 7,
       "schema_id": 7,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -801,6 +808,7 @@
       "id": 8,
       "schema_id": 7,
       "owner_id": 25,
+      "depth": 1,
       "elements": [
         {
           "type": "name",
@@ -820,6 +828,7 @@
       "id": 9,
       "schema_id": 28,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "list",
@@ -855,6 +864,7 @@
       "id": 10,
       "schema_id": 9,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -887,6 +897,7 @@
       "id": 11,
       "schema_id": 28,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "list",
@@ -902,6 +913,7 @@
       "id": 12,
       "schema_id": 28,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "definition",
@@ -933,6 +945,7 @@
       "id": 13,
       "schema_id": 9,
       "owner_id": 25,
+      "depth": 0,
       "elements": [
         {
           "type": "name",

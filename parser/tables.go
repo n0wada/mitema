@@ -9,6 +9,15 @@ import (
 type Tables struct {
 	Declarations []Declaration
 	Statements   []Statement
+	Comments     []Comment // Interleaved with Statements in the JSON representation.
+}
+
+// Comment is a paragraph in the statement stream. Only statements consume IDs.
+type Comment struct {
+	OwnerID         int
+	Depth           int // Number of mapping blocks between the owner and this comment.
+	Text            string
+	AfterStatements int // Number of preceding Statement rows, excluding other comments.
 }
 
 type Annotations struct {
@@ -51,9 +60,10 @@ type Declaration struct {
 	Like     *ModelReference
 }
 type Statement struct {
-	View     string
-	SchemaID int // Applied schema.
-	OwnerID  int // Owning theme, section or declaration.
+	ScopeOfApplication string // Name after --, empty when omitted.
+	SchemaID           int    // Applied schema.
+	OwnerID            int    // Owning theme, section or declaration.
+	Depth              int    // Number of mapping blocks between the owner and this statement.
 	Row
 	Emphasis Emphasis
 	Elements []Element
@@ -227,18 +237,41 @@ func projectTables(files ...*File) Tables {
 				row.Annotations = annotationsOf(h.annotations)
 			}
 			b.owner = i + 1
+			comments := h.comments
 			for i := range h.entries {
 				e := &h.entries[i]
+				comments = b.emitComments(b.owner, 0, comments, e.Position.Line)
 				if decls.superseded(h.key.world, h.key.realm, fileIndex, e) || superseded[descriptionRef{fileIndex, e}] {
 					continue
 				}
 				b.emit(h.entries[i : i+1])
 			}
+			b.emitComments(b.owner, 0, comments, 0)
 			return nil
 		}
-		f.walkHeadings(emitHeading)
+		// Namespace declarations are allocated first, but their comments must
+		// be emitted alongside the headings in each occurrence.
+		for _, world := range f.Worlds {
+			b.emitComments(namespaces[namespaceKey{"world", world.Name, ""}]+1, 0, world.Comments, 0)
+			for _, realm := range world.Realms {
+				b.emitComments(namespaces[namespaceKey{"realm", world.Name, realm.Name}]+1, 0, realm.Comments, 0)
+				realm.walkHeadings(world.Name, emitHeading)
+			}
+		}
 	}
 	return b.Tables
+}
+
+// Emit paragraphs preceding the next entry, or all remaining ones at the end
+// of a scope (beforeLine == 0). One source entry may produce zero or many rows.
+func (b *tableBuilder) emitComments(owner, depth int, comments []Paragraph, beforeLine int) []Paragraph {
+	for len(comments) > 0 && (beforeLine == 0 || comments[0].Position.Line < beforeLine) {
+		b.Comments = append(b.Comments, Comment{
+			OwnerID: owner, Depth: depth, Text: comments[0].Text, AfterStatements: len(b.Statements),
+		})
+		comments = comments[1:]
+	}
+	return comments
 }
 
 // Calls and their selected declaration share an ID even for forward references.
@@ -440,7 +473,7 @@ func (b *tableBuilder) emit(es []Entry) {
 		var row Row
 		row.Metadata = e.Metadata
 		row.Annotations = annotationsOf(e.Annotations)
-		s := Statement{View: e.View, Row: row}
+		s := Statement{ScopeOfApplication: e.ScopeOfApplication, Row: row}
 		switch e.Kind {
 		case "juxtaposition":
 			s.SchemaID = b.builtin["||"]
@@ -507,8 +540,11 @@ func (b *tableBuilder) emit(es []Entry) {
 			}
 			s = b.number(s)
 			b.Statements = append(b.Statements, s)
+			detailDepth := s.Depth + 1
+			comments := e.Comments
 			for i, c := range e.Children {
-				child := Statement{View: c.View, SchemaID: s.SchemaID}
+				comments = b.emitComments(s.OwnerID, detailDepth, comments, c.Position.Line)
+				child := Statement{ScopeOfApplication: c.ScopeOfApplication, SchemaID: s.SchemaID, Depth: detailDepth}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
 				if c.RightRelation != nil {
 					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
@@ -519,6 +555,7 @@ func (b *tableBuilder) emit(es []Entry) {
 				refs[i] = Element{Type: "statement", StatementID: child.ID}
 				b.Statements = append(b.Statements, child)
 			}
+			b.emitComments(s.OwnerID, detailDepth, comments, 0)
 			continue
 		case "relation":
 			s.Emphasis = e.Emphasis

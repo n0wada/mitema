@@ -14,6 +14,7 @@ type heading struct {
 	meta        []Metadata
 	annotations []Annotation
 	entries     []Entry
+	comments    []Paragraph
 }
 
 func (h heading) hasInfo() bool {
@@ -34,13 +35,13 @@ func (f *File) walkHeadings(visit func(heading) error) error {
 func (r *Realm) walkHeadings(world string, visit func(heading) error) error {
 	for _, t := range r.Themes {
 		key := headingKey{world: world, realm: r.Name, theme: t.Name}
-		if err := visit(heading{key, nil, t.Position, t.Metadata, t.Annotations, t.Entries}); err != nil {
+		if err := visit(heading{key, nil, t.Position, t.Metadata, t.Annotations, t.Entries, t.Comments}); err != nil {
 			return err
 		}
 		for _, s := range t.Sections {
 			// Quote components separately so literal dots never split a name.
 			key.path = fmt.Sprintf("%q", s.Path.Parts)
-			if err := visit(heading{key, s.Path.Parts, s.Position, s.Metadata, s.Annotations, s.Entries}); err != nil {
+			if err := visit(heading{key, s.Path.Parts, s.Position, s.Metadata, s.Annotations, s.Entries, s.Comments}); err != nil {
 				return err
 			}
 		}
@@ -148,7 +149,7 @@ func (s Scope) Entries(files ...*File) []*Entry {
 				continue
 			}
 			if len(files) > 1 && isDescription(entries[i]) {
-				k := [2]string{termKey(entries[i].Left), entries[i].View}
+				k := [2]string{termKey(entries[i].Left), entries[i].ScopeOfApplication}
 				if prev, ok := last[k]; ok {
 					result[prev] = nil
 				}

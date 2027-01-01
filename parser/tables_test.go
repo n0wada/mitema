@@ -652,8 +652,8 @@ func TestMappingBlockNote(t *testing.T) {
     #mapping ## first
     ## second
     C -> D ## child
-} ^V`).Statements
-	if len(rows) != 2 || rows[1].Note != "child" || rows[0].Note != "first\nsecond" || !slices.Equal(rows[0].Tags, []string{"mapping"}) || rows[0].View != "V" {
+} --V`).Statements
+	if len(rows) != 2 || rows[1].Note != "child" || rows[0].Note != "first\nsecond" || !slices.Equal(rows[0].Tags, []string{"mapping"}) || rows[0].ScopeOfApplication != "V" {
 		t.Fatal(rows)
 	}
 }

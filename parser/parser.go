@@ -9,6 +9,13 @@ import (
 
 // Position identifies a location in the input (lines and columns start at one).
 type Position struct{ Line, Column int }
+
+// Paragraph is one two-space comment, with the indentation removed from each line.
+type Paragraph struct {
+	Position Position
+	Text     string
+}
+
 type Annotation struct {
 	Tags     []string // Tag names in source order, without their leading #.
 	Text     *string  // nil without ##. A bare ## points to an empty string.
@@ -100,11 +107,12 @@ type ArgumentDefinition struct {
 
 const worldMarker = "----"
 const realmMarker = "==="
+const scopeMarker = "--"
 
-// Entry represents one source statement. A define stores prose in Description
+// Entry represents one source statement. A define stores its definition in Description
 // and body expressions in Children.
 type Entry struct {
-	View               string   // Unscoped viewpoint, empty when omitted.
+	ScopeOfApplication string   // Name after --, empty when omitted.
 	Pair               *[2]Cell // Left and right cells of a juxtaposition.
 	Emphasis           Emphasis // Whole relation only. A standalone call keeps its emphasis on the atom.
 	Signature          *Atom
@@ -114,13 +122,14 @@ type Entry struct {
 	Metadata           []Metadata
 	Annotations        []Annotation
 	Left               Term           // Definitions, standalone calls and term mappings. Relations use Relation.Terms[0].
-	Description        string         // Description after = or prose directly inside define.
+	Description        string         // Description after = or comments directly inside define.
 	SynonymPaths       []Name         // Nonempty only for a synonym definition.
 	SynonymAnnotations [][]Annotation // Indexed by occurrence in SynonymPaths.
 	Relation           *Relation
 	Right              Term
 	RightRelation      *Relation
 	Children           []Entry
+	Comments           []Paragraph // Inside a mapping block, separate from its details.
 	Position           Position
 }
 type Section struct {
@@ -128,6 +137,7 @@ type Section struct {
 	Path        Name
 	Metadata    []Metadata
 	Annotations []Annotation
+	Comments    []Paragraph
 	Entries     []Entry
 }
 
@@ -137,6 +147,7 @@ type Theme struct {
 	Name        string
 	Metadata    []Metadata
 	Annotations []Annotation
+	Comments    []Paragraph
 	Entries     []Entry
 	Sections    []Section
 }
@@ -146,6 +157,7 @@ type Realm struct {
 	Opens       []Open
 	Name        string // Empty for the unnamed realm.
 	Annotations []Annotation
+	Comments    []Paragraph
 	Themes      []Theme
 }
 
@@ -153,6 +165,7 @@ type Realm struct {
 type World struct {
 	Name        string
 	Annotations []Annotation
+	Comments    []Paragraph
 	Realms      []Realm
 }
 
@@ -225,7 +238,7 @@ func (p *parser) skipSpace() {
 func (p *parser) scanWord() {
 	for p.off < len(p.src) {
 		r, n := utf8.DecodeRuneInString(p.src[p.off:])
-		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,/+?:=@^\"#<>-|~", r) {
+		if r == ' ' || r == '\t' || r == '\r' || r == '\n' || strings.ContainsRune("*[](){}.,/+?:=@\"#<>-|~", r) {
 			break
 		}
 		p.advance(n)
@@ -393,14 +406,14 @@ func (p *parser) scanAfter(prev token) error {
 			}
 		}
 	}
-	for _, op := range []string{"~>", "[[", "]]", "??", "-->", "==>", "-[", "=[", "<>", "->", "=>", "::", ":=", ":>"} {
+	for _, op := range []string{"~>", "[[", "]]", "??", "-->", scopeMarker, "==>", "-[", "=[", "<>", "->", "=>", "::", ":=", ":>"} {
 		if strings.HasPrefix(p.src[start:], op) {
 			p.advance(len(op))
 			p.tok = token{text: op, kind: "symbol", pos: pos, end: p.off}
 			return nil
 		}
 	}
-	if strings.ContainsRune("[](){}.,/+-?:=@^\"<>|~", rune(c)) {
+	if strings.ContainsRune("[](){}.,/+-?:=@\"<>|~", rune(c)) {
 		p.advance(1)
 		p.tok = token{text: string(c), kind: "symbol", pos: pos, end: p.off}
 		return nil
@@ -1040,6 +1053,14 @@ func (p *parser) synonymList() ([]Name, [][]Annotation, error) {
 	return paths, annotations, nil
 }
 
+// Descriptions and juxtaposition cells bypass the lexer. Only a run of
+// exactly two hyphens can introduce a scope of application. Keep --> and ---- intact.
+func startsScopeMarker(src string, at int) bool {
+	s := src[at:]
+	return strings.HasPrefix(s, scopeMarker) && (at == 0 || src[at-1] != '-') &&
+		!strings.HasPrefix(s, "---") && !strings.HasPrefix(s, "-->")
+}
+
 func (p *parser) definitionText() (string, error) {
 	if p.off == len(p.src) {
 		return "", p.errorf("説明が必要です")
@@ -1053,7 +1074,7 @@ func (p *parser) definitionText() (string, error) {
 			return "", err
 		}
 	}
-	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' && p.src[p.off] != '^' {
+	for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' && p.src[p.off] != '#' && !startsScopeMarker(p.src, p.off) {
 		_, n := utf8.DecodeRuneInString(p.src[p.off:])
 		p.advance(n)
 	}
@@ -1063,8 +1084,8 @@ func (p *parser) definitionText() (string, error) {
 	}
 	return s, p.scan()
 }
-func (p *parser) view(e *Entry) error {
-	if e.Kind == "define" || p.tok.syntax() != "^" {
+func (p *parser) readScopeOfApplication(e *Entry) error {
+	if e.Kind == "define" || p.tok.syntax() != scopeMarker {
 		return nil
 	}
 	if err := p.next(); err != nil {
@@ -1074,7 +1095,7 @@ func (p *parser) view(e *Entry) error {
 	if err != nil {
 		return err
 	}
-	e.View = name
+	e.ScopeOfApplication = name
 	return nil
 }
 
@@ -1226,9 +1247,8 @@ func (p *parser) metadata() (Metadata, error) {
 	return m, e
 }
 
-// At a statement boundary only, exactly two ASCII spaces introduce prose.
+// At a statement boundary only, exactly two ASCII spaces introduce a comment.
 // Keep a slice of the source and leave the final newline for annotation handling.
-// Only a define needs the paragraph's indentation and line endings normalized.
 func (p *parser) scanProse() bool {
 	src := p.src[p.off:]
 	end := p.off
@@ -1364,12 +1384,24 @@ func Parse(src string) (*File, error) {
 			if len(meta) > 0 {
 				return nil, p.errorf("コメントにメタデータは付けられません")
 			}
-			if block != nil && block.Kind == "define" {
+			text := strings.ReplaceAll(p.tok.text, "\r\n", "\n")
+			para := Paragraph{Position: p.tok.pos, Text: strings.ReplaceAll(text, "\n  ", "\n")}
+			switch {
+			case block != nil && block.Kind == "define":
 				if block.Description != "" {
 					block.Description += "\n\n"
 				}
-				text := strings.ReplaceAll(p.tok.text, "\r\n", "\n")
-				block.Description += strings.ReplaceAll(text, "\n  ", "\n")
+				block.Description += para.Text
+			case block != nil:
+				block.Comments = append(block.Comments, para)
+			case sec != nil:
+				sec.Comments = append(sec.Comments, para)
+			case theme != nil:
+				theme.Comments = append(theme.Comments, para)
+			case sawWorldMarker && !sawRealmMarker:
+				world.Comments = append(world.Comments, para)
+			default:
+				realm.Comments = append(realm.Comments, para)
 			}
 			paragraphs = append(paragraphs, lineSpan{firstLine, p.line})
 			if err := p.next(); err != nil {
@@ -1413,9 +1445,11 @@ func Parse(src string) (*File, error) {
 			if block != nil || len(meta) > 0 {
 				return nil, p.errorf("この位置にワールドやレルムの宣言は置けません")
 			}
+			// An introductory comment belongs to the initial unnamed realm.
+			usedRealm := sawRealmMarker || theme != nil || len(realm.Opens) > 0 || len(realm.Comments) > 0
 			openingWorld := p.tok.kind == "world"
 			if openingWorld {
-				if sawWorldMarker || sawRealmMarker || theme != nil || len(realm.Opens) > 0 {
+				if sawWorldMarker || usedRealm {
 					f.Worlds = append(f.Worlds, World{Realms: []Realm{{}}})
 					world = &f.Worlds[len(f.Worlds)-1]
 				}
@@ -1423,7 +1457,7 @@ func Parse(src string) (*File, error) {
 				realm = &world.Realms[0]
 				sawWorldMarker, sawRealmMarker = true, false
 			} else {
-				if sawRealmMarker || theme != nil || len(realm.Opens) > 0 {
+				if usedRealm {
 					world.Realms = append(world.Realms, Realm{})
 					realm = &world.Realms[len(world.Realms)-1]
 				}
@@ -1493,7 +1527,7 @@ func Parse(src string) (*File, error) {
 			if e := p.next(); e != nil {
 				return nil, e
 			}
-			if e := p.view(block); e != nil {
+			if e := p.readScopeOfApplication(block); e != nil {
 				return nil, e
 			}
 			if p.tok.kind == "comment" {
@@ -1552,14 +1586,14 @@ func Parse(src string) (*File, error) {
 		if e != nil {
 			return nil, e
 		}
-		if e = p.view(&entry); e != nil {
+		if e = p.readScopeOfApplication(&entry); e != nil {
 			return nil, e
 		}
 		entry.Metadata = meta
 		lastLine := p.tok.pos.Line
 		meta = nil
 
-		opens := (entry.Kind == "define" || entry.Kind == "mapping") && entry.View == "" && p.tok.syntax() == "{"
+		opens := (entry.Kind == "define" || entry.Kind == "mapping") && entry.ScopeOfApplication == "" && p.tok.syntax() == "{"
 		if opens {
 			if entry.Kind == "mapping" && entry.RightRelation != nil {
 				return nil, p.errorf("この対応にはブロックを置けません")
@@ -1578,7 +1612,10 @@ func Parse(src string) (*File, error) {
 			return nil, e
 		}
 		if isDescription(entry) {
-			key := descriptionKey{world: world.Name, realm: realm.Name, theme: theme.Name, term: termKey(entry.Left), view: entry.View}
+			key := descriptionKey{
+				world: world.Name, realm: realm.Name, theme: theme.Name,
+				term: termKey(entry.Left), scopeOfApplication: entry.ScopeOfApplication,
+			}
 			if sec != nil {
 				key.path = fmt.Sprintf("%q", sec.Path.Parts)
 			}

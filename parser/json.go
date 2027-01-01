@@ -1,16 +1,19 @@
 package mitema
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // MarshalJSON encodes the interchange format in SPEC section 10. Keep this
 // projection local to Tables: description keys also marshal Element directly.
 func (t Tables) MarshalJSON() ([]byte, error) {
 	out := struct {
 		Declarations []jsonDeclaration `json:"declarations"`
-		Statements   []jsonStatement   `json:"statements"`
+		Statements   []any             `json:"statements"` // jsonStatement or jsonComment
 	}{
 		Declarations: make([]jsonDeclaration, len(t.Declarations)),
-		Statements:   make([]jsonStatement, len(t.Statements)),
+		Statements:   make([]any, 0, len(t.Statements)+len(t.Comments)),
 	}
 	for i, s := range t.Declarations {
 		out.Declarations[i] = jsonDeclaration{
@@ -21,14 +24,34 @@ func (t Tables) MarshalJSON() ([]byte, error) {
 			Note: s.Note, Like: s.Like,
 		}
 	}
-	for i, s := range t.Statements {
-		out.Statements[i] = jsonStatement{
-			View: s.View, ID: s.ID, SchemaID: s.SchemaID, OwnerID: s.OwnerID,
-			Elements: jsonElements(s.Elements), Emphasis: s.Emphasis,
-			Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Note: s.Note,
+	next := 0
+	appendStatements := func(end int) {
+		for _, s := range t.Statements[next:end] {
+			out.Statements = append(out.Statements, jsonStatement{
+				ID: s.ID, SchemaID: s.SchemaID, OwnerID: s.OwnerID, Depth: s.Depth,
+				ScopeOfApplication: s.ScopeOfApplication,
+				Elements:           jsonElements(s.Elements), Emphasis: s.Emphasis,
+				Metadata: jsonMetadataList(s.Metadata), Tags: jsonStrings(s.Tags), Note: s.Note,
+			})
 		}
+		next = end
 	}
+	for i, c := range t.Comments {
+		if c.OwnerID <= 0 || c.AfterStatements < next || c.AfterStatements > len(t.Statements) {
+			return nil, fmt.Errorf("invalid owner or position for comment %d", i+1)
+		}
+		appendStatements(c.AfterStatements)
+		out.Statements = append(out.Statements, jsonComment{Type: "comment", OwnerID: c.OwnerID, Depth: c.Depth, Text: c.Text})
+	}
+	appendStatements(len(t.Statements))
 	return json.Marshal(out)
+}
+
+type jsonComment struct {
+	Type    string `json:"type"`
+	OwnerID int    `json:"owner_id"`
+	Depth   int    `json:"depth"`
+	Text    string `json:"text"`
 }
 
 type jsonDeclaration struct {
@@ -48,15 +71,16 @@ type jsonDeclaration struct {
 }
 
 type jsonStatement struct {
-	View     string         `json:"view,omitempty"`
-	ID       int            `json:"id"`
-	SchemaID int            `json:"schema_id"`
-	OwnerID  int            `json:"owner_id"`
-	Elements []jsonElement  `json:"elements"`
-	Emphasis Emphasis       `json:"emphasis"`
-	Metadata []jsonMetadata `json:"metadata"`
-	Tags     []string       `json:"tags"`
-	Note     string         `json:"note"`
+	ScopeOfApplication string         `json:"scope_of_application,omitempty"`
+	ID                 int            `json:"id"`
+	SchemaID           int            `json:"schema_id"`
+	OwnerID            int            `json:"owner_id"`
+	Depth              int            `json:"depth"`
+	Elements           []jsonElement  `json:"elements"`
+	Emphasis           Emphasis       `json:"emphasis"`
+	Metadata           []jsonMetadata `json:"metadata"`
+	Tags               []string       `json:"tags"`
+	Note               string         `json:"note"`
 }
 
 func jsonStrings(values []string) []string {

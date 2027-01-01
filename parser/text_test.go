@@ -18,13 +18,34 @@ func TestSourceComments(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
+		if len(f.Worlds) != 2 || f.Worlds[0].Name != "" || f.Worlds[1].Name != "W" {
+			t.Fatalf("missing initial unnamed world: %+v", f.Worlds)
+		}
+		es := f.Worlds[1].Realms[0].Themes[0].Sections[0].Entries
 		if len(es) != 1 || es[0].Position != (Position{12, 1}) || len(f.Annotations) != 2 || f.source != src {
 			t.Fatal(es)
 		}
 		tables := f.Tables()
 		if len(tables.Statements) != 1 || tables.Statements[0].Note != "note" {
 			t.Fatal(tables.Statements)
+		}
+		want := []struct{ kind, name, text string }{
+			{"realm", "", "A -> B\n|| \""},
+			{"world", "W", "A = B"},
+			{"realm", "R", "define F()"},
+			{"theme", "T", "[S]"},
+			{"section", "S", "'a' || b ## literal\nmore prose"},
+			{"section", "S", "A -> B"},
+			{"section", "S", "more prose"},
+		}
+		if len(tables.Comments) != len(want) {
+			t.Fatal(tables.Comments)
+		}
+		for i, c := range tables.Comments {
+			d := tables.Declarations[c.OwnerID-1]
+			if d.Kind != want[i].kind || d.Name != want[i].name || c.Text != want[i].text {
+				t.Fatalf("comment %d: %+v, owner %+v", i, c, d)
+			}
 		}
 		for _, d := range tables.Declarations {
 			if d.Kind == "builtin" {
@@ -36,7 +57,7 @@ func TestSourceComments(t *testing.T) {
 			}
 		}
 		data, err := json.Marshal(tables)
-		if err != nil || strings.Contains(string(data), "literal") || strings.Contains(string(data), `"description":`) || !strings.Contains(string(data), `"note":"左辺から右辺への意味のつながりを表す。"`) {
+		if err != nil || !strings.Contains(string(data), "literal") || strings.Contains(string(data), `"description":`) || !strings.Contains(string(data), `"note":"左辺から右辺への意味のつながりを表す。"`) {
 			t.Fatal(err, string(data))
 		}
 	}
@@ -212,9 +233,14 @@ Text(Z)`, "\n", nl))
 		if d.Name != "Text" || d.Kind != "schema" || d.Note != want || len(d.Tags) != 1 || d.Tags[0] != "example" || rows[4].Note != "" {
 			t.Fatal(d)
 		}
-		for _, r := range rows[:4] {
-			if r.OwnerID != d.ID {
-				t.Fatal(r)
+		if len(tables.Comments) != 2 ||
+			tables.Comments[0] != (Comment{OwnerID: d.ID, Depth: 1, Text: "mapping comment", AfterStatements: 1}) ||
+			tables.Comments[1] != (Comment{OwnerID: d.ID, Depth: 1, Text: "another comment", AfterStatements: 2}) {
+			t.Fatal(tables.Comments)
+		}
+		for i, depth := range []int{0, 1, 1, 0, 0} {
+			if rows[i].Depth != depth || (i < 4 && rows[i].OwnerID != d.ID) {
+				t.Fatal(rows[i])
 			}
 		}
 		refs := rows[0].Elements[2].Elements
@@ -293,6 +319,10 @@ func TestProseAfterReplacingDescriptions(t *testing.T) {
 		es := f.Worlds[0].Realms[0].Themes[0].Entries
 		if len(es) != 2 || !strings.Contains(f.source, "First."+nl+nl+"  Second.") {
 			t.Fatalf("lost paragraph boundary: %q", f.source)
+		}
+		comments := f.Tables().Comments
+		if len(comments) != 2 || comments[0].Text != "First." || comments[1].Text != "Second." || comments[1].AfterStatements != 0 {
+			t.Fatal(comments)
 		}
 	}
 }

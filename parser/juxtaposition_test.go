@@ -28,14 +28,14 @@ func TestJuxtapositionInDefine(t *testing.T) {
 [[T]]
 define F(X -> Y, Z = [alias], W) {
     X -> Y
-    "左 || 右" || X -> S::G(Y, Z, W, alias) ^view ## note
+    "左 || 右" || X -> S::G(Y, Z, W, alias) --lesson ## note
 }`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tables := f.Tables()
 	row := tables.Statements[1]
-	if row.Elements[0].Value != "左 || 右" || row.View != "view" || row.Note != "note" {
+	if row.Elements[0].Value != "左 || 右" || row.ScopeOfApplication != "lesson" || row.Note != "note" {
 		t.Fatal(row)
 	}
 	terms := row.Elements[1].Elements

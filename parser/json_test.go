@@ -104,6 +104,127 @@ func TestJSONEmptyTables(t *testing.T) {
 	}
 }
 
+func TestJSONCommentsOnly(t *testing.T) {
+	tables := parseTables(t, "  intro\n\n  intro")
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	if len(rows) != 2 || !reflect.DeepEqual(rows[0], rows[1]) {
+		t.Fatal(rows)
+	}
+	owner := int(rows[0].(map[string]any)["owner_id"].(float64))
+	if d := tables.Declarations[owner-1]; d.Kind != "realm" || d.World != "" || d.Realm != "" {
+		t.Fatal(d)
+	}
+	tables.Comments[0].OwnerID = 0
+	if _, err := json.Marshal(tables); err == nil {
+		t.Fatal("accepted a comment without an owner")
+	}
+}
+
+func TestJSONCommentOrder(t *testing.T) {
+	const source = "[[T]]\n[S]\n  first  \r\n  second\t\r\n\n  first\n" +
+		"A -> B -> C ## chain\n  after chain\n" +
+		"A ~> B {\n  before\n    X -> Y\n  between\n    U -> V\n  after\n}\n" +
+		"  outside\nA -> D\n  last"
+	tables := parseTables(t, source)
+	plain := parseTables(t, "[[T]]\n[S]\nA -> B -> C ## chain\nA ~> B {\n    X -> Y\n    U -> V\n}\nA -> D")
+	if !reflect.DeepEqual(tables.Statements, plain.Statements) || !reflect.DeepEqual(tables.Declarations, plain.Declarations) {
+		t.Fatal("comments changed statements, references or declarations")
+	}
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := decodeJSON(t, data).(map[string]any)
+	rows := root["statements"].([]any)
+	want := []struct {
+		text  string // Empty for a Statement.
+		depth int
+	}{
+		{"first  \nsecond\t", 0}, {"first", 0},
+		{"", 0}, {"", 0}, {"", 0}, {"after chain", 0},
+		{"", 0}, {"before", 1}, {"", 1}, {"between", 1}, {"", 1}, {"after", 1},
+		{"outside", 0}, {"", 0}, {"last", 0},
+	}
+	if len(root) != 2 || len(rows) != len(want) {
+		t.Fatal(string(data))
+	}
+	owner := float64(plain.Statements[0].OwnerID)
+	id := 0
+	for i, expected := range want {
+		row := rows[i].(map[string]any)
+		if row["depth"] != float64(expected.depth) || row["owner_id"] != owner {
+			t.Fatalf("wrong depth or owner at %d: %v", i, row)
+		}
+		if expected.text == "" {
+			id++
+			if row["id"] != float64(id) || row["type"] != nil {
+				t.Fatalf("expected statement %d at %d: %v", id, i, row)
+			}
+		} else if len(row) != 4 || row["type"] != "comment" || row["text"] != expected.text {
+			t.Fatalf("comment at %d: %v", i, row)
+		}
+	}
+}
+
+func TestDepthInReopenedSection(t *testing.T) {
+	tables := parseTables(t, "[[T]]\n[S.Sub]\nA ~> B {\n  same\n}\n  same\n[S.Sub]\n    C -> D")
+	rows, comments := tables.Statements, tables.Comments
+	if len(rows) != 2 || len(comments) != 2 || len(rows[0].Elements[2].Elements) != 0 {
+		t.Fatal(rows, comments)
+	}
+	owner := rows[0].OwnerID
+	if rows[1].OwnerID != owner || rows[0].Depth != 0 || rows[1].Depth != 0 {
+		t.Fatal(rows)
+	}
+	for i, depth := range []int{1, 0} {
+		if comments[i] != (mitema.Comment{OwnerID: owner, Depth: depth, Text: "same", AfterStatements: 1}) {
+			t.Fatal(comments)
+		}
+	}
+}
+
+func TestCommentsAcrossFiles(t *testing.T) {
+	var files []*mitema.File
+	for _, src := range []string{
+		"  preamble\n=== R\n[[T]]\nA = old\n  kept\ndefine F() {\nX ~> Y {\n  discarded\n}\n}\nA -> B",
+		"=== R\n  next file\n[[T]]\n  kept\nA = new\ndefine F() {\n  definition\n}\n---- W\n  world\n=== S\n  realm",
+	} {
+		f, err := mitema.Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	tables, err := mitema.BuildTables(files...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		kind, name, text string
+		after            int
+	}{
+		{"realm", "", "preamble", 0},
+		{"theme", "T", "kept", 0},
+		{"realm", "R", "next file", 1},
+		{"theme", "T", "kept", 1},
+		{"world", "W", "world", 2},
+		{"realm", "S", "realm", 2},
+	}
+	if len(tables.Comments) != len(want) || len(tables.Statements) != 2 {
+		t.Fatal(tables.Comments, tables.Statements)
+	}
+	for i, c := range tables.Comments {
+		d := tables.Declarations[c.OwnerID-1]
+		if d.Kind != want[i].kind || d.Name != want[i].name || c.Text != want[i].text || c.AfterStatements != want[i].after || c.Depth != 0 {
+			t.Fatalf("comment %d: %+v, owner %+v", i, c, d)
+		}
+	}
+}
+
 func TestJSONNestedElements(t *testing.T) {
 	tables := parseTables(t, `[[T]]
 @important #review

@@ -77,8 +77,8 @@ North Wind -[blows at]-> traveler
 Sun -[warms]-> traveler
 
 [Outcome]
-traveler =[strong wind]=> clutched his cloak ^North Wind
-traveler =[sunlight]=> took off his cloak ^Sun
+traveler =[strong wind]=> clutched his cloak --North Wind
+traveler =[sunlight]=> took off his cloak --Sun
 
 [Moral]
   The harder the North Wind tried to blow off the traveler’s cloak, the tighter the traveler gripped the collar.
@@ -86,6 +86,10 @@ traveler =[sunlight]=> took off his cloak ^Sun
 pressure -> resistance
 warmth -> voluntary action
 ```
+
+In `[Outcome]`, `--North Wind` and `--Sun` set the **scope of application** of each statement. They tell us which contestant’s turn the traveler’s reaction belongs to.
+
+The two lines indented by two spaces under `[Moral]` form one comment. In the JSON `statements` array, this `Comment` precedes the two relations.
 
 ## Specification, parser and license
 

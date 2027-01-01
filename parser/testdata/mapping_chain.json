@@ -107,6 +107,7 @@
       "id": 1,
       "schema_id": 2,
       "owner_id": 1,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -135,6 +136,7 @@
       "id": 2,
       "schema_id": 2,
       "owner_id": 1,
+      "depth": 1,
       "elements": [
         {
           "type": "name",
@@ -154,6 +156,7 @@
       "id": 3,
       "schema_id": 3,
       "owner_id": 1,
+      "depth": 0,
       "elements": [
         {
           "type": "name",
@@ -172,6 +175,7 @@
       "id": 4,
       "schema_id": 5,
       "owner_id": 1,
+      "depth": 0,
       "elements": [
         {
           "type": "unknown"
@@ -191,6 +195,7 @@
       "id": 5,
       "schema_id": 4,
       "owner_id": 1,
+      "depth": 0,
       "elements": [
         {
           "type": "statement",

@@ -198,7 +198,7 @@ func TestAnnotationOwnership(t *testing.T) {
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
-	for _, block := range []string{"define F(X) {\n}", "    A ~> B {\n    C -> D\n}", "    A ~> B {\n    C -> D\n} ^V"} {
+	for _, block := range []string{"define F(X) {\n}", "    A ~> B {\n    C -> D\n}", "    A ~> B {\n    C -> D\n} --V"} {
 		for _, suffix := range []string{" ## note", " #tag", "\n## note", "\n#tag"} {
 			if _, err := Parse("[[T]]\n" + block + suffix); err == nil {
 				t.Errorf("accepted %q", block+suffix)

@@ -100,7 +100,7 @@ coercion | persuasion  ## Coercion and persuasion are two ways of influencing so
 
 ["-> Semantic association"]
 ## Record what the left term means in context or brings to mind. Compare the dove and the broken clock with the next section.
-removing the cloak -> victory ^Sun  ## The Sun gets the traveler to remove the cloak and wins under the rules of the contest.
+removing the cloak -> victory --Sun  ## The Sun gets the traveler to remove the cloak and wins under the rules of the contest.
 draw -> one point  ## In this tournament each team earns one point for a draw.
 dove -> peace  ## Seeing a dove brings peace to mind.
 broken clock -> attachment to the past  ## A broken clock makes me think of holding on to the past.
@@ -463,7 +463,7 @@ night sky =[dawn]=> dawn sky x=[sunrise]=> blue sky  ## Only the second transfor
 
 [Four negative arrows]
 draw x-> victory  ## In this tournament a draw does not count as a win.
-removing the cloak x=> victory ^Sun  ## The act wins the contest but does not symbolize victory in this reading.
+removing the cloak x=> victory --Sun  ## The act wins the contest but does not symbolize victory in this reading.
 Taro x--> Hanako  ## Deny the link from Taro to Hanako in the diagram.
 pupa x==> butterfly  ## The pupa did not become a butterfly.
 
@@ -535,17 +535,21 @@ define contest(winner, loser) {
 }
 
 @topic(contest)
-["^ Viewpoints"]
-## A viewpoint needs no declaration. Put one before any trailing tags or notes.
-removing the cloak -> victory ^Sun #outcome ## The Sun wins.
-removing the cloak -> defeat ^North Wind
-removing the cloak -> comfort ^traveler
-removing the cloak -> end of the contest  ## No viewpoint specified.
-strong wind -> cold -> cloak ^traveler  ## The chain and each edge share the view.
-contest(Sun, North Wind) ^narrator
-cloak = protection from the cold ^traveler
-cloak = obstacle to victory ^North Wind  ## Both descriptions remain because the views differ.
-"wind^2" -> strong wind ^"audience.front"  ## Quote literal punctuation in names.
+["-- Scope of Application"]
+## The scope of application specifies who or what a statement applies to, or the context in which it holds. The name needs no declaration. Put it once before any trailing tags or notes.
+removing the cloak -> victory --Sun #outcome ## The Sun wins.
+removing the cloak -> defeat --North Wind
+removing the cloak -> comfort --traveler
+removing the cloak -> end of the contest  ## No scope of application specified.
+strong wind -> cold -> cloak --traveler  ## The chain and its links share the same scope of application.
+contest(Sun, North Wind) --narrator
+cloak = protection from the cold --traveler
+cloak = obstacle to victory --North Wind  ## Both descriptions remain because their scopes of application differ.
+wind^2 -> strong wind --"audience.front"  ## Quote a scope of application name containing a period.
+
+[[West wind and ships]]
+west wind -> tailwind --eastbound ship
+west wind -> headwind --westbound ship
 
 === Theater
 [[Cast list]]
@@ -562,10 +566,10 @@ open Fables.Theater
 Source::contest(Sun, North Wind)  ## Apply a schema through the alias.
 Theater::play(Mio, Sun)  ## Without as, use the realm name.
 Source::The North Wind and the Sun ~> Shadow play {
-  ## The view after the brace belongs to the mapping as a whole.
-    Sun -> round lamp ^lighting designer
-    North Wind -> whistle ^sound designer
-} ^director
+  ## The name after the closing brace sets the scope of application for the whole mapping.
+    Sun -> round lamp --lighting designer
+    North Wind -> whistle --sound designer
+} --director
 define duet(senior, junior) like Source::The North Wind and the Sun.contest {
     senior -[gives the spotlight to]-> junior
 }
