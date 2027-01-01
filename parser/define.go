@@ -7,22 +7,33 @@ import (
 	"strings"
 )
 
-func plainName(t Term) string {
-	if t.List || len(t.Items) != 1 || t.Items[0].Uncertainty != NoUncertainty || len(t.Items[0].Atoms) != 1 {
-		return ""
+// nameAtom recognizes a single name, including qualified and marked names.
+func nameAtom(t Term) *Atom {
+	if t.List || len(t.Items) != 1 || len(t.Items[0].Atoms) != 1 {
+		return nil
 	}
-	a := t.Items[0].Atoms[0]
-	if a.Arguments != nil || !a.Name.simple() {
+	a := &t.Items[0].Atoms[0]
+	if a.Arguments != nil || len(a.Name.Parts) == 0 {
+		return nil
+	}
+	return a
+}
+
+func plainName(t Term) string {
+	a := nameAtom(t)
+	if a == nil || !a.Name.simple() || t.Items[0].Uncertainty != NoUncertainty {
 		return ""
 	}
 	return a.Name.Parts[0]
 }
 
-func termArgument(t Term) Argument {
-	if n := plainName(t); n != "" {
-		return Argument{Name: n, Emphasis: t.Items[0].Atoms[0].Emphasis}
+// Report qualified names so direct arguments can reject a marker on them.
+func termArgument(t Term) (arg Argument, qualifiedName bool) {
+	a := nameAtom(t)
+	if a != nil && a.Name.simple() {
+		return Argument{Name: a.Name.Parts[0], Emphasis: a.Emphasis, Uncertainty: t.Items[0].Uncertainty}, false
 	}
-	return Argument{Term: &t}
+	return Argument{Term: &t}, a != nil
 }
 
 // A direct '=' names a call argument. In a signature or an extra pair
@@ -132,10 +143,8 @@ func (p *parser) argumentValue(pattern bool) (Argument, error) {
 		if err != nil {
 			return Argument{}, err
 		}
-		desc, path := singleSynonym(paths)
 		return Argument{Definition: &ArgumentDefinition{
-			Left: left, Description: desc, SynonymPath: path,
-			SynonymPaths: paths, SynonymAnnotations: annotations,
+			Left: left, SynonymPaths: paths, SynonymAnnotations: annotations,
 		}}, nil
 	}
 	if isOp(p.tok.syntax()) {
@@ -149,20 +158,14 @@ func (p *parser) directArgument(left Term) (Argument, error) {
 	if left.List && left.hasUncertainItem() {
 		return Argument{}, p.errorf("直接の引数のリスト内に ? は付けられません")
 	}
-	if !left.List && left.Items[0].Uncertainty != NoUncertainty {
-		if len(left.Items[0].Atoms) > 1 || left.Items[0].Atoms[0].Arguments != nil || len(left.Items[0].Atoms[0].Name.Parts) == 0 {
-			return Argument{Term: &left, Uncertainty: left.Items[0].Uncertainty}, nil
-		}
-		atom := left.Items[0].Atoms[0]
-		if !atom.Name.simple() {
-			return Argument{}, p.errorf("引数の ? は名前に付けてください")
-		}
-		return Argument{Name: atom.Name.Parts[0], Uncertainty: left.Items[0].Uncertainty, Emphasis: atom.Emphasis}, nil
-	}
 	if !left.List && left.Items[0].Unknown {
 		return Argument{}, p.errorf("不明の定数を直接の引数にはできません")
 	}
-	return termArgument(left), nil
+	arg, qualifiedName := termArgument(left)
+	if qualifiedName && left.Items[0].Uncertainty != NoUncertainty {
+		return Argument{}, p.errorf("引数の ? は名前に付けてください")
+	}
+	return arg, nil
 }
 
 // Recognize a declaration without reserving the ordinary name in define(A).
@@ -178,6 +181,23 @@ func (p *parser) defineStart() bool {
 	return err == nil && look.tok.syntax() == "("
 }
 
+// A relation pattern introduces one parameter per term. A synonym pattern
+// introduces only the name on its left.
+func (a Argument) parameterNames() []string {
+	switch {
+	case a.Relation != nil:
+		names := make([]string, len(a.Relation.Terms))
+		for i, t := range a.Relation.Terms {
+			names[i] = plainName(t)
+		}
+		return names
+	case a.Definition != nil:
+		return []string{plainName(a.Definition.Left)}
+	default:
+		return []string{a.Name}
+	}
+}
+
 func (p *parser) declaration() (Entry, error) {
 	e := Entry{Kind: "define", Position: p.tok.pos}
 	if err := p.next(); err != nil {
@@ -189,20 +209,10 @@ func (p *parser) declaration() (Entry, error) {
 	}
 	names := make(map[string]bool)
 	for _, arg := range sig.Arguments {
-		var params []string
-		switch {
-		case arg.Relation != nil:
-			for _, t := range arg.Relation.Terms {
-				params = append(params, plainName(t))
-			}
-		case arg.Definition != nil:
-			params = []string{plainName(arg.Definition.Left)}
-		case arg.Uncertainty == NoUncertainty:
-			params = []string{arg.Name}
-		default:
+		if arg.Uncertainty != NoUncertainty || (arg.Term != nil && arg.Term.hasUncertainItem()) {
 			return e, p.errorf("仮引数に ? は付けられません")
 		}
-		for _, n := range params {
+		for _, n := range arg.parameterNames() {
 			if n == "" {
 				return e, p.errorf("見出しの仮引数には名前が必要です")
 			}
@@ -265,7 +275,7 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 				return nil, fmt.Errorf("第%d引数の関係が見出しと一致しません", i+1)
 			}
 			for j, t := range formal.Relation.Terms {
-				bindings[plainName(t)] = termArgument(r.Terms[j])
+				bindings[plainName(t)], _ = termArgument(r.Terms[j])
 			}
 		case formal.Definition != nil:
 			d := actual.Definition
@@ -274,7 +284,7 @@ func (e Entry) Bind(call Atom) (map[string]Argument, error) {
 			}) {
 				return nil, fmt.Errorf("第%d引数の定義が見出しと一致しません", i+1)
 			}
-			bindings[plainName(formal.Definition.Left)] = termArgument(d.Left)
+			bindings[plainName(formal.Definition.Left)], _ = termArgument(d.Left)
 		default:
 			bindings[formal.Name] = actual
 		}

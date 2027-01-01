@@ -7,110 +7,89 @@ import (
 	"testing"
 )
 
-func TestTextParagraphs(t *testing.T) {
+func TestSourceComments(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		src := strings.Join([]string{
-			"[[冬の居間]]", "  窓の外が青くなる。", "[冬の色]",
-			"  赤い実を見つけた。", "  A -> B || C = D ^夜 #赤 ## 本文", "    ## 旅行記から",
-			"  赤い糸を一本。", "  \t", "  赤い糸を一本。",
-			"    ナナカマドの実 -> 織り柄", "  ## 試作", "  '手触り' と \"色", "   余白も残す。",
+			"  A -> B", "  || \"", "---- W", "  A = B", "=== R", "  define F()",
+			"[[T]]", "  [S]", "[S]", "  'a' || b ## literal", "  more prose",
+			"A -> B", "  ## note", "  A -> B", "## detached", "  more prose",
 		}, nl)
 		f, err := Parse(src)
 		if err != nil {
 			t.Fatal(err)
 		}
-		theme := f.Worlds[0].Realms[0].Themes[0]
-		es := theme.Sections[0].Entries
-		if len(es) != 5 || es[0].Kind != "text" || es[0].Position != (Position{4, 3}) ||
-			es[0].Text != "赤い実を見つけた。\nA -> B || C = D ^夜 #赤 ## 本文" ||
-			es[4].Text != "'手触り' と \"色\n 余白も残す。" {
-			t.Fatalf("paragraphs: %+v", es)
+		es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
+		if len(es) != 1 || es[0].Position != (Position{12, 1}) || len(f.Annotations) != 2 || f.source != src {
+			t.Fatal(es)
 		}
 		tables := f.Tables()
-		rows := tables.Statements
-		if len(rows) != 6 || rows[0].OwnerID == rows[1].OwnerID || rows[1].Note != "旅行記から" ||
-			rows[4].Note != "試作" || rows[5].Note != "" || len(f.Annotations) != 2 {
-			t.Fatalf("owners or notes: %+v", rows)
+		if len(tables.Statements) != 1 || tables.Statements[0].Note != "note" {
+			t.Fatal(tables.Statements)
 		}
-		for i, want := range []string{"窓の外が青くなる。", es[0].Text, "赤い糸を一本。", "赤い糸を一本。", "", es[4].Text} {
-			row := rows[i]
-			schema := tables.Declarations[row.SchemaID-1]
-			if i == 4 {
-				if schema.Name != "->" {
-					t.Fatal(schema)
+		for _, d := range tables.Declarations {
+			if d.Kind == "builtin" {
+				if d.Name == "Text" || d.Note == "" {
+					t.Fatal(d)
 				}
-				continue
-			}
-			if schema.Kind != "builtin" || schema.Name != "Text" || len(schema.Elements) != 1 ||
-				schema.Elements[0].Value != "本文" || len(row.Elements) != 1 || row.Elements[0].Type != "text" ||
-				row.Elements[0].Value != want || len(row.Metadata) != 0 {
-				t.Fatalf("row %d: %+v", i, row)
+			} else if d.Note != "" {
+				t.Fatal(d)
 			}
 		}
 		data, err := json.Marshal(tables)
-		if err != nil || strings.Contains(string(data), "context_id") ||
-			!strings.Contains(string(data), `"type":"text","value":"赤い糸を一本。"`) {
-			t.Fatalf("JSON: %v %s", err, data)
+		if err != nil || strings.Contains(string(data), "literal") || strings.Contains(string(data), `"description":`) || !strings.Contains(string(data), `"note":"左辺から右辺を連想する。"`) {
+			t.Fatal(err, string(data))
 		}
+	}
+}
+
+func TestDoubleSlashIsLiteralInProse(t *testing.T) {
+	for _, line := range []string{"// memo", "    // memo"} {
+		if _, err := Parse("[[T]]\n" + line); err == nil {
+			t.Errorf("accepted %q as a comment", line)
+		}
+	}
+	f, err := Parse("[[T]]\ndefine F() {\n  // literal\n  next line\n}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Worlds[0].Realms[0].Themes[0].Entries[0].Description; got != "// literal\nnext line" {
+		t.Fatalf("description: %q", got)
 	}
 }
 
 func TestStatementIndentation(t *testing.T) {
-	for _, nl := range []string{"\n", "\r\n"} {
-		for _, gap := range []string{nl, nl + nl} {
-			src := strings.Join([]string{
-				"[[T]]", "[S]", "  A -> B", "    A -> B", "  F(X)", "    F(X)",
-				"  A = B", "    A = B", "  A || B", "    A || B", "  End.",
-			}, gap)
+	for _, prefix := range []string{"", " ", "  ", "   ", "    ", "\t", "  \t"} {
+		for _, gap := range []string{"\n", "\n\n", "\r\n", "\r\n\r\n"} {
+			lines := []string{"A -> B", "F(X)", "A = B", "A || B", "A ~> B"}
+			src := "[[T]]" + gap + prefix + strings.Join(lines, gap+prefix)
 			f, err := Parse(src)
 			if err != nil {
-				t.Fatal(err)
+				t.Fatalf("%q: %v", src, err)
 			}
-			es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
-			want := []string{"text", "relation", "text", "application", "text", "definition", "text", "juxtaposition", "text"}
-			if len(es) != len(want) {
+			es := f.Worlds[0].Realms[0].Themes[0].Entries
+			if prefix == "  " {
+				if len(es) != 0 {
+					t.Fatal(es)
+				}
+				continue
+			}
+			if len(es) != len(lines) {
 				t.Fatal(es)
 			}
-			for i, kind := range want {
-				column := 5
-				if kind == "text" {
-					column = 3
-				}
-				if es[i].Kind != kind || es[i].Position.Column != column {
-					t.Fatalf("entry %d: %+v", i, es[i])
+			for i, kind := range []string{"relation", "application", "definition", "juxtaposition", "mapping"} {
+				if es[i].Kind != kind || es[i].Position.Column != len(prefix)+1 {
+					t.Fatal(es[i])
 				}
 			}
 		}
-	}
-}
-
-func TestLiteralStatementMarkers(t *testing.T) {
-	f, err := Parse(`[[T]]
-  ---- W
-  === R
-  [S]
-  define F()
-  || empty
-        || empty
-  09:10  青   貸出   原
-    貸出("09:10", 青, 原)`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	if len(es) != 4 || es[0].Text != "---- W\n=== R\n[S]\ndefine F()\n|| empty" ||
-		es[1].Kind != "juxtaposition" || es[1].Pair[0].Raw != "" ||
-		es[2].Text != "09:10  青   貸出   原" || es[3].Kind != "application" {
-		t.Fatal(es)
 	}
 }
 
 func TestInvalidStatementIndentation(t *testing.T) {
 	for _, line := range []string{
-		"A -> B", " A -> B", "\tA -> B", " \t   A -> B", "　A -> B",
-		"F()", "A = B", "A ~> B", "A || B", "    plain prose",
-		"    [[U]]", "    [S]", "    define F()", "    ---- W", "    === R",
-		"define F() {\nA -> B\n}", "    A ~> B {\nX -> Y\n    }",
+		"plain prose", "   plain prose", "    plain prose", "    [[U]]", "    [S]",
+		"    define F()", "    ---- W", "    === R", "@source(x)\n  prose",
+		"define F() {\n    @role\n  text\n}", "A ~> B {\n@role\n  text\n}",
 	} {
 		if _, err := Parse("[[T]]\n" + line); err == nil {
 			t.Errorf("accepted %q", line)
@@ -118,167 +97,191 @@ func TestInvalidStatementIndentation(t *testing.T) {
 	}
 }
 
-func TestTextInsideBlocks(t *testing.T) {
-	f, err := Parse(`[[T]]
-define Text(X) {
-  X -> Y
-  X is literal here.
-    X ~> Y {
-  First pair.
-        ## source
-    A -> B
-  Last pair.
-    C -> D ~> E -> F
-    }
-  End of body.
+func TestDefineRejectsNotes(t *testing.T) {
+	for _, src := range []string{
+		"define F(X) ## inline", "define F(X) like G #tag ## inline",
+		"define F(X)\n## below", "define F(X) #tag\n##",
+		"define F(X) {\n  ## note\n}", "define F(X) {\n#tag ##\n}",
+		"define F(X) {\n#tag\n  ## note\n  text\n}",
+	} {
+		if _, err := Parse("[[T]]\n" + src); err == nil || !strings.Contains(err.Error(), "define 宣言に ##") {
+			t.Errorf("%q: %v", src, err)
+		}
+	}
 }
-  Outside.
-    Text(Z)`)
+
+func TestDefineNoteAndStatementAnnotations(t *testing.T) {
+	f, err := Parse(`[[T]]
+[S] ## section
+@source(book) ## metadata
+define F(X) {
+  #tag
+  Meaning of X.
+
+    X -> Y ## relation
+    X ~> Y {
+        ## mapping
+        A -> B ## detail
+    }
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb := f.Tables()
+	if len(tb.Statements) != 3 {
+		t.Fatal(tb.Statements)
+	}
+	d := tb.Declarations[tb.Statements[0].OwnerID-1]
+	if d.Note != "Meaning of X." || len(d.Tags) != 1 || d.Tags[0] != "tag" ||
+		len(d.Metadata) != 1 || commentText(t, d.Metadata[0].Annotations[0]) != "metadata" {
+		t.Fatal(d)
+	}
+	for i, want := range []string{"relation", "mapping", "detail"} {
+		if tb.Statements[i].Note != want {
+			t.Fatal(tb.Statements[i])
+		}
+	}
+}
+
+func TestProseOnlyDefinition(t *testing.T) {
+	f, err := Parse(`[[居間]]
+define 居心地のよい距離(人A, 人B) {
+  お互いの存在を感じられるが、
+  相手に応答することを求められない距離。
+}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tables := f.Tables()
-	rows := tables.Statements
-	want := []string{"Text", "~>", "Text", "~>", "Text", "~>", "Text", "Text", "Text"}
-	if len(rows) != len(want) {
-		t.Fatal(rows)
-	}
-	for i, name := range want {
-		d := tables.Declarations[rows[i].SchemaID-1]
-		if d.Name != name || (d.Kind == "builtin") != (i != 8) ||
-			(rows[i].OwnerID == rows[8].SchemaID) != (i < 7) {
-			t.Fatalf("row %d: %+v %+v", i, rows[i], d)
-		}
-	}
-	if rows[0].Elements[0].Value != "X -> Y\nX is literal here." || rows[2].Note != "source" ||
-		len(rows[1].Elements[2].Elements) != 4 || rows[5].Elements[0].Type != "relation" {
-		t.Fatal(rows)
-	}
-	for i, ref := range rows[1].Elements[2].Elements {
-		if ref.StatementID != rows[i+2].ID {
-			t.Fatal(ref)
-		}
+	d := tables.Declarations[len(tables.Declarations)-1]
+	if d.Note != "お互いの存在を感じられるが、\n相手に応答することを求められない距離。" || len(tables.Statements) != 0 {
+		t.Fatal(d, tables.Statements)
 	}
 }
 
-func TestNamespaceTextOrder(t *testing.T) {
-	first, err := Parse(`---- W
-## world note
-  W1
-  second line
-    ## paragraph note
-=== R
-  R1
-open Book.Other
-  R2
-[[T]]
-  T1
-    A -> B
-=== S
-  S1
----- W
-  W2
-=== R
-  R3`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w := first.Worlds[0]
-	if len(w.Entries) != 1 || w.Entries[0].Text != "W1\nsecond line" ||
-		len(w.Realms[0].Entries) != 2 || w.Realms[0].Entries[1].Text != "R2" {
-		t.Fatal(w)
-	}
-	second, err := Parse("---- W\r\n  W3\r\n=== R\r\n  R4")
-	if err != nil {
-		t.Fatal(err)
-	}
-	tables, err := BuildTables(first, second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []struct{ kind, name, text string }{
-		{"world", "W", "W1\nsecond line"},
-		{"realm", "R", "R1"}, {"realm", "R", "R2"},
-		{"theme", "T", "T1"}, {"theme", "T", ""},
-		{"realm", "S", "S1"}, {"world", "W", "W2"},
-		{"realm", "R", "R3"}, {"world", "W", "W3"}, {"realm", "R", "R4"},
-	}
-	rows := tables.Statements
-	if len(rows) != len(want) {
-		t.Fatal(rows)
-	}
-	for i, v := range want {
-		row := rows[i]
-		owner := tables.Declarations[row.OwnerID-1]
-		schema := tables.Declarations[row.SchemaID-1]
-		if owner.Kind != v.kind || owner.Name != v.name || owner.World != "W" {
-			t.Fatalf("row %d owner: %+v", i, owner)
-		}
-		if v.text == "" {
-			if schema.Name != "->" {
-				t.Fatal(schema)
-			}
-		} else if schema.Kind != "builtin" || schema.Name != "Text" || len(row.Elements) != 1 ||
-			row.Elements[0].Type != "text" || row.Elements[0].Value != v.text {
-			t.Fatalf("row %d: %+v", i, row)
-		}
-	}
-	if rows[0].OwnerID != rows[6].OwnerID || rows[0].OwnerID != rows[8].OwnerID ||
-		rows[1].OwnerID != rows[7].OwnerID || rows[1].OwnerID != rows[9].OwnerID ||
-		rows[0].Note != "paragraph note" || tables.Declarations[rows[0].OwnerID-1].Note != "world note" ||
-		len(tables.Declarations[rows[1].OwnerID-1].Opens) != 1 {
-		t.Fatal("namespace reuse, notes or opens")
-	}
-}
-
-func TestNamespaceTextWithoutThemes(t *testing.T) {
-	for _, tc := range []struct{ header, kind string }{
-		{"----", "world"}, {"===", "realm"}, {"---- W", "world"}, {"=== R", "realm"},
-	} {
-		f, err := Parse(tc.header + "\n  A -> B\n\n  A -> B")
+func TestDefinitionParagraphWhitespace(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		src := strings.Join([]string{
+			"[[T]]", "define F(X) {", "  First  line.  ", "  Second.\t",
+			"", "  Third.", "}", "  Outside.", "  Still outside.",
+		}, nl)
+		f, err := Parse(src)
 		if err != nil {
 			t.Fatal(err)
 		}
-		tables := f.Tables()
-		if len(tables.Statements) != 2 {
-			t.Fatal(tables.Statements)
-		}
-		for _, s := range tables.Statements {
-			if tables.Declarations[s.OwnerID-1].Kind != tc.kind ||
-				tables.Declarations[s.SchemaID-1].Name != "Text" || s.Elements[0].Value != "A -> B" {
-				t.Fatal(tc.header, s)
-			}
-		}
-		for _, line := range []string{"X -> Y", "define F()", "[S]", "@source(x)\n  paragraph"} {
-			if _, err := Parse(tc.header + "\n  prose\n" + line); err == nil {
-				t.Errorf("accepted %q under %q", line, tc.header)
-			}
+		es := f.Worlds[0].Realms[0].Themes[0].Entries
+		if len(es) != 1 || es[0].Description != "First  line.  \nSecond.\t\n\nThird." || f.source != src {
+			t.Fatalf("unexpected entries or changed source: %+v, %q", es, f.source)
 		}
 	}
 }
 
-func TestTextBoundaries(t *testing.T) {
-	for _, src := range []string{
-		"  before theme", "[[T]]\nplain prose", "[[T]]\n@source(x)\n  paragraph",
-		"[[T]]\ndefine F() {\n    @role\n  text\n}",
-		"[[T]]\n    A ~> B {\n    @role\n  text\n}",
-	} {
-		if _, err := Parse(src); err == nil {
-			t.Errorf("accepted %q", src)
+func TestProseInsideBlocks(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		f, err := Parse(strings.ReplaceAll(`[[T]]
+define Text(X) {
+  #example
+  X -> Y
+  literal || " #tag ## prose
+
+  Second.
+X ~> Y {
+  mapping comment
+    A -> B
+  another comment
+C -> D
+}
+  Third.
+    X -> Y
+}
+Text(Z)`, "\n", nl))
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
+		want := "X -> Y\nliteral || \" #tag ## prose\n\nSecond.\n\nThird."
+		if e.Description != want || len(e.Children) != 2 || len(e.Children[0].Children) != 2 {
+			t.Fatal(e)
+		}
+		tables := f.Tables()
+		rows := tables.Statements
+		if len(rows) != 5 {
+			t.Fatal(rows)
+		}
+		d := tables.Declarations[rows[4].SchemaID-1]
+		if d.Name != "Text" || d.Kind != "schema" || d.Note != want || len(d.Tags) != 1 || d.Tags[0] != "example" || rows[4].Note != "" {
+			t.Fatal(d)
+		}
+		for _, r := range rows[:4] {
+			if r.OwnerID != d.ID {
+				t.Fatal(r)
+			}
+		}
+		refs := rows[0].Elements[2].Elements
+		if len(refs) != 2 || refs[0].StatementID != 2 || refs[1].StatementID != 3 {
+			t.Fatal(refs)
 		}
 	}
-	f, err := Parse("[[T]]\n  A -> B\n    A\n  -> B\n  => C\n    || D -> E\n  More.\n=== R\n[[U]]\n  End.")
+}
+
+func TestDefineNoteAcrossFiles(t *testing.T) {
+	var files []*File
+	for _, src := range []string{"[[T]]\nF(A)\ndefine F(X) {\n  old\nX -> A\n}", "[[T]]\ndefine F(X) {\n  new\n}\ndefine F(X,Y) {\n#tag\n}"} {
+		f, err := Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	tb, err := BuildTables(files...)
+	if err != nil || len(tb.Statements) != 1 {
+		t.Fatal(tb, err)
+	}
+	if d := tb.Declarations[tb.Statements[0].SchemaID-1]; d.Note != "new" {
+		t.Fatal(d)
+	}
+	if d := tb.Declarations[len(tb.Declarations)-1]; d.Note != "" || len(d.Tags) != 1 || d.Tags[0] != "tag" {
+		t.Fatal(d)
+	}
+}
+
+func TestProseBoundaries(t *testing.T) {
+	f, err := Parse("[[T]]\n  A -> B\nA\n  -> B\n  => C\n|| D -> E\n  More.\n=== R\n[[U]]\n  End.")
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	if len(es) != 4 || es[0].Text != "A -> B" || len(es[1].Relation.Operators) != 2 ||
-		es[2].Kind != "juxtaposition" || es[3].Text != "More." || f.Worlds[0].Realms[1].Themes[0].Entries[0].Text != "End." {
+	if len(es) != 2 || len(es[0].Relation.Operators) != 2 || es[1].Kind != "juxtaposition" || len(f.Worlds[0].Realms[1].Themes[0].Entries) != 0 {
 		t.Fatal(es)
 	}
 }
 
-func TestTextAfterReplacingDescriptions(t *testing.T) {
+func TestDefineNoteSurvivesDescriptionReplacement(t *testing.T) {
+	f, err := Parse(`[[T]]
+define F(X) {
+  First paragraph.
+    A = old
+  Second paragraph.
+    A = new ## statement note
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := f.Tables()
+	if len(tables.Statements) != 1 {
+		t.Fatal(tables.Statements)
+	}
+	row := tables.Statements[0]
+	decl := tables.Declarations[row.OwnerID-1]
+	if decl.Name != "F" || decl.Note != "First paragraph.\n\nSecond paragraph." {
+		t.Fatal(decl)
+	}
+	if row.Note != "statement note" || row.Elements[1].Type != "text" || row.Elements[1].Value != "new" {
+		t.Fatal(row)
+	}
+}
+
+func TestProseAfterReplacingDescriptions(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		f, err := Parse(strings.Join([]string{"[[T]]", "  First.", "    A = old", "    B = old", "  Second."}, nl))
 		if err != nil {
@@ -288,56 +291,44 @@ func TestTextAfterReplacingDescriptions(t *testing.T) {
 			t.Fatal(err)
 		}
 		es := f.Worlds[0].Realms[0].Themes[0].Entries
-		if len(es) != 4 || es[0].Text != "First." || es[1].Text != "Second." ||
-			!strings.Contains(f.source, "First."+nl+nl+"  Second.") {
+		if len(es) != 2 || !strings.Contains(f.source, "First."+nl+nl+"  Second.") {
 			t.Fatalf("lost paragraph boundary: %q", f.source)
 		}
 	}
 }
 
-func TestTextSpecExamples(t *testing.T) {
+func TestProseSpecExamples(t *testing.T) {
 	for _, path := range []string{"../SPEC.md", "../SPEC.ja.md"} {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, intro, _ := strings.Cut(string(data), "```text")
-		example, _, _ := strings.Cut(intro, "```")
-		file, err := Parse(example)
-		if err != nil {
-			t.Fatalf("%s: %v", path, err)
-		}
-		tables := file.Tables()
-		if len(tables.Statements) < 2 {
-			t.Fatalf("%s: expected world and realm paragraphs", path)
-		}
-		for i, kind := range []string{"world", "realm"} {
-			s := tables.Statements[i]
-			if tables.Declarations[s.OwnerID-1].Kind != kind || tables.Declarations[s.SchemaID-1].Name != "Text" {
-				t.Fatalf("%s: expected prose under %s, got %+v", path, kind, s)
-			}
-		}
-
 		_, section, _ := strings.Cut(string(data), "### 2.4 ")
-		_, block, _ := strings.Cut(section, "```text")
-		src, rest, _ := strings.Cut(block, "```")
-		f, err := Parse(src)
-		if err != nil {
-			t.Fatalf("%s: %v", path, err)
-		}
-		rows := f.Tables().Statements
-		if len(rows) != 2 || rows[0].Elements[0].Type != "text" || rows[0].Note == "" || len(rows[1].Elements) != 2 {
-			t.Fatalf("%s: %+v", path, rows)
-		}
-		_, block, _ = strings.Cut(rest, "```text")
-		src, _, _ = strings.Cut(block, "```")
-		f, err = Parse(src)
-		if err != nil {
-			t.Fatalf("%s: %v", path, err)
-		}
-		rows = f.Tables().Statements
-		if len(rows) != 6 || rows[0].Elements[0].Type != "text" || rows[4].Elements[0].Type != "text" {
-			t.Fatalf("%s: expected prose in both blocks: %+v", path, rows)
+		_, first, _ := strings.Cut(section, "```text")
+		_, second, _ := strings.Cut(first, "```text")
+		_, intro, _ := strings.Cut(string(data), "```text")
+		for i, src := range []string{intro, first, second} {
+			block, _, _ := strings.Cut(src, "```")
+			f, err := Parse(block)
+			if err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			tables := f.Tables()
+			rows := tables.Statements
+			if len(rows) != []int{3, 1, 4}[i] {
+				t.Fatal(path, rows)
+			}
+			switch i {
+			case 1:
+				if rows[0].Note == "" {
+					t.Fatal(path, "missing relation note")
+				}
+			case 2:
+				owner := tables.Declarations[rows[0].OwnerID-1]
+				if owner.Kind != "schema" || owner.Note == "" || len(rows[2].Elements[2].Elements) != 1 {
+					t.Fatal(path, owner, rows)
+				}
+			}
 		}
 	}
 }

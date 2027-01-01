@@ -1,9 +1,18 @@
 package mitema
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
+
+func commentText(t *testing.T, a Annotation) string {
+	t.Helper()
+	if a.Text == nil {
+		t.Fatalf("expected ## at %+v", a.Position)
+	}
+	return *a.Text
+}
 
 func TestMetadataEmptyStrings(t *testing.T) {
 	f, err := Parse(`[[T]]
@@ -18,19 +27,31 @@ func TestMetadataEmptyStrings(t *testing.T) {
 	if len(meta) != 3 {
 		t.Fatal(meta)
 	}
+	empty, note := "", "note"
 	for i, want := range []struct {
-		value, text string
-		hasComment  bool
+		value string
+		text  *string
 	}{
-		{"", "", false},
-		{"", "", true},
-		{"book", "note", true},
+		{"", nil},
+		{"", &empty},
+		{"book", &note},
 	} {
 		m := meta[i]
-		if m.Value != want.value || len(m.Annotations) != 1 ||
-			m.Annotations[0].Text != want.text || m.Annotations[0].HasComment != want.hasComment {
+		if m.Value != want.value || len(m.Annotations) != 1 || !reflect.DeepEqual(m.Annotations[0].Text, want.text) {
 			t.Fatalf("metadata %d: %+v", i, m)
 		}
+	}
+}
+
+func TestAnnotationCommentMarker(t *testing.T) {
+	empty, last := "", "last"
+	got := annotationsOf([]Annotation{
+		{Tags: []string{"tag"}},
+		{Text: &empty},
+		{Text: &last},
+	})
+	if !slices.Equal(got.Tags, []string{"tag"}) || got.Note != "\nlast" {
+		t.Fatal(got)
 	}
 }
 
@@ -48,7 +69,7 @@ func TestSynonymItemAnnotations(t *testing.T) {
 	}
 	a := f.Worlds[0].Realms[0].Themes[0].Entries[0].SynonymAnnotations
 	if len(a) != 3 || len(a[0]) != 3 || a[0][1].Position != (Position{4, 3}) ||
-		len(a[1]) != 0 || len(a[2]) != 1 || a[2][0].Text != "再掲" {
+		len(a[1]) != 0 || len(a[2]) != 1 || commentText(t, a[2][0]) != "再掲" {
 		t.Fatalf("item annotations: %+v", a)
 	}
 	row := f.Tables().Statements[0]
@@ -120,14 +141,14 @@ func TestAnnotationTags(t *testing.T) {
 		t.Fatalf("unexpected annotations: %+v", f.Annotations)
 	}
 	n := e.Annotations[0]
-	if n.Text != "文中は #第三章 を参照" || n.Position != (Position{8, 1}) || !slices.Equal(n.Tags, []string{"航海", "第三章", "航海"}) {
+	if commentText(t, n) != "文中は #第三章 を参照" || n.Position != (Position{8, 1}) || !slices.Equal(n.Tags, []string{"航海", "第三章", "航海"}) {
 		t.Fatalf("trailing annotation: %+v", n)
 	}
 	items := e.Relation.Terms[1].Items
 	if len(items[0].Annotations) != 1 || !slices.Equal(items[0].Annotations[0].Tags, []string{"項目"}) || len(items[1].Annotations) != 0 {
 		t.Fatalf("list item annotations: %+v", items)
 	}
-	if n := e.Annotations[1]; n.Text != "メモ" || len(n.Tags) != 0 {
+	if n := e.Annotations[1]; commentText(t, n) != "メモ" || len(n.Tags) != 0 {
 		t.Fatalf("double hash: %+v", n)
 	}
 	if !slices.Equal(f.Annotations[4].Tags, []string{"第三章を参照"}) {
@@ -140,8 +161,8 @@ func TestTagsAndComments(t *testing.T) {
 @id("12345")
     北風 => 強制 #test ## マネしちゃだめ
 define 贈与(贈る者, 受け取る者, 贈り物) {
-  #test #贈与 ## #本文 ## そのまま
-    贈る者 -[贈る]-> 贈り物
+  #test #贈与
+    贈る者 -[贈る]-> 贈り物 ## #本文 ## そのまま
 }
     鳥 := #翼 #分類
     光 <> 闇 ## #タグではない`)
@@ -149,17 +170,21 @@ define 贈与(贈る者, 受け取る者, 贈り物) {
 		t.Fatal(err)
 	}
 	entries := f.Worlds[0].Realms[0].Themes[0].Entries
-	check := func(i int, text string, tags ...string) {
+	check := func(i int, text *string, tags ...string) {
 		t.Helper()
 		notes := entries[i].Annotations
-		if len(notes) != 1 || notes[0].Text != text || !slices.Equal(notes[0].Tags, tags) {
+		if len(notes) != 1 || !reflect.DeepEqual(notes[0].Text, text) || !slices.Equal(notes[0].Tags, tags) {
 			t.Errorf("entry %d: %+v", i, notes)
 		}
 	}
-	check(0, "マネしちゃだめ", "test")
-	check(1, "#本文 ## そのまま", "test", "贈与")
-	check(2, "", "分類")
-	check(3, "#タグではない")
+	first, last := "マネしちゃだめ", "#タグではない"
+	check(0, &first, "test")
+	check(1, nil, "test", "贈与")
+	if got := commentText(t, entries[1].Children[0].Annotations[0]); got != "#本文 ## そのまま" {
+		t.Fatal(got)
+	}
+	check(2, nil, "分類")
+	check(3, &last)
 	for _, suffix := range []string{"#", "# 本文", "#test 本文", "#test#別", "#test #"} {
 		if _, err := Parse("[[X]]\n    A -> B " + suffix); err == nil {
 			t.Errorf("accepted %q", suffix)

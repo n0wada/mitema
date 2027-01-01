@@ -31,7 +31,8 @@ func TestWorldBoundaries(t *testing.T) {
 		}
 		worlds := f.Worlds
 		if len(worlds) != 4 || worlds[0].Name != "" || worlds[1].Name != "Social  Science #1" ||
-			worlds[1].Annotations[0].Text != "world" || worlds[1].Realms[0].Annotations[0].Text != "realm" ||
+			worlds[1].Annotations[0].Text == nil || *worlds[1].Annotations[0].Text != "world" ||
+			worlds[1].Realms[0].Annotations[0].Text == nil || *worlds[1].Realms[0].Annotations[0].Text != "realm" ||
 			worlds[2].Realms[0].Name != "" || worlds[3].Name != "" {
 			t.Fatalf("worlds: %+v", worlds)
 		}

@@ -15,7 +15,7 @@ func TestRelationTerm(t *testing.T) {
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	r := es[0].Relation
 	if len(es) != 5 || r.Operators[0].Kind != "~" ||
-		r.Terms[0].Items[0].Atoms[0].RelationTerm.Operators[0].Label != "支配する" ||
+		!isNameLabel(r.Terms[0].Items[0].Atoms[0].RelationTerm.Operators[0].Label, "支配する") ||
 		plainName(r.Terms[1].Items[0].Atoms[0].RelationTerm.Terms[0]) != "父" {
 		t.Fatal("parenthesized relations must stay inside their terms")
 	}
@@ -73,7 +73,7 @@ func TestParenthesizedDescription(t *testing.T) {
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	for i, want := range []string{"(太郎 -[盗む]-> 宝石)", "(補足) 証言を参照"} {
 		e := es[i]
-		if e.Kind != "definition" || e.Description != want || e.Synonym || e.RightRelation != nil {
+		if e.Kind != "definition" || e.Description != want || len(e.SynonymPaths) != 0 || e.RightRelation != nil {
 			t.Fatalf("unexpected definition: %+v", e)
 		}
 	}

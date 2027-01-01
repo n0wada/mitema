@@ -22,7 +22,8 @@ func TestView(t *testing.T) {
 	}
 	entries := f.Worlds[0].Realms[0].Themes[0].Entries
 	a := entries[0].Annotations
-	if entries[0].View != "太陽" || len(a) != 1 || len(a[0].Tags) != 1 || a[0].Tags[0] != "結果" || a[0].Text != "note" {
+	if entries[0].View != "太陽" || len(a) != 1 || len(a[0].Tags) != 1 || a[0].Tags[0] != "結果" ||
+		a[0].Text == nil || *a[0].Text != "note" {
 		t.Fatal(entries[0])
 	}
 	tables := f.Tables()

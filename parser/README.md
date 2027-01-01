@@ -4,7 +4,7 @@ This repository contains a Go parser for the Mitema syntax described in
 [SPEC.md](../SPEC.md). It uses only the Go standard library.
 
 ```go
-file, err := mitema.Parse("---- 寓話\n=== イソップ寓話\n[[北風と太陽]]\n[教訓]\n    太陽 => 説得")
+file, err := mitema.Parse("---- 寓話\n=== イソップ寓話\n[[北風と太陽]]\n[教訓]\n太陽 => 説得")
 if err != nil {
     panic(err)
 }
@@ -38,31 +38,62 @@ Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
 
 ## Prose
 
-Write headings, `open` and `define` in column one. Indent prose by two ASCII
-spaces and expressions by four, including in `define` and mapping blocks.
-The same rule applies to fragments passed to `Add`. At a statement boundary
-the parser strips two spaces from prose and preserves a third. Four or more
-spaces introduce an expression. Consecutive prose lines form one `Entry`
-with `Kind == "text"` and the paragraph in `Text`. A blank line between
-prose and an expression is optional. Continuation lines keep their usual rules.
+Start headings, `open` and `define` in column one. At the start of a new
+statement, exactly two ASCII spaces mark prose. Expressions may use any
+other indentation, including none. The same rules apply inside blocks and
+to fragments passed to `Add`. Continuations take precedence.
 
-Use an explicit `----` or `===` header even for prose in an unnamed world
-or realm. Read these paragraphs from `World.Entries` or `Realm.Entries`.
-Each paragraph produces a `Text` statement whose `OwnerID` points to that
-world or realm declaration. Reopening a scope reuses the declaration ID
-and keeps each paragraph in input order. Expressions still require a theme.
+Use prose for prerequisite knowledge. Prose comments stay in the saved source
+and create no entries or table rows. Only prose directly inside `define`
+supplies the schema’s `note`.
+Lines starting with `#` follow the tag and annotation rules at any indentation.
 
 ```text
 [[Winter colors]]
   I noticed the red berries only after a long walk.
-    ## Field notes
 
-    Rowan berries -> a touch of red in the weave
+Rowan berries -> a touch of red in the weave
 ```
 
-The first row applies the built-in `Text` schema. Read its paragraph from
-`Elements[0].Value` and its attached comment from `Note`. Prose takes
-no metadata. See [Section 2.4](../SPEC.md#24-prose-text).
+This example yields one relation. To attach a note, write `##` on the
+relation or immediately below it. Prose takes no annotations or metadata.
+See [Section 2.4](../SPEC.md#24-prose-comments-and-definitions).
+
+```text
+[[Living room]]
+  First observed in the reading room.
+
+define comfortable distance(A, B) {
+  A and B can sense each other’s presence
+  without feeling obliged to respond.
+}
+```
+
+The two lines inside the braces form one paragraph in `Entry.Description`.
+The table stores this definition in `Declaration.Note` (JSON `note`).
+The reading-room comment stays in the source. This definition produces no
+statements. A declaration without prose has an empty `Note`.
+
+### Migrating existing files
+
+Four-space expressions still work. Change any three-space prose to exactly
+two spaces. Move annotations formerly attached to paragraphs to the relevant
+statement or heading. Use two-space prose outside `define` for source-only notes.
+
+The built-in `Text` and prose entries have been removed, along with
+`Entry.Text`, `World.Entries` and `Realm.Entries`. Read schema definitions and
+built-in meanings from `Declaration.Note`. The JSON `description` column has
+been removed. Move `##` annotations formerly attached to `define` to a heading
+or to a relevant body statement. Regenerate tables from source and resolve
+IDs within each projection. The `text` element type for `=` and `||` remains.
+
+### Migrating Go code that reads synonyms
+
+The Go syntax tree now uses `SynonymPaths` for every synonym list. Replace
+`entry.Synonym` with `len(entry.SynonymPaths) > 0`. When the list has exactly
+one name, read `SynonymPaths[0]` on either `Entry` or `ArgumentDefinition`.
+Both types have dropped `SynonymPath`. `ArgumentDefinition.Description` has
+also been removed. The table and JSON representations are unchanged.
 
 ## Reference paths
 
@@ -94,7 +125,7 @@ name always stays in `Name`, even when `Parts` is empty.
 ```text
 open Science.Sociology as Soc
 [[Notes]]
-    Soc::exchange(A, B)
+Soc::exchange(A, B)
 define Local(X, Y) like Soc::Theory.exchange
 ```
 
@@ -153,9 +184,9 @@ still takes a `mitema.Name` in `Scope.Section`. Access `Elements` on
 
 Declaration IDs start at 1. Look up an ID with `tables.Declarations[id-1]`.
 Built-ins come first. For `Kind == "builtin"`, `Declaration.Name` holds the operator
-symbol, `Text` or `Chain`. The [language specification](../SPEC.md#92-declaration-table)
-defines their meaning. `Declaration.Note` explains it to readers without adding
-any rows to `Statements`. Explicit calls to `Text(...)` and `Chain(...)` use ordinary name resolution.
+symbol or `Chain`. `Declaration.Note` holds the meaning defined in
+[Section 9.2](../SPEC.md#92-declaration-table). These descriptions add no
+statement rows. A call to `Chain(...)` follows ordinary name resolution.
 Each overload has a separate row and body. Within a world and realm,
 only a later declaration with the same name, ordered parameter names
 and patterns replaces the previous declaration. Unresolved calls share
@@ -170,9 +201,9 @@ A model path alone creates no row.
 
 `Statement.OwnerID` identifies the owning theme, section or declaration.
 `Statement.SchemaID` identifies the applied schema, including undefined targets.
-Each prose paragraph in a `define` body contributes one `Text` statement
-owned by that declaration. `Declaration.Note` is always an annotation.
-A declaration with only a note has no body statements.
+Prose paragraphs directly inside `define` are joined with `\n\n` in
+`Declaration.Note`, preserving `\n` within paragraphs. Body expressions
+use the declaration as their owner and keep their own notes.
 
 Selecting rows with `statement.OwnerID == owner.ID` includes mapping details
 and chain links. To read each source statement once, first collect the IDs
@@ -194,7 +225,7 @@ Mapping details follow their parent in
 a list of ordered statement references. Read each `StatementID` from
 `parent.Elements[2].Elements`. An empty block gives an empty list.
 Without a block the mapping has just two elements. Each reference points
-to either a `Text` paragraph or a `~>` row with two terms or two relations.
+to a `~>` row with two terms or two relations. Prose in a mapping is always a source comment.
 
 IDs are local to one projection. For `[A,B] -> ?? -> C`, the two link rows
 are followed by a built-in `Chain` row. Its ordered `Elements` have type
@@ -207,14 +238,15 @@ or items marked for uncertainty or prediction. No `Chain` row is added in that c
 
 Statement metadata
 and annotations apply to the enumeration once. Item notes stay on the items.
-`Statement.Emphasis` holds only the explicit whole-statement level from
-`Entry.Emphasis`. In `**A -> B**` the statement has level 2. In `A -> **[B,C]**`
-only the list has level 2. All rows of an emphasized chain share its level.
+`Statement.Emphasis` takes its level from `Entry.Emphasis` for a whole relation
+and from `Atom.Emphasis` for a standalone call. Both `**A -> B**` and `**F(A)**`
+produce a statement with level 2. In `A -> **[B,C]**` only the list has level 2.
+All rows of an emphasized chain share its level.
 
 The four negative arrows `x->`, `x=>`, `x-->` and `x==>` have their own
 built-in schema IDs. Write whitespace before the arrow and keep the
 lowercase `x` attached. In `A x-[R]-> B`, `Operator.Kind` is `x-->`
-and `Operator.Label` is `R`. In `A x=[F()]=> B`, the kind is `x==>`.
+and `Operator.Label.Name.Parts[0]` is `R`. In `A x=[F()]=> B`, the kind is `x==>`.
 Check each item's `Element.Uncertainty` independently of the operator.
 
 Keep the original tree for source
@@ -242,8 +274,18 @@ individual row, element or syntax tree directly still uses Go's default encoding
 ## Syntax tree
 
 `Metadata.Value` is empty for entries such as `@prototype` that omit the value.
-`Annotation.Text` is empty for both `#tag` and `#tag ##`. The syntax tree
-distinguishes the latter with `Annotation.HasComment`.
+`Annotation.Text` is a `*string`. Use `a.Text != nil` to check for a `##`
+marker before reading `*a.Text`. This replaces the separate boolean flag.
+
+| Source | Go syntax tree | Metadata annotation in the tables JSON |
+| --- | --- | --- |
+| `#tag` | `a.Text == nil` | `"text": ""` |
+| `#tag ##` or `##` | `a.Text != nil` and `*a.Text == ""` | `"text": ""` |
+| `#tag ## note` | `*a.Text == "note"` | `"text": "note"` |
+
+When constructing an annotation in Go, leave `Text` nil for tags alone.
+To supply a comment, set `Text` to the address of a string variable,
+including an empty string for a bare `##`.
 
 In the table projection, `A + B - B` becomes `-(+(A, B), B)`.
 Both operations are binary elements of type `"application"`.
@@ -263,38 +305,59 @@ Separate statements `A -> ??` and `?? -> B` retain independent occurrences.
 
 `Parse` returns a syntax tree in source order, with positions on entries and
 annotations. Relations retain their terms and operators, including lists,
-chains, labels, negative arrows and uncertainty. Tags and comments are available on their
+chains, labels, negative arrows and uncertainty. Tags and `##` annotations are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
 
+When `Entry.Relation` is present, read its first term from
+`Entry.Relation.Terms[0]`. This includes relation mappings and the `A -> B`
+details inside a mapping block. `Entry.Left` stays empty in these cases.
+Definitions with `=`, standalone calls and term mappings such as `A ~> B`
+use `Entry.Left`. For `**F(A)**`, read the call and its emphasis from
+`Entry.Left.Items[0].Atoms[0]`. Only a whole relation can set `Entry.Emphasis`.
+
 Place metadata above a statement and tags and comments at its end or on
-consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment. A line with just `##`
-keeps an empty comment (`Annotation.HasComment`).
+consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment.
+A line with just `##` contributes an empty line to a multiline `note`.
+Tag-only lines contribute no text.
 Place tags and notes for a world or realm immediately below its header.
-For a define or mapping block, place them on consecutive lines immediately
-inside the opening brace. Neither brace accepts trailing annotations.
-The AST preserves each line and its position. Tables join comment lines with
-LF in `Note` (JSON `note`), using the empty string when absent.
+Start tags and notes for a mapping block immediately inside its opening brace.
+For `define`, only tags may occupy this position. A bodyless `define` accepts
+tags at the end of the declaration or immediately below it. A `##` annotation
+on the declaration is a syntax error, even after tags. Body statements,
+mapping details and metadata still accept `##`. Neither brace accepts trailing
+annotations. Where allowed, consecutive `##` lines are joined with LF in `Note`.
 `Realm.Name` holds the realm name or the empty string for the unnamed realm.
 For `<>` (antonymy) and `|` (co-hyponymy), `Relation` preserves the operator
-and the full sequence of terms. For a definition, `Entry.Synonym` is true when
-the right-hand side is a nonempty list of names. `Entry.SynonymPaths` and
-`ArgumentDefinition.SynonymPaths` preserve the names in order. Each name's
-`Parts` distinguishes `[A.B]` (two components) from `["A.B"]` (one component).
+and the full sequence of terms.
+
+For `Kind == "definition"`, the right-hand side uses one of three fields.
+
+| Source | Field | Value |
+|---|---|---|
+| `coat = [cloak]` | `Entry.SynonymPaths` | A list containing one `Name` |
+| `coat = cloak` | `Entry.Description` | The string `"cloak"` |
+| `coat = X` inside `define F(X)` | `Entry.ParameterRef` | The parameter name `"X"` |
+
+`Entry.Description` preserves quotation marks in descriptions and stays empty
+for synonyms. Both `Entry.SynonymPaths` and `ArgumentDefinition.SynonymPaths`
+preserve order and duplicates. Each `Name` retains its `World`, `Realm` and
+`Parts`. In `[A.B]` the name has two parts. In `["A.B"]` it has one.
+`Bind` compares synonym lists in order, component by component.
+
 `SynonymAnnotations[i]` stores the annotations for the occurrence at
 `SynonymPaths[i]`. They become tags and comments on that list element
 in the tables, independently of annotations on the enclosing statement.
-For a single synonym, `SynonymPath` also holds that name and `Description`
-joins the parts with dots, preserving explicit qualifiers such as `S.R::`.
-Use `SynonymPath` to distinguish literal dots from path separators.
-Both fields are empty for multiple
-synonyms. A description preserves quotation marks. A parameter reference uses
-`Entry.ParameterRef`. `Bind` compares synonym lists in order, component by component.
-`Item.Uncertainty` applies to the whole item, including applications and
-combinations. A direct argument such as `F(G()?)` preserves the application
-in `Argument.Term` and sets `Argument.Uncertainty`.
+
+For simple names such as `F(A?)` and `F(?A)`, read `Argument.Name` and
+`Argument.Uncertainty`. For `F(G()?)` or `F(?A + B)`, the marker belongs to
+`Argument.Term.Items[0].Uncertainty` and `Argument.Uncertainty` stays
+`NoUncertainty`. The same rule applies to arguments returned by `Bind`,
+including terms extracted from a relation pattern such as `define H(X -> Y)`.
+
 `Annotation.Tags` stores tag names in source order, including duplicates.
 For `#寓話 #教訓 ## 太陽との対照は #教訓 を参照`, the tags are `寓話` and `教訓`.
-`Annotation.Text` contains only `太陽との対照は #教訓 を参照`. Use `##` for comments, including those without tags.
+The string pointed to by `Annotation.Text` is `太陽との対照は #教訓 を参照`.
+Spaces and tabs immediately after `##` are stripped.
 The marked node's `Emphasis` field stores the number of asterisks on each side.
 It ranges from `NoEmphasis` (0) through `Emphasized` (1), `StronglyEmphasized`
 (2), and `EmphasisLevel3` through `EmphasisLevel5` (3–5). The field belongs to the atom
@@ -314,8 +377,8 @@ A `define` entry represents a schema declaration. The schema can be concrete or 
 `Bind` matches actual arguments to formal parameters and returns the correspondence
 for interpreting the body. Mitema specifies no return value for the application.
 
-A `define` entry holds its signature in `Signature` and its ordered body in
-`Children`. For `define F(X) like S.R::T.F`, `Entry.Like` retains the parsed
+A `define` entry holds its signature in `Signature`, prose in `Description` and
+ordered body expressions in `Children`. For `define F(X) like S.R::T.F`, `Entry.Like` retains the parsed
 name and `Declaration.Like` serializes as
 `{"world":"S","realm":"R","parts":["T"],"name":"F"}`. Both `like` and the braced body are optional.
 A bare `define F(X)` declares the signature alone. A model path always ends
@@ -341,17 +404,24 @@ list in `Term`. A quoted right-hand side such as `"道具"` stays in `Descriptio
 `Parse` preserves the call as a term in its original chain. Applications can
 also be recorded without a matching declaration.
 
-For a transformation label such as `=[拘束解除([足の鎖, 首の鎖], 囚人)]=>`,
-`Operator.Label` holds the name and `Operator.LabelApplication` holds the call
-as an `*Atom`. Pass the dereferenced atom to `Bind` to resolve its arguments.
-`Operator.LabelCall` also identifies calls with no arguments, such as `=[変化()]=>`.
+`Operator.Label` is an optional `*Atom`. Check the label before reading its arguments.
+
+| Arrow | Syntax tree |
+| --- | --- |
+| `==>` or `=[]=>` | `op.Label == nil` |
+| `=[変化]=>` | `op.Label.Name.Parts[0] == "変化"` and `op.Label.Arguments == nil` |
+| `=[変化()]=>` | `op.Label.Arguments` is a non-nil empty slice |
+| `=[変化(A)]=>` | `op.Label.Arguments` contains one argument |
+
+For a call label, pass `*op.Label` to `Bind`. A bare label stays a literal
+name even if it matches a parameter of the enclosing declaration.
 
 From the repository root, run `go -C parser test ./...`.
 
 ## Updating descriptions and saving
 
 ```go
-if err := file.Add("[[T]]\n[S]\n    A = revised"); err != nil {
+if err := file.Add("[[T]]\n[S]\nA = revised"); err != nil {
     return err
 }
 return file.Save("example.mitema")

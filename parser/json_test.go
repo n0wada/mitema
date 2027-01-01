@@ -64,6 +64,7 @@ open Arts.Other
 define 贈与(贈る者, 受取人) like recipient
 define 贈与(贈る者, 品物) like gift
 define F(X) {
+  X brings B to mind.
     X -> B
 }
     贈与(太郎, 受取人=花子)

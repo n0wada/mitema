@@ -12,7 +12,7 @@ type descriptionKey struct {
 }
 
 func isDescription(e Entry) bool {
-	return e.Kind == "definition" && !e.Synonym
+	return e.Kind == "definition" && len(e.SynonymPaths) == 0
 }
 
 // Use structural identity, including path boundaries and argument order.
@@ -33,6 +33,11 @@ func clearPresentation(e *Element) {
 	for i := range e.Elements {
 		clearPresentation(&e.Elements[i])
 	}
+	for _, op := range e.Operators {
+		if label, ok := op.Label.(*Element); ok {
+			clearPresentation(label)
+		}
+	}
 }
 
 type lineSpan struct{ first, last int }
@@ -43,7 +48,7 @@ func withoutLines(src string, spans, paragraphs []lineSpan) string {
 		clear(lines[span.first-1 : span.last])
 	}
 	// When replaced definitions were the only separator between paragraphs,
-	// keep a blank line so reparsing cannot merge two Text statements.
+	// keep a blank line so reparsing cannot merge two prose paragraphs.
 	for i := 1; i < len(paragraphs); i++ {
 		before, after := paragraphs[i-1].last, paragraphs[i].first-1
 		for before < after && lines[before] == "" {
@@ -86,23 +91,35 @@ func (f *File) Save(path string) error {
 	return os.WriteFile(path, []byte(f.source), 0666)
 }
 
-// Across already parsed files only the last file containing a description wins.
-func descriptionOwners(files []*File) map[descriptionKey]int {
+// The same file can occur more than once in the input.
+type descriptionRef struct {
+	fileIndex int
+	entry     *Entry
+}
+
+// Compute each structural key once. Emission only needs to skip earlier occurrences.
+func supersededDescriptions(files []*File) map[descriptionRef]bool {
 	if len(files) < 2 {
 		return nil
 	}
-	owners := make(map[descriptionKey]int)
+	last := make(map[descriptionKey]descriptionRef)
+	superseded := make(map[descriptionRef]bool)
 	for i, f := range files {
 		f.walkHeadings(func(h heading) error {
-			for _, e := range h.entries {
-				if isDescription(e) {
-					owners[h.descriptionKey(e)] = i
+			for j, e := range h.entries {
+				if !isDescription(e) {
+					continue
 				}
+				key := h.descriptionKey(e)
+				if prev, ok := last[key]; ok {
+					superseded[prev] = true
+				}
+				last[key] = descriptionRef{i, &h.entries[j]}
 			}
 			return nil
 		})
 	}
-	return owners
+	return superseded
 }
 
 func (h heading) descriptionKey(e Entry) descriptionKey {

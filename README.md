@@ -10,7 +10,7 @@ Mitema is a language for describing concepts through their relationships. It is 
 
 The name comes from the Spanish word *mitema*, meaning “mytheme,” a basic unit of a myth.
 
-Start headings and `define` in column one. Indent [prose](SPEC.md#24-prose-text) by two ASCII spaces and expressions by four, even inside blocks. A blank line between prose and expressions is optional.
+Start headings and `define` in column one. Expressions can start there too. Reserve exactly two ASCII spaces for [prose](SPEC.md#24-prose-comments-and-definitions). Use prose comments for the knowledge a relation assumes. Blank lines around prose are optional.
 
 ## Actions and a moral in “The North Wind and the Sun”
 
@@ -21,22 +21,22 @@ When the North Wind blows, the traveler clutches his cloak. When the Sun warms h
 [[The North Wind and the Sun]]
 
 [Contest]
-    winning condition = get the traveler to take off his cloak
-    North Wind -[blows at]-> traveler
-    Sun -[warms]-> traveler
+winning condition = get the traveler to take off his cloak
+North Wind -[blows at]-> traveler
+Sun -[warms]-> traveler
 
 [Changes]
-    cloaked traveler =[strong wind]=> traveler clutching the cloak
-    traveler clutching the cloak =[sunlight]=> traveler without a cloak
+cloaked traveler =[strong wind]=> traveler clutching the cloak
+traveler clutching the cloak =[sunlight]=> traveler without a cloak
 
 [Outcome]
-    Removing the cloak => Victory ^Sun
-    Removing the cloak => Defeat ^North Wind
-    Removing the cloak => Comfort ^Traveler
+Removing the cloak => Victory ^Sun
+Removing the cloak => Defeat ^North Wind
+Removing the cloak => Comfort ^Traveler
 
 [Moral]
-    North Wind => coercion
-    Sun => persuasion
+North Wind => coercion
+Sun => persuasion
 ```
 
 `-[label]->` records who does what to whom. `=[label]=>` shows how the traveler responds to each action. `Sun => persuasion` records a symbolic reading of the Sun’s approach.
@@ -66,18 +66,18 @@ Use `+` (combination) and `-` (privation) to build a single term. In `clock - ha
 | `==>`, `=[label]=>` | The term on the left becomes the one on the right. The optional label names the event or process. | `cloaked traveler =[sunlight]=> traveler without a cloak` |
 | `x->`, `x=>`, `x-->`, `x==>` | Negative association, symbolism, relationship and transformation arrows. Leave a space before the arrow. | `dove x-> peace`, `Taro x-[meets]-> Hanako` |
 
-Start tags and notes for a block on the line after its opening brace. Consecutive note lines form one string with line breaks preserved.
+A `define` declaration accepts tags and metadata. Indent its prose definition by exactly two spaces inside the braces.
 
 ```text
+  Hanako’s birthday prompted this example.
+
 define giving(giver, recipient, gift) {
   #sociology
-  ## Hanako’s birthday prompted this example.
-
   The giver gives a gift to the recipient.
 }
 ```
 
-The prose paragraph defines giving. The line about Hanako’s birthday is an annotation on the declaration (`note`). Removing the paragraph leaves the note in place and the body empty.
+Prose directly inside `define` supplies the declaration’s `note`. This example produces no body statements. The birthday comment before the declaration stays in the source. Use `##` on body expressions only, never on the declaration itself.
 
 ## Schema declarations and applications
 
@@ -91,12 +91,12 @@ A `~>` block can pair individual terms and map entire relations.
 
 ```text
 [[Water systems and electric circuits]]
-    Water system ~> Electric circuit {
+Water system ~> Electric circuit {
     Water flow -> Current
     Pressure difference -> Voltage
     Pressure difference -[drives]-> Water flow
         ~> Voltage -[drives]-> Current
-    }
+}
 ```
 
 Inside the block, `Water flow -> Current` pairs two terms in the outer mapping. The final `~>` maps the relationship between a flow and what drives it.

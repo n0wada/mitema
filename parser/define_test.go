@@ -9,7 +9,7 @@ import (
 func TestDefineLike(t *testing.T) {
 	f, err := Parse(`[[物語]]
 [交流]
-define 贈与(贈る者, 受け取る者, 贈り物) like a."b.c".d ## model
+define 贈与(贈る者, 受け取る者, 贈り物) like a."b.c".d #model
     対象 = 贈り物
     贈与(太郎, 花子, 本)
 define like(X) like 贈与 {
@@ -121,13 +121,11 @@ func TestZeroArgumentDefine(t *testing.T) {
 		}
 	}
 	ops := entries[3].Relation.Operators
-	if ops[0].Label != "変化" || !ops[0].LabelCall || ops[1].Label != "変化" || ops[1].LabelCall {
-		t.Fatalf("unexpected labels: %+v", ops)
-	}
-	if ops[0].LabelApplication == nil || ops[1].LabelApplication != nil {
+	if !reflect.DeepEqual(ops[0].Label, &Atom{Name: Name{Parts: []string{"変化"}}, Arguments: []Argument{}}) ||
+		!isNameLabel(ops[1].Label, "変化") {
 		t.Fatalf("call and name labels were not distinguished: %+v", ops)
 	}
-	if bindings, err := decl.Bind(*ops[0].LabelApplication); err != nil || len(bindings) != 0 {
+	if bindings, err := decl.Bind(*ops[0].Label); err != nil || len(bindings) != 0 {
 		t.Fatalf("zero-argument label: bindings=%v, err=%v", bindings, err)
 	}
 	withArg := entries[4].Left.Items[0].Atoms[0]
@@ -161,10 +159,10 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 		t.Fatalf("expected a single transformation: %+v", relation)
 	}
 	op := relation.Operators[0]
-	if op.Kind != "==>" || op.Label != "拘束解除" || !op.LabelCall || op.LabelApplication == nil {
+	if op.Kind != "==>" || op.Label == nil || !slices.Equal(op.Label.Name.Parts, []string{"拘束解除"}) || len(op.Label.Arguments) != 2 {
 		t.Fatalf("unexpected transformation label: %+v", op)
 	}
-	bindings, err := entries[0].Bind(*op.LabelApplication)
+	bindings, err := entries[0].Bind(*op.Label)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,22 +185,21 @@ define 解放の記録(X =[拘束解除([足の鎖, 首の鎖], 囚人)]=> Y) {
 }
 
 func TestDefineNote(t *testing.T) {
-	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  ## Aが抜けるメンバー\r\n  ## Bが加入メンバー\r\n}\r\n    入替([甲, 乙], 丙)"
+	source := "[[物語]]\r\n[登場人物]\r\ndefine 入替(A, B) {\r\n  Aが抜けるメンバー\r\n  Bが加入メンバー\r\n}\r\n    入替([甲, 乙], 丙)"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(file.Worlds[0].Realms) != 1 {
-		t.Fatal("comment started a realm")
+		t.Fatal("prose started a realm")
 	}
 	entries := file.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
-	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].Annotations) != 2 {
+	if len(entries) != 2 || len(entries[0].Children) != 0 || len(entries[0].Annotations) != 0 {
 		t.Fatal("unexpected define or section scope")
 	}
 	const wantNote = "Aが抜けるメンバー\nBが加入メンバー"
-	note := entries[0].Annotations[0]
-	if annotationsOf(entries[0].Annotations).Note != wantNote || note.Position.Line != 4 {
-		t.Fatalf("unexpected comment: %+v", note)
+	if entries[0].Description != wantNote {
+		t.Fatalf("unexpected definition: %q", entries[0].Description)
 	}
 	if _, err = entries[0].Bind(entries[1].Left.Items[0].Atoms[0]); err != nil {
 		t.Fatal(err)
@@ -254,8 +251,62 @@ define メンバーいれかえ(A, B) {
 	if leaving == nil || !leaving.List || len(leaving.Items) != 2 || leaving.Items[0].Atoms[0].Name.Parts[0] != "B" || leaving.Items[1].Atoms[0].Name.Parts[0] != "C" || joining.Name != "D" {
 		t.Fatalf("unexpected bindings: %+v", bindings)
 	}
-	if !decl.Children[2].Synonym || decl.Children[2].Description != "A" || decl.Children[2].ParameterRef != "" || len(decl.Children[3].Children) != 1 || entries[2].Description != "A" || entries[2].ParameterRef != "" {
+	syn := decl.Children[2]
+	if !reflect.DeepEqual(syn.SynonymPaths, []Name{{Parts: []string{"A"}}}) || syn.Description != "" || syn.ParameterRef != "" ||
+		len(decl.Children[3].Children) != 1 || entries[2].Description != "A" || entries[2].ParameterRef != "" {
 		t.Fatal("incorrect body scope")
+	}
+}
+
+func TestBoundArgumentUncertainty(t *testing.T) {
+	f, err := Parse(`[[T]]
+define F(X, Y, U -> V)
+    F(G()?, A?, G()? -> A?)
+    F(?G(), ?A, ?G() -> ?A)
+    F(A + B?, A?, A + B? -> A?)
+    F(?(A -> B), ?A, ?(A -> B) -> ?A)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	for i, want := range []Uncertainty{Uncertain, Prediction, Uncertain, Prediction} {
+		call := es[i+1]
+		b, err := es[0].Bind(call.Left.Items[0].Atoms[0])
+		if err != nil || !reflect.DeepEqual(b["X"], b["U"]) || !reflect.DeepEqual(b["Y"], b["V"]) {
+			t.Fatalf("line %d: direct and relation bindings differ: %+v, %v", call.Position.Line, b, err)
+		}
+		x, y := b["X"], b["Y"]
+		if x.Term == nil || x.Uncertainty != NoUncertainty || x.Term.Items[0].Uncertainty != want ||
+			y.Name != "A" || y.Term != nil || y.Uncertainty != want {
+			t.Errorf("line %d: unexpected markers: %+v, %+v", call.Position.Line, x, y)
+		}
+	}
+}
+
+func TestQualifiedNameArguments(t *testing.T) {
+	f, err := Parse(`[[T]]
+define F(X, Y -> Z)
+    F(R::T, R::T? -> B)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	b, err := es[0].Bind(es[1].Left.Items[0].Atoms[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, y := b["X"].Term, b["Y"].Term
+	if x == nil || y == nil || x.Items[0].Uncertainty != NoUncertainty || y.Items[0].Uncertainty != Uncertain ||
+		x.Items[0].Atoms[0].Name.Realm != "R" || y.Items[0].Atoms[0].Name.Realm != "R" {
+		t.Fatalf("unexpected qualified arguments: %+v, %+v", x, y)
+	}
+}
+
+func TestUncertaintyInFormalParameters(t *testing.T) {
+	for _, param := range []string{"A?", "?A", "G()?", "?G()", "A + B?", "A? -> B"} {
+		if _, err := Parse("[[T]]\ndefine F(" + param + ")"); err == nil {
+			t.Errorf("accepted marked formal parameter %s", param)
+		}
 	}
 }
 

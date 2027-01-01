@@ -42,8 +42,14 @@ define F(X = [S.R::Theme.X]) like "S.1"."R/2"::Theme.Model
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Sections[0].Entries
-	if es[7].Description != "S.R::Theme.X" || es[7].SynonymPath.Realm != "R" {
+	want := []Name{{World: "S", Realm: "R", Parts: []string{"Theme", "X"}}}
+	if !reflect.DeepEqual(es[7].SynonymPaths, want) || es[7].Description != "" {
 		t.Fatal(es[7])
+	}
+	formal := es[3].Signature.Arguments[0].Definition
+	actual := es[4].Left.Items[0].Atoms[0].Arguments[0].Definition
+	if formal == nil || actual == nil || !reflect.DeepEqual(formal.SynonymPaths, want) || !reflect.DeepEqual(actual.SynonymPaths, want) {
+		t.Fatal(formal, actual)
 	}
 	for i, e := range es[4:7] {
 		_, err := es[3].Bind(e.Left.Items[0].Atoms[0])
@@ -131,10 +137,10 @@ define give directions(station guide, lost traveler) {
 	sec := theme.Sections[0]
 	v, def, call := sec.Entries[0], sec.Entries[2], sec.Entries[3]
 	if theme.Name != "The North Wind and the Sun" || !reflect.DeepEqual(sec.Path.Parts, []string{"First act", "Last scene"}) ||
-		plainName(v.Left) != "North Wind" || v.Metadata[0].Name != "source text" || v.Metadata[0].Value != "English edition" {
+		plainName(v.Relation.Terms[0]) != "North Wind" || v.Metadata[0].Name != "source text" || v.Metadata[0].Value != "English edition" {
 		t.Fatal("incorrect heading, name or metadata")
 	}
-	if plainName(v.Relation.Terms[1]) != "two  spaces" || plainName(sec.Entries[1].Left) != "A+B" {
+	if plainName(v.Relation.Terms[1]) != "two  spaces" || plainName(sec.Entries[1].Relation.Terms[0]) != "A+B" {
 		t.Fatal("quoted text changed")
 	}
 	b, err := def.Bind(call.Left.Items[0].Atoms[0])

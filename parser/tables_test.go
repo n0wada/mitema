@@ -7,6 +7,23 @@ import (
 	"testing"
 )
 
+func TestLiteralLabelInDefine(t *testing.T) {
+	tables := parseTables(t, `[[T]]
+define F(X) {
+    X -[X]-> B
+    G(X =[X]=> B =[X()]=> C)
+}`)
+	edge := tables.Statements[0].Elements
+	if edge[0].Type != "parameter" || edge[2].Type != "name" || edge[2].Value != "X" {
+		t.Fatal(edge)
+	}
+	ops := tables.Statements[1].Elements[0].Operators
+	call, ok := ops[1].Label.(*mitema.Element)
+	if ops[0].Label != "X" || !ok || call.Type != "application" || call.Schema != "X" || len(call.Elements) != 0 {
+		t.Fatal(ops)
+	}
+}
+
 func TestMappingRelationChildren(t *testing.T) {
 	f, err := mitema.Parse(`[[類推]]
     水道系 ~> 電気回路 {
@@ -296,7 +313,7 @@ func TestStatementTables(t *testing.T) {
 [[T]]
 [S.X]
 define F(A => B, C) {
-## doc
+  doc
     A -> C
 }
 @id(test)

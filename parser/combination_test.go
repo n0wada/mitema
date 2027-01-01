@@ -40,7 +40,7 @@ func TestGroupedCombination(t *testing.T) {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	a := es[0].Left.Items[0].Atoms
+	a := es[0].Relation.Terms[0].Items[0].Atoms
 	if len(a) != 2 || a[1].Group == nil || a[1].Group.Atoms[0].Name.Parts[0] != "馬" || !a[1].Group.Atoms[1].Absent {
 		t.Fatal(a)
 	}
@@ -49,7 +49,7 @@ func TestGroupedCombination(t *testing.T) {
 		t.Fatal(r)
 	}
 	arg := es[2].Left.Items[0].Atoms[0].Arguments[0]
-	if arg.Uncertainty != Uncertain || arg.Term.Items[0].Atoms[0].Group.Atoms[1].Group == nil ||
+	if arg.Term.Items[0].Uncertainty != Uncertain || arg.Term.Items[0].Atoms[0].Group.Atoms[1].Group == nil ||
 		es[3].Relation.Terms[1].Items[0].Atoms[0].RelationTerm == nil {
 		t.Fatal(arg)
 	}

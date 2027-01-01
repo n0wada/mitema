@@ -26,7 +26,7 @@ func TestEmphasisScope(t *testing.T) {
 	if a.Name != "A*B" || a.Emphasis != StronglyEmphasized || a.Uncertainty != Uncertain {
 		t.Fatalf("wrong argument: %+v", a)
 	}
-	if entries[3].Description != "**本文**" || entries[3].Annotations[0].Text != "*注釈*" {
+	if entries[3].Description != "**本文**" || commentText(t, entries[3].Annotations[0]) != "*注釈*" {
 		t.Fatal("changed literal asterisks")
 	}
 	for _, rhs := range []string{"*A", "**A*", "*A**", "*****A****", "****A*****", "******A******", "*****A******", "A*B", "*A* ?", "**A+B** ?", "**[A]*", "**", "**A -> B**"} {
@@ -60,7 +60,7 @@ func TestHigherEmphasisLevels(t *testing.T) {
 	if call.Emphasis != EmphasisLevel5 || arg.Emphasis != EmphasisLevel3 || arg.Uncertainty != Uncertain {
 		t.Fatalf("wrong call or argument emphasis: %+v", call)
 	}
-	if entries[3].Description != "******本文******" || entries[3].Annotations[0].Text != "******注釈******" {
+	if entries[3].Description != "******本文******" || commentText(t, entries[3].Annotations[0]) != "******注釈******" {
 		t.Fatal("changed literal asterisks")
 	}
 }
@@ -98,7 +98,8 @@ define G(X) {
 		t.Fatal(err)
 	}
 	entries := f.Worlds[0].Realms[0].Themes[0].Entries
-	if entries[0].Emphasis != 2 || entries[1].Emphasis != 0 || entries[5].Emphasis != 5 {
+	if entries[0].Emphasis != 2 || entries[1].Emphasis != 0 || entries[5].Emphasis != NoEmphasis ||
+		entries[5].Left.Items[0].Atoms[0].Emphasis != EmphasisLevel5 {
 		t.Fatal(entries)
 	}
 	rows := f.Tables().Statements

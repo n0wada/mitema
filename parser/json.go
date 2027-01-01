@@ -82,7 +82,10 @@ func jsonMetadataList(items []Metadata) []jsonMetadata {
 	for i, m := range items {
 		annotations := make([]jsonAnnotation, len(m.Annotations))
 		for j, a := range m.Annotations {
-			annotations[j] = jsonAnnotation{Tags: jsonStrings(a.Tags), Text: a.Text}
+			annotations[j].Tags = jsonStrings(a.Tags)
+			if a.Text != nil {
+				annotations[j].Text = *a.Text
+			}
 		}
 		out[i] = jsonMetadata{Name: m.Name, Value: m.Value, Annotations: annotations}
 	}

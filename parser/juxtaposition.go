@@ -47,7 +47,7 @@ func splitPair(src string) (string, int, bool) {
 func (p *parser) cell(raw string) Cell {
 	raw = strings.Trim(raw, " \t")
 	c := Cell{Raw: raw, Text: raw}
-	q := parser{src: raw, line: 1, col: 1, opens: p.opens, parameters: p.parameters}
+	q := parser{src: raw, line: 1, col: 1, opens: p.opens}
 	if q.scan() != nil {
 		return c
 	}
@@ -69,7 +69,7 @@ func (p *parser) cell(raw string) Cell {
 }
 
 func (p *parser) juxtaposition() (Entry, error) {
-	line, i, _ := splitPair(p.tok.text)
+	line, i := p.tok.text, p.tok.pairSep
 	e := Entry{Kind: "juxtaposition", Position: p.tok.pos}
 	if i < 0 {
 		return e, p.errorf("併記の区切り || は一行に一つだけです")

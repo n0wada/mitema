@@ -89,8 +89,8 @@ func annotationsOf(a []Annotation) (n Annotations) {
 	var lines []string
 	for _, v := range a {
 		n.Tags = append(n.Tags, v.Tags...)
-		if v.HasComment || v.Text != "" || len(v.Tags) == 0 {
-			lines = append(lines, v.Text)
+		if v.Text != nil {
+			lines = append(lines, *v.Text)
 		}
 	}
 	n.Note = strings.Join(lines, "\n")
@@ -119,7 +119,6 @@ var builtins = []struct{ op, roles, note string }{
 	{"x-->", "始点 終点", "項どうしの関係を否定する。ラベルは任意。"},
 	{"x==>", "変化前 変化後", "左辺は右辺に変化しない。ラベルは任意。"},
 	{"||", "左 右", "左右の内容を順に併記する。"},
-	{"Text", "本文", "地の文の一段落を表す。"},
 }
 
 type tableBuilder struct {
@@ -189,7 +188,7 @@ func projectTables(files ...*File) Tables {
 			row.Note += a.Note
 		}
 	}
-	owners := descriptionOwners(files)
+	superseded := supersededDescriptions(files)
 	decls := lastDeclarations(files)
 	b.local = make(map[applicationKey]int)
 	b.decls = decls
@@ -229,28 +228,15 @@ func projectTables(files ...*File) Tables {
 			}
 			b.owner = i + 1
 			for i := range h.entries {
-				if decls.superseded(h.key.world, h.key.realm, fileIndex, &h.entries[i]) {
-					continue
-				}
-				e := h.entries[i]
-				if owners != nil && isDescription(e) && owners[h.descriptionKey(e)] != fileIndex {
+				e := &h.entries[i]
+				if decls.superseded(h.key.world, h.key.realm, fileIndex, e) || superseded[descriptionRef{fileIndex, e}] {
 					continue
 				}
 				b.emit(h.entries[i : i+1])
 			}
 			return nil
 		}
-		// Namespace declarations are shared, but their paragraphs occur in
-		// source order, interleaved with the contents of individual realms.
-		for _, world := range f.Worlds {
-			b.owner = namespaces[namespaceKey{"world", world.Name, ""}] + 1
-			b.emit(world.Entries)
-			for _, realm := range world.Realms {
-				b.owner = namespaces[namespaceKey{"realm", world.Name, realm.Name}] + 1
-				b.emit(realm.Entries)
-				realm.walkHeadings(world.Name, emitHeading)
-			}
-		}
+		f.walkHeadings(emitHeading)
 	}
 	return b.Tables
 }
@@ -265,7 +251,6 @@ func (b *tableBuilder) schemaID(a Atom, declaration *Atom) int {
 	if b.local == nil {
 		return 0 // Structural keys for descriptions do not allocate schema IDs.
 	}
-	name := a.Name.Parts[0]
 	k := b.namespace.target(a.Name)
 	if declaration == nil {
 		if e, err := resolve(b.decls[k], a); err == nil {
@@ -280,7 +265,7 @@ func (b *tableBuilder) schemaID(a Atom, declaration *Atom) int {
 	b.local[key] = id
 	scope := rootScope()
 	scope.World, scope.Realm = ScopeName(k.world), ScopeName(k.realm)
-	b.Declarations = append(b.Declarations, Declaration{Row: Row{ID: id}, DeclarationScope: scope, Kind: "schema", Name: name, Elements: []Element{}})
+	b.Declarations = append(b.Declarations, Declaration{Row: Row{ID: id}, DeclarationScope: scope, Kind: "schema", Name: k.name, Elements: []Element{}})
 	return id
 }
 
@@ -400,11 +385,14 @@ func (b *tableBuilder) relation(r *Relation) Element {
 	for i, op := range r.Operators {
 		projected := &e.Operators[i]
 		projected.Kind = op.Kind
-		if op.LabelApplication != nil {
-			call := b.atom(*op.LabelApplication)
+		if op.Label == nil {
+			continue
+		}
+		if op.Label.Arguments == nil {
+			projected.Label = op.Label.Name.Parts[0]
+		} else {
+			call := b.atom(*op.Label)
 			projected.Label = &call
-		} else if op.Label != "" {
-			projected.Label = op.Label
 		}
 	}
 	for _, t := range r.Terms {
@@ -432,41 +420,28 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 			e = b.relation(a.Relation)
 		case a.Definition != nil:
 			d := a.Definition
-			right := Element{Type: "text", Value: d.Description}
-			if len(d.SynonymPaths) > 0 {
-				right = b.synonyms(d.SynonymPaths, d.SynonymAnnotations)
-			}
+			// A definition in an argument always has a nonempty synonym list.
+			right := b.synonyms(d.SynonymPaths, d.SynonymAnnotations)
 			e = Element{Type: "definition", Schema: "=", SchemaID: b.builtin["="], Elements: []Element{b.term(d.Left), right}}
 		case a.Term != nil:
 			e = b.term(*a.Term)
 		default:
 			e = b.name(Name{Parts: []string{a.Name}})
-		}
-		if a.Emphasis != 0 {
 			e.Emphasis = a.Emphasis
-		}
-		e.Keyword = a.Keyword
-		if a.Uncertainty != NoUncertainty {
 			e.Uncertainty = a.Uncertainty
 		}
+		e.Keyword = a.Keyword
 		out = append(out, e)
 	}
 	return
 }
-func (b *tableBuilder) setText(s *Statement, text string) {
-	s.SchemaID = b.builtin["Text"]
-	s.Elements = []Element{{Type: "text", Value: text}}
-}
-
 func (b *tableBuilder) emit(es []Entry) {
 	for _, e := range es {
 		var row Row
 		row.Metadata = e.Metadata
 		row.Annotations = annotationsOf(e.Annotations)
-		s := Statement{View: e.View, Row: row, Emphasis: e.Emphasis}
+		s := Statement{View: e.View, Row: row}
 		switch e.Kind {
-		case "text":
-			b.setText(&s, e.Text)
 		case "juxtaposition":
 			s.SchemaID = b.builtin["||"]
 			for _, c := range e.Pair {
@@ -483,18 +458,12 @@ func (b *tableBuilder) emit(es []Entry) {
 			sig := e.Signature
 			b.params = map[string]bool{}
 			for _, a := range sig.Arguments {
-				switch {
-				case a.Relation != nil:
-					for _, t := range a.Relation.Terms {
-						b.params[plainName(t)] = true
-					}
-				case a.Definition != nil:
-					b.params[plainName(a.Definition.Left)] = true
-				default:
-					b.params[a.Name] = true
+				for _, name := range a.parameterNames() {
+					b.params[name] = true
 				}
 			}
 			decl := Declaration{Row: row, DeclarationScope: b.scope, Kind: "schema", Name: sig.Name.Parts[0], Like: b.modelReference(e.Like)}
+			decl.Note = e.Description
 			decl.ID = b.schemaID(*sig, sig)
 			decl.Elements = b.args(sig.Arguments)
 			if decl.Elements == nil {
@@ -509,14 +478,18 @@ func (b *tableBuilder) emit(es []Entry) {
 			continue
 		case "application":
 			call := b.atom(e.Left.Items[0].Atoms[0])
+			s.Emphasis = call.Emphasis
 			s.SchemaID = call.SchemaID
 			s.Elements = call.Elements
 		case "definition":
-			right := Element{Type: "text", Value: e.Description}
-			if e.Synonym {
+			var right Element
+			switch {
+			case len(e.SynonymPaths) > 0:
 				right = b.synonyms(e.SynonymPaths, e.SynonymAnnotations)
-			} else if e.ParameterRef != "" {
+			case e.ParameterRef != "":
 				right = Element{Type: "parameter", Value: e.ParameterRef}
+			default:
+				right = Element{Type: "text", Value: e.Description}
 			}
 			s.SchemaID = b.builtin["="]
 			s.Elements = []Element{b.term(e.Left), right}
@@ -537,9 +510,7 @@ func (b *tableBuilder) emit(es []Entry) {
 			for i, c := range e.Children {
 				child := Statement{View: c.View, SchemaID: s.SchemaID}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
-				if c.Kind == "text" {
-					b.setText(&child, c.Text)
-				} else if c.RightRelation != nil {
+				if c.RightRelation != nil {
 					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
 				} else {
 					child.Elements = []Element{b.term(c.Relation.Terms[0]), b.term(c.Relation.Terms[1])}
@@ -550,6 +521,7 @@ func (b *tableBuilder) emit(es []Entry) {
 			}
 			continue
 		case "relation":
+			s.Emphasis = e.Emphasis
 			b.Statements = append(b.Statements, b.expand(s, e.Relation)...)
 			continue
 		}
@@ -601,10 +573,13 @@ func (b *tableBuilder) expand(s Statement, r *Relation) (out []Statement) {
 			continue
 		}
 		s.Elements = []Element{b.term(left), b.term(right)}
-		if op.LabelApplication != nil {
-			s.Elements = append(s.Elements, b.atom(*op.LabelApplication))
-		} else if op.Label != "" {
-			s.Elements = append(s.Elements, Element{Type: "name", Value: op.Label})
+		if label := op.Label; label != nil {
+			if label.Arguments == nil {
+				// A bare label stays literal even when it names a parameter.
+				s.Elements = append(s.Elements, Element{Type: "name", Value: label.Name.Parts[0]})
+			} else {
+				s.Elements = append(s.Elements, b.atom(*label))
+			}
 		}
 		edge := b.number(s)
 		out = append(out, edge)

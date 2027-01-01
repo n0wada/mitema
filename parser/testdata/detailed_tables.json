@@ -51,7 +51,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": ">",
+      "name": "\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -73,7 +73,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": ":>",
+      "name": ":\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -95,7 +95,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "<>",
+      "name": "\u003c\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -139,7 +139,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "~>",
+      "name": "~\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -183,7 +183,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "->",
+      "name": "-\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -205,7 +205,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "=>",
+      "name": "=\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -249,7 +249,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "-->",
+      "name": "--\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -271,7 +271,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "==>",
+      "name": "==\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -355,7 +355,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "x->",
+      "name": "x-\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -377,7 +377,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "x=>",
+      "name": "x=\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -399,7 +399,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "x-->",
+      "name": "x--\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -421,7 +421,7 @@
       "theme": "__top_level__",
       "section": [],
       "kind": "builtin",
-      "name": "x==>",
+      "name": "x==\u003e",
       "elements": [
         {
           "type": "parameter",
@@ -460,24 +460,6 @@
     },
     {
       "id": 22,
-      "world": "__top_level__",
-      "realm": "__top_level__",
-      "theme": "__top_level__",
-      "section": [],
-      "kind": "builtin",
-      "name": "Text",
-      "elements": [
-        {
-          "type": "parameter",
-          "value": "本文"
-        }
-      ],
-      "metadata": [],
-      "tags": [],
-      "note": "地の文の一段落を表す。"
-    },
-    {
-      "id": 23,
       "world": "Mine",
       "realm": "__top_level__",
       "theme": "__top_level__",
@@ -502,7 +484,7 @@
           "alias": "Other"
         }
       ],
-      "id": 24,
+      "id": 23,
       "world": "Mine",
       "realm": "Notes",
       "theme": "__top_level__",
@@ -515,7 +497,7 @@
       "note": ""
     },
     {
-      "id": 25,
+      "id": 24,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -528,7 +510,7 @@
       "note": ""
     },
     {
-      "id": 26,
+      "id": 25,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -560,7 +542,7 @@
       "note": "section note\n贈与の例"
     },
     {
-      "id": 27,
+      "id": 26,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -592,7 +574,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 27,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -624,7 +606,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 28,
       "world": "Mine",
       "realm": "Notes",
       "theme": "Study",
@@ -643,14 +625,14 @@
       ],
       "metadata": [],
       "tags": [],
-      "note": ""
+      "note": "X brings B to mind."
     }
   ],
   "statements": [
     {
       "id": 1,
       "schema_id": 9,
-      "owner_id": 29,
+      "owner_id": 28,
       "elements": [
         {
           "type": "parameter",
@@ -668,8 +650,8 @@
     },
     {
       "id": 2,
-      "schema_id": 27,
-      "owner_id": 26,
+      "schema_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -688,8 +670,8 @@
     },
     {
       "id": 3,
-      "schema_id": 28,
-      "owner_id": 26,
+      "schema_id": 27,
+      "owner_id": 25,
       "elements": [
         {
           "keyword": "品物",
@@ -719,7 +701,7 @@
     {
       "id": 4,
       "schema_id": 9,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -737,7 +719,7 @@
     {
       "id": 5,
       "schema_id": 17,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "unknown"
@@ -756,7 +738,7 @@
     {
       "id": 6,
       "schema_id": 16,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "statement",
@@ -790,7 +772,7 @@
     {
       "id": 7,
       "schema_id": 7,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -818,7 +800,7 @@
     {
       "id": 8,
       "schema_id": 7,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -836,8 +818,8 @@
     },
     {
       "id": 9,
-      "schema_id": 29,
-      "owner_id": 26,
+      "schema_id": 28,
+      "owner_id": 25,
       "elements": [
         {
           "type": "list",
@@ -872,7 +854,7 @@
     {
       "id": 10,
       "schema_id": 9,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -903,8 +885,8 @@
     },
     {
       "id": 11,
-      "schema_id": 29,
-      "owner_id": 26,
+      "schema_id": 28,
+      "owner_id": 25,
       "elements": [
         {
           "type": "list",
@@ -918,8 +900,8 @@
     },
     {
       "id": 12,
-      "schema_id": 29,
-      "owner_id": 26,
+      "schema_id": 28,
+      "owner_id": 25,
       "elements": [
         {
           "type": "definition",
@@ -950,7 +932,7 @@
     {
       "id": 13,
       "schema_id": 9,
-      "owner_id": 26,
+      "owner_id": 25,
       "elements": [
         {
           "type": "name",
@@ -961,7 +943,7 @@
           "elements": [
             {
               "type": "relation",
-              "schema": "->",
+              "schema": "-\u003e",
               "schema_id": 9,
               "elements": [
                 {
@@ -980,14 +962,14 @@
               ],
               "operators": [
                 {
-                  "kind": "->"
+                  "kind": "-\u003e"
                 },
                 {
-                  "kind": "x==>",
+                  "kind": "x==\u003e",
                   "label": {
                     "type": "application",
                     "schema": "F",
-                    "schema_id": 29,
+                    "schema_id": 28,
                     "elements": [
                       {
                         "type": "name",

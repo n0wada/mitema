@@ -1,67 +1,210 @@
 {
   "declarations": [
     {
-      "id": 1,"world": "","realm": "","theme": "T","section": [],
-      "kind": "theme","name": "T",
+      "id": 1,
+      "world": "",
+      "realm": "",
+      "theme": "T",
+      "section": [],
+      "kind": "theme",
+      "name": "T",
       "elements": [],
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     },
     {
-      "id": 2,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
-      "kind": "builtin","name": "~>",
-      "elements": [{"type": "parameter","value": "対応元"},{"type": "parameter","value": "対応先"},{"type": "parameter","value": "対応内訳"}],
-      "metadata": [],"tags": [],"note": "左辺を右辺に対応づける。対応内訳は省略できる。"
+      "id": 2,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": [],
+      "kind": "builtin",
+      "name": "~\u003e",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "対応元"
+        },
+        {
+          "type": "parameter",
+          "value": "対応先"
+        },
+        {
+          "type": "parameter",
+          "value": "対応内訳"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "note": "左辺を右辺に対応づける。対応内訳は省略できる。"
     },
     {
-      "id": 3,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
-      "kind": "builtin","name": "->",
-      "elements": [{"type": "parameter","value": "連想元"},{"type": "parameter","value": "連想先"}],
-      "metadata": [],"tags": [],"note": "左辺から右辺を連想する。"
+      "id": 3,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": [],
+      "kind": "builtin",
+      "name": "-\u003e",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "連想元"
+        },
+        {
+          "type": "parameter",
+          "value": "連想先"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "note": "左辺から右辺を連想する。"
     },
     {
-      "id": 4,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
-      "kind": "builtin","name": "Chain",
-      "elements": [{"type": "parameter","value": "辺群"}],
-      "metadata": [],"tags": [],"note": "連鎖を構成する関係文を左から順に参照する。"
+      "id": 4,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": [],
+      "kind": "builtin",
+      "name": "Chain",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "辺群"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "note": "連鎖を構成する関係文を左から順に参照する。"
     },
     {
-      "id": 5,"world": "__top_level__","realm": "__top_level__","theme": "__top_level__","section": [],
-      "kind": "builtin","name": "x->",
-      "elements": [{"type": "parameter","value": "連想元"},{"type": "parameter","value": "連想先"}],
-      "metadata": [],"tags": [],"note": "左辺から右辺を連想しない。"
+      "id": 5,
+      "world": "__top_level__",
+      "realm": "__top_level__",
+      "theme": "__top_level__",
+      "section": [],
+      "kind": "builtin",
+      "name": "x-\u003e",
+      "elements": [
+        {
+          "type": "parameter",
+          "value": "連想元"
+        },
+        {
+          "type": "parameter",
+          "value": "連想先"
+        }
+      ],
+      "metadata": [],
+      "tags": [],
+      "note": "左辺から右辺を連想しない。"
     }
   ],
   "statements": [
     {
-      "id": 1,"schema_id": 2,"owner_id": 1,
-      "elements": [{"type": "name","value": "A"},{"type": "name","value": "B"},{"type": "list",
-      "elements": [{"type": "statement","statement_id": 2}]}],
+      "id": 1,
+      "schema_id": 2,
+      "owner_id": 1,
+      "elements": [
+        {
+          "type": "name",
+          "value": "A"
+        },
+        {
+          "type": "name",
+          "value": "B"
+        },
+        {
+          "type": "list",
+          "elements": [
+            {
+              "type": "statement",
+              "statement_id": 2
+            }
+          ]
+        }
+      ],
       "emphasis": 0,
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     },
     {
-      "id": 2,"schema_id": 2,"owner_id": 1,
-      "elements": [{"type": "name","value": "C"},{"type": "name","value": "D"}],
+      "id": 2,
+      "schema_id": 2,
+      "owner_id": 1,
+      "elements": [
+        {
+          "type": "name",
+          "value": "C"
+        },
+        {
+          "type": "name",
+          "value": "D"
+        }
+      ],
       "emphasis": 0,
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     },
     {
-      "id": 3,"schema_id": 3,"owner_id": 1,
-      "elements": [{"type": "name","value": "A"},{"type": "unknown"}],
+      "id": 3,
+      "schema_id": 3,
+      "owner_id": 1,
+      "elements": [
+        {
+          "type": "name",
+          "value": "A"
+        },
+        {
+          "type": "unknown"
+        }
+      ],
       "emphasis": 0,
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     },
     {
-      "id": 4,"schema_id": 5,"owner_id": 1,
-      "elements": [{"type": "unknown"},{"type": "name","value": "B","uncertainty": "uncertain"}],
+      "id": 4,
+      "schema_id": 5,
+      "owner_id": 1,
+      "elements": [
+        {
+          "type": "unknown"
+        },
+        {
+          "type": "name",
+          "value": "B",
+          "uncertainty": "uncertain"
+        }
+      ],
       "emphasis": 0,
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     },
     {
-      "id": 5,"schema_id": 4,"owner_id": 1,
-      "elements": [{"type": "statement","statement_id": 3},{"type": "statement","statement_id": 4}],
+      "id": 5,
+      "schema_id": 4,
+      "owner_id": 1,
+      "elements": [
+        {
+          "type": "statement",
+          "statement_id": 3
+        },
+        {
+          "type": "statement",
+          "statement_id": 4
+        }
+      ],
       "emphasis": 0,
-      "metadata": [],"tags": [],"note": ""
+      "metadata": [],
+      "tags": [],
+      "note": ""
     }
   ]
 }

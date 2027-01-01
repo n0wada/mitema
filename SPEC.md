@@ -8,7 +8,7 @@ Mitema is a language for expressing relationships between concepts in compact no
 
 Organize statements by **World → Realm → Theme → Section**. A world groups realms. A realm is a namespace for themes. Write definitions and relations directly under a theme or group related statements in sections.
 
-World and realm declarations are both optional. Prose may follow either declaration directly. Declare a theme (`[[name]]`) before writing expressions, declaring schemas or opening a section.
+World and realm declarations are both optional. Declare a theme (`[[name]]`) before writing expressions, declaring schemas or opening a section.
 
 ```text
 ---- Fables
@@ -16,13 +16,13 @@ World and realm declarations are both optional. Prose may follow either declarat
 === Aesop’s Fables
   Strength alone does not always win the contest.
 [[The North Wind and the Sun]]
-    cloak = the garment the traveler is wearing
+cloak = the garment the traveler is wearing
 
 [Contest]
-    North Wind -[blows at]-> traveler
+North Wind -[blows at]-> traveler
 
 [Moral]
-    Sun => persuasion
+Sun => persuasion
 ```
 
 ### 1.1 World and realm declarations
@@ -33,7 +33,7 @@ A bare `----` opens the unnamed world. A bare `===` opens the unnamed realm of t
 
 Write both markers at the start of the line. Separate an optional name from its marker with one or more spaces or tabs. Trim leading and trailing horizontal whitespace from the rest of the line. Internal whitespace, `#`, quotes, and operators are literal. Line continuation does not apply.
 
-A world may contain prose (Section 2.4) and realm declarations. A realm may contain prose, `open` declarations and theme declarations. In the example above, the first paragraph belongs to Fables and the second to Aesop’s Fables. Prose requires an explicit heading. Use `----` or `===` even for prose in an unnamed world or realm.
+A world may contain realm declarations. A realm may contain `open` and theme declarations. Prose comments (Section 2.4) may appear before the first heading or under any heading.
 
 Group tags and annotations for a world or realm immediately after its declaration (Section 7.1). Blank lines are allowed. Metadata may immediately precede the first theme declaration, including in the implicit realm at the start of a file. Standalone tags and annotations cannot precede the first theme.
 
@@ -82,14 +82,14 @@ Within the same world and realm, write `A.B.C` to refer to a term `C` in section
 ```text
 [[The North Wind and the Sun]]
 [Contest]
-    North Wind -[blows at]-> traveler
+North Wind -[blows at]-> traveler
 ```
 
 In `notes.mitema`, refer to the left-hand name as `The North Wind and the Sun.Contest.North Wind` and the right-hand name as `The North Wind and the Sun.Contest.traveler`.
 
 ```text
 [[Interpretation]]
-    The North Wind and the Sun.Contest.North Wind => coercion
+The North Wind and the Sun.Contest.North Wind => coercion
 ```
 
 ### 1.4 Opening a realm for reference
@@ -103,8 +103,8 @@ open Social sciences.Sociology as Soc
 open Humanities.Anthropology
 
 [[Workplace relations]]
-    Soc::exchange(manager, employee, trust, loyalty)
-    Anthropology::giving(manager, employee, extra leave)
+Soc::exchange(manager, employee, trust, loyalty)
+Anthropology::giving(manager, employee, extra leave)
 define informal exchange(A, B, X, Y) like Soc::Exchange theory.exchange
 ```
 
@@ -144,75 +144,79 @@ Operators follow the longest-match rule. For example, `=>`, `==>`, and the openi
 A single line break may precede or follow a relation operator, `~>`, `+`, or `-`. Put the operator at the start of the next line or at the end of the previous one. Indentation of continuation lines is optional. A trailing backslash does not continue a line.
 
 ```text
-    North Wind
-        -> cold
-        => loneliness
+North Wind
+    -> cold
+    => loneliness
 
-    human +
-        (horse - head) => centaur
+human +
+    (horse - head) => centaur
 
-    Taro -[denies]-> (
-        Taro -[steals]-> jewel
-    )
+Taro -[denies]-> (
+    Taro -[steals]-> jewel
+)
 ```
 
 Inside calls, schema signatures, parenthesized relations and combinations, and lists, line breaks may follow the opening delimiter, surround a separating comma, or precede the closing delimiter. A line break cannot replace a comma. If an operator starts the line immediately after `[A]`, the parser reads `[A]` as a one-item list on the left.
 
 ```text
-    giving(
-        Taro,
-        Hanako,
-        apple
-    )
+giving(
+    Taro,
+    Hanako,
+    apple
+)
 ```
 
 A blank line or a statement annotation ends a chain. Section 7.3 covers list item annotations. Keep each name and operator intact and each `?` adjacent to its term. Write an unquoted description on the same line as the definition operator `=`. For a multiline description, start with a double quote (Section 4.2).
 
-### 2.4 Prose (Text)
+### 2.4 Prose comments and definitions
 
-Start headings and declarations in column one. Indent prose by two ASCII spaces and expressions by four, including inside `define` and mapping blocks. A single blank line between prose and expressions improves readability and is optional. Each paragraph is one statement applying the built-in `Text` schema.
+Use prose comments to record **prerequisite knowledge**. Make explicit the conditions and criteria the writer takes for granted when expressing a relation. The prose and the relation may overlap in content.
+
+At a statement boundary, reserve indentation of **exactly two ASCII spaces** for prose. Expressions may start in column one or use any other indentation. A blank line between prose and an expression is optional.
 
 ```text
-[[Winter living room]]
-[Winter colors]
+[[A beach house in Southern California]]
+[Light and space]
 
-  I had walked a long way before I noticed the red berries in the woods.
-  Let the red in the room catch my eye only when I unfold the blanket.
-    ## Impression from the chair by the window.
+  A shelf close to the sofa may sit below a seated person's line of sight. The same shelf by the window may block the view of the lawn.
+  When estimating the clear space by the window, allow for the width of the curtains gathered on either side.
 
-    Rowan berries -> a small touch of red in the weave
+Low furniture + clear space by the window -> a sense of openness
+## In this room I checked the view while sitting back on the sofa.
 ```
 
-The two lines of prose form one statement, followed by a relation. The `##` line supplies the paragraph's `note`. A section can contain prose alone or expressions alone. Adjacent statements do not implicitly reference one another.
+Here the prerequisite knowledge concerns how to judge whether furniture is low enough and how to estimate clear space. The relation records what the combination brings to mind for the writer.
 
-| Indentation | Start of a statement |
+The relation produces one statement. The `##` line supplies its `note`. The prose comment stays in the source.
+
+| Construct | Indentation and meaning |
 |---|---|
-| 0 spaces | World, realm, theme and section headings, `open` and `define` declarations |
-| 2 spaces | Prose, including directly under a world or realm |
-| 4 spaces | Relations, definitions, standalone applications, juxtaposition, mappings and their details. Expressions require a theme |
+| Headers, `open` and `define` | Start in column one |
+| Relations, definitions, calls, juxtaposition, mappings and mapping details | Any indentation except exactly two spaces. A theme is required |
+| Prose | Exactly two ASCII spaces. A natural-language definition directly inside `define`, a comment elsewhere |
+| Tags and annotations starting with `#` | Any indentation. Section 7 determines attachment |
 
 ```text
 [[Winter living room]]
 define reflect light(window, wall, seat) {
-  Before moving the chair, look for the wall that catches the light.
+  Direct daylight from a window to a seat by reflecting it off a wall.
 
     window -[sends daylight to]-> wall
     wall -[reflects light toward]-> seat
 }
 
-    Winter woods ~> living room {
+Winter woods ~> living room {
 
-  Keep a little yellow in the wall color even when the snow turns blue at dusk.
+  Snow takes on the blue of the sky at dusk. Light reflected off a wooden floor can give a white wall a yellow tint.
 
     white snow -> warm white walls
-    }
+}
 ```
 
-- Count consecutive ASCII spaces at the beginning of a new statement. Tabs and ideographic spaces do not count. Section depth and brace nesting do not change the prefixes. Apply Section 2.3 first for continuations and delimited expressions.
-- With two or three spaces, strip the first two and keep any remaining space and trailing whitespace in the prose. Join consecutive prose lines with `\n`. A blank line (including spaces or tabs alone) or a non-prose line ends the paragraph. Arrows, `||`, `##`, quotes and parameter names in prose are literal.
-- Four or more spaces introduce an expression. This allows alignment of juxtaposition rows with empty left cells. An expression starting in column one or a malformed expression indented by four spaces is a syntax error.
-- Lines starting with `#` after indentation are tags or annotations at any depth. Place paragraph annotations immediately below the paragraph (Section 7.3). Align metadata with its target for readability. Metadata cannot precede prose. Align closing braces with their opening lines.
-- To migrate older files, leave headings and `define` in column one. Indent expressions formerly starting in column one or after two spaces in blocks by four spaces. Move prose formerly indented by four or more spaces in blocks to two spaces. Using `·` for one ASCII space, `··A -> B` is prose at every depth and `····A -> B` is in expression position.
+- Continuations and delimited expressions follow Section 2.3 first. At a statement boundary inspect the entire indent of ASCII spaces and tabs. Three spaces or an indent containing a tab do not mark prose. Ideographic spaces are not indentation. Brace depth has no effect.
+- Whitespace-only lines are blank. Recognize `#` at the start of the indented line before testing for prose. Arrows, `||`, `##`, quotes and parameter names within prose are literal. Prose lines take no tags, annotations or metadata and break attachment to the preceding statement.
+- Directly inside `define`, strip the two leading spaces and preserve trailing whitespace. Join consecutive lines with `\n` into a paragraph. Blank lines, expressions and other interruptions separate paragraphs. Join the paragraphs in order with `\n\n` in `Declaration.note`. Calls do not substitute parameter names in this text.
+- Prose creates no `Statement` rows. The example records a prose definition and two relations for `reflect light`. A mapping block always treats prose as a comment, even inside `define`. It contributes neither mapping details nor definition text.
 
 ## 3. Terms
 
@@ -244,9 +248,9 @@ In Mitema, a **schema** represents meaning through elements and their relationsh
 An **application** supplies arguments to a name. The more specific structure that results from applying a schema is itself a schema. Expressions written with operators also represent schemas.
 
 ```text
-    giving(Taro, Hanako, apple)
-    giving(Taro, Hanako, apple) => affection
-    witness(Jiro, giving(Taro, Hanako, apple))
+giving(Taro, Hanako, apple)
+giving(Taro, Hanako, apple) => affection
+witness(Jiro, giving(Taro, Hanako, apple))
 ```
 
 Mitema specifies no return value for an application. The entire application serves as one term. In the second line, the act of giving symbolizes affection. In the third, that act is what Jiro witnesses.
@@ -270,10 +274,10 @@ Commas at the outermost level inside the parentheses separate arguments. To list
 Enclose an expression in matching runs of asterisks (`*`). The number of asterisks on each side gives the level of emphasis, from one to five. Emphasis applies only to the enclosed occurrence. Other occurrences of the same name are independent.
 
 ```text
-    *fire* + puppet -> shadow
-    **fire + puppet** -> shadow
-    North Wind -> [**gale**, *strength*?]
-    cave : *****[rock wall, entrance]*****
+*fire* + puppet -> shadow
+**fire + puppet** -> shadow
+North Wind -> [**gale**, *strength*?]
+cave : *****[rock wall, entrance]*****
 ```
 
 The first line emphasizes only `fire`, the second emphasizes the entire combination, and the fourth emphasizes the entire list. In the third line, `?` follows the closing asterisk immediately. The opening and closing runs must have the same length. For example, `***fire***` has level 3 emphasis. To include an asterisk in a name, write `"fire*puppet"`. Asterisks in definition text, and annotations are literal text.
@@ -281,10 +285,10 @@ The first line emphasizes only `fire`, the second emphasizes the entire combinat
 To emphasize an entire relation statement, enclose both sides and the operator. Put any trailing tags or comments after the closing asterisks.
 
 ```text
-    **North Wind -> cold**
-    **North Wind** -> cold
-    **North Wind -> cold => loneliness**
-    ** North Wind -> *****[cold, gale]***** **
+**North Wind -> cold**
+**North Wind** -> cold
+**North Wind -> cold => loneliness**
+** North Wind -> *****[cold, gale]***** **
 ```
 
 The first line emphasizes the whole statement, the second only the left term, and the third the whole chain. The fourth gives the statement level 2 and the right-hand list level 5. Separate adjacent runs of asterisks with whitespace so the parser reads them as distinct markers.
@@ -294,8 +298,8 @@ The first line emphasizes the whole statement, the second only the left term, an
 Use the constant `??` in a term position when the identity of the referent is unknown.
 
 ```text
-    prisoner -[freed by]-> puppet carrier?  ## It is uncertain whether the puppet carrier freed the prisoner.
-    prisoner -[freed by]-> ??                 ## Someone freed the prisoner. Their identity is unknown.
+prisoner -[freed by]-> puppet carrier?  ## It is uncertain whether the puppet carrier freed the prisoner.
+prisoner -[freed by]-> ??                 ## Someone freed the prisoner. Their identity is unknown.
 ```
 
 `??` does not change the operator or mark the relation as uncertain. Each occurrence represents an unknown term in its own right. If `??` stands for the person who freed the prisoner and another `??` stands for the person who led the prisoner outside, the two people may or may not be the same.
@@ -309,14 +313,14 @@ Use the constant `??` in a term position when the identity of the referent is un
 A single `??` in the middle of a chain represents one unknown term shared by both adjacent links.
 
 ```text
-    Taro -[meets]-> ?? -[meets]-> Hanako
+Taro -[meets]-> ?? -[meets]-> Hanako
 ```
 
 The person Taro met also met Hanako. The parser keeps both links in one chain. In the following two statements, the two occurrences of `??` may or may not refer to the same person.
 
 ```text
-    Taro -[meets]-> ??
-    ?? -[meets]-> Hanako
+Taro -[meets]-> ??
+?? -[meets]-> Hanako
 ```
 
 ### 3.5 Term formation
@@ -324,7 +328,7 @@ The person Taro met also met Hanako. The parser keeps both links in one chain. I
 **Term formation** turns a relation into a single term by enclosing it in parentheses. Term formation by itself neither affirms nor negates the relation. The following statement records Taro’s denial. It leaves open whether Taro stole the jewel.
 
 ```text
-    Taro -[denies]-> (Taro -[steals]-> jewel)
+Taro -[denies]-> (Taro -[steals]-> jewel)
 ```
 
 Here, `jewel` remains the right term of the parenthesized relation. The inner relation produces no separate statement.
@@ -334,14 +338,14 @@ A parenthesized relation can appear on either side of a relation, in a list, as 
 A parenthesized relation remains one term even when it contains a list. In the following statement, the right side of the “believes” arrow is a single term.
 
 ```text
-    Taro -[believes]-> (A -> [B, C])
+Taro -[believes]-> (A -> [B, C])
 ```
 
 Depending on context, a reader may interpret this as Taro believing both of the following. Mitema does not expand the original statement into these two statements.
 
 ```text
-    Taro -[believes]-> (A -> B)
-    Taro -[believes]-> (A -> C)
+Taro -[believes]-> (A -> B)
+Taro -[believes]-> (A -> C)
 ```
 
 `claim(A -> B)` passes a relation expression. `claim((A -> B))` passes a parenthesized relation as a single term. At runtime, the argument can be resolved within the call. Neither form registers the inner relation as a separate statement in the enclosing scope. When reading the file, an anonymous expression cannot be referenced directly from outside the call.
@@ -352,11 +356,11 @@ Depending on context, a reader may interpret this as Taro believing both of the 
 
 ```text
 [[Materials]]
-    North Wind ~ <North Wind>
-    <Light> <> <Darkness>
-    <Room> : [<Chair>, <Desk>]
-    Compare(<Chair>, <"Chair.Front">)
-    <North Wind> || Recorded on the coast in winter
+North Wind ~ <North Wind>
+<Light> <> <Darkness>
+<Room> : [<Chair>, <Desk>]
+Compare(<Chair>, <"Chair.Front">)
+<North Wind> || Recorded on the coast in winter
 ```
 
 Enclose one name in angle brackets on a single physical line. Keys are flat, have no namespace and are unaffected by `open` or parameter substitution. Reject `<Chair.Front>` but accept `<"Chair.Front">` as one literal key containing a period. `<>` remains the antonymy operator. References are atoms usable in lists, combinations and actual arguments. A reference alone is not a statement.
@@ -424,8 +428,8 @@ Use `broken clock => attachment to the past` to interpret what a broken clock sy
 In a definition, skip horizontal whitespace after `=`. An opening `[` introduces a synonym list. Any other opening character starts a description. Definitions cannot take negative arrows or uncertainty markers (Section 4.5).
 
 ```text
-    cloak = [clothing.mantle]
-    cloak = a loose outer garment
+cloak = [clothing.mantle]
+cloak = a loose outer garment
 ```
 
 #### Synonym lists
@@ -457,9 +461,9 @@ When both sides are lists, the relation covers every pairing of a left element w
 Only the right-hand side allows the shorthand `A -> B, C` for `A -> [B, C]`. A bracketed list on the right can span multiple lines, with line breaks between elements. Separate elements with commas and close the list after the last element. Section 7.3 describes where annotations can appear.
 
 ```text
-    [fire, puppet] -> shadow  ## Fire and the puppet each relate to the shadow.
-    fire + puppet -> shadow   ## Fire and the puppet together produce the shadow.
-    shadow -> fire + puppet   ## The right-hand side is one combination.
+[fire, puppet] -> shadow  ## Fire and the puppet each relate to the shadow.
+fire + puppet -> shadow   ## Fire and the puppet together produce the shadow.
+shadow -> fire + puppet   ## The right-hand side is one combination.
 ```
 
 ### 4.4 Arrow labels and chains
@@ -473,8 +477,8 @@ A transformation label can also be an application, as in `prisoner =[unchain(pri
 #### Chains
 
 ```text
-    prisoner =[release]=> freed prisoner =[adjusting to daylight]=> prisoner who sees the Sun
-    clothing > outerwear > cloak
+prisoner =[release]=> freed prisoner =[adjusting to daylight]=> prisoner who sees the Sun
+clothing > outerwear > cloak
 ```
 
 A chain normally relates adjacent terms. The first line describes the prisoner gaining freedom and then becoming able to see the Sun. For chains of co-hyponyms linked by `|`, see Section 4.1.
@@ -502,13 +506,13 @@ Use `||` to pair a relation with a plain-language explanation of its meaning or 
 ```text
 [[Bicycles]]
 [Relations and explanations]
-    bicycle : pedal || A pedal is part of a bicycle.
-    bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
+bicycle : pedal || A pedal is part of a bicycle.
+bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
 
 [[Tracking a ball]]
 [Relations and implementations]
-    eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
-    eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
+eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
+eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the game.
 ```
 
 Each row is an independent ordered pair. No column declarations are required. `||` itself implies no particular relationship or simultaneity. The parser records the implementation descriptions above as text and does not execute them.
@@ -526,11 +530,11 @@ The mapping operator `~>` stands between two terms or two relation expressions. 
 ### 5.1 Mapping terms
 
 ```text
-    ascent from the cave ~> intellectual ascent of the soul {
+ascent from the cave ~> intellectual ascent of the soul {
     cave -> visible world
     outside the cave -> intelligible world
     Sun -> Form of the Good
-    }
+}
 ```
 
 A detail of the form `A -> B` maps the two terms within the outer pair. In a detail of the form `A -> B ~> C -> D`, the arrows remain relation operators and `~>` maps the two relations (Section 5.2). The example maps the journey out of the cave to a change in understanding. The cave corresponds to the visible world, the world outside to the intelligible world, and the Sun to the Form of the Good. To omit the details, write `ascent from the cave ~> intellectual ascent of the soul` on one line.
@@ -538,18 +542,18 @@ A detail of the form `A -> B` maps the two terms within the outer pair. In a det
 ### 5.2 Mapping relations
 
 ```text
-    prisoner -[takes for reality]-> shadow ~> person guided by the senses -[takes for reality]-> appearance
+prisoner -[takes for reality]-> shadow ~> person guided by the senses -[takes for reality]-> appearance
 ```
 
 A mapping between relations can stand alone or appear alongside term pairs inside a term mapping block. Write a single `~>` between the expressions. A mapping between relations cannot have its own block.
 
 ```text
-    Water system ~> Electric circuit {
+Water system ~> Electric circuit {
     Water flow -> Current
     Pressure difference -> Voltage
     Pressure difference -[drives]-> Water flow
         ~> Voltage -[drives]-> Current
-    }
+}
 ```
 
 ## 6. Schema declarations and applications
@@ -564,7 +568,7 @@ define giving(giver, recipient, object)
 
 To add a body, follow the signature or model path with `{ ... }`. The body can include definition statements using `=` to record synonyms or descriptions (Section 4.2).
 
-A declaration can appear directly under a theme or within a section. Its body accepts prose, definitions, relations, standalone applications, and `~>` statements. Prose alone can form the body. Section 7 describes how to attach tags, notes, and metadata.
+Declare schemas under a theme or section. A body may contain a prose definition (Section 2.4), definitions, relations, standalone applications and `~>` statements. Prose alone is sufficient. The declaration accepts tags and metadata. See Section 7 for annotations on body expressions.
 
 A schema declaration has meaning even without an application. The following declaration describes giving in general. The signature declares three formal parameters, and the body describes how they relate.
 
@@ -585,7 +589,7 @@ define release(restraints, person) {
     person freed = person
 }
 
-    bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
+bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner
 ```
 
 In the call to `release` on the arrow, `restraints` receives the entire list `[ankle chains, neck chain]` and `person` receives `prisoner`. The two lines of the body describe a single act of release that brings about this change.
@@ -602,7 +606,7 @@ define giving on Hanako’s birthday() {
     Hanako -[receives]-> apple
 }
 
-    giving on Hanako’s birthday() => affection
+giving on Hanako’s birthday() => affection
 ```
 
 When there are no parameters, keep the parentheses in both the signature and the application. The application `giving on Hanako’s birthday()` can stand alone as a statement or serve as a term, as it does above.
@@ -655,21 +659,24 @@ A simple name accepts any argument. Among matching declarations, prefer a declar
 define interpret(X)
 define interpret(X => Y)
 define interpret(X -> Y)
-    interpret(sun => good)
-    interpret(sun <> moon)
+interpret(sun => good)
+interpret(sun <> moon)
 define giving(giver, recipient)
 define giving(giver, object)
-    giving(Taro, object=apple)
-    giving(Taro, Hanako)
+giving(Taro, object=apple)
+giving(Taro, Hanako)
 ```
 
 The first interpretation selects the `=>` pattern and the second selects the general `interpret(X)`. The keyword `object` selects one giving declaration. The last call matches both and remains unresolved.
 
 ## 7. Tags, annotations, and metadata
 
+Section 2.4 covers prose comments and definitions. The following forms are stored in the tables.
+
 | Form | Where to write it | What it documents |
 |---|---|---|
-| `#tag` or `## text` | On or below an ordinary statement or heading, below a world or realm header, or just inside `{` | The statement, heading, declaration, or block |
+| `#tag` | On or below a statement, heading or bodyless `define`, below a world or realm header or immediately inside `{` | The statement, heading, declaration or block |
+| `## text` | Same positions as tags, except on `define` declarations | The statement, heading or mapping block |
 | `@name` or `@name(value)` | On consecutive lines immediately above a target | The target alone (Section 7.4) |
 
 ### 7.1 Descriptions in annotations
@@ -682,7 +689,7 @@ Join consecutive `##` lines, including an inline first line, with `\n` into one 
 | Immediately after `===` | That realm |
 | Immediately after `[[name]]` | That theme |
 | Immediately after `[name]` | That section |
-| Immediately below `{` in a `define` or mapping | The entire declaration or mapping |
+| Immediately below `{` in a mapping | The entire mapping |
 
 Start world and realm tags and notes on the line immediately following the header.
 
@@ -690,24 +697,27 @@ Start world and realm tags and notes on the line immediately following the heade
 [[The Social Construction of Reality]]
 [Three relationships]
 ## See Parts II and III. All three operate simultaneously in society.
-    People -[produce through activity]-> Society
-    ## Activity here includes working with others.
-    People -[experience as an objective reality]-> Society
-    Society -[shapes through socialization]-> People
+People -[produce through activity]-> Society
+## Activity here includes working with others.
+People -[experience as an objective reality]-> Society
+Society -[shapes through socialization]-> People
 ```
 
 The first note belongs to the section and the second to the first relation.
 
-A note immediately below the opening `{` of a `define` block applies to the declaration as a whole.
+A `define` declaration cannot take a `##` annotation. Reject `##` on or immediately below a bodyless declaration or immediately inside its opening brace. This includes a bare `##` and a note following declaration tags.
 
 ```text
 define release(restraints, person) {
-  ## restraints are the objects holding the person captive.
-  ## person is the individual who goes free.
+  #story
+  Free the person by removing the restraints.
+
+    things removed = restraints  ## Ankle and neck chains can be passed together.
+    person freed = person
 }
 ```
 
-Both lines go in the declaration’s `note`. The body is empty. The words `restraints` and `person` in the comment remain literal text when `release` is called. To define the schema in prose, write a paragraph without the `##` prefix (Section 2.4).
+The declaration has the tag `story` and the note “Free the person by removing the restraints.” The trailing `##` supplies the first definition statement’s `note`. Section 2.4 governs the prose definition.
 
 ### 7.2 Tags and comments
 
@@ -720,9 +730,9 @@ A tag name contains at least one character and excludes spaces, tabs, line break
 Skip spaces and tabs immediately after `##` and preserve the rest of the line as comment text. Any `#` or `##` in the text is literal. Tags alone have empty comment text. These rules do not apply inside quoted identifiers, or initial quoted strings in definitions.
 
 ```text
-    North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
-    bicycle : pedal  ## A pedal is a component fitted to a bicycle, not a kind of bicycle.
-    light => hope || A lighthouse beam appears over the dark sea.  ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
+North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
+bicycle : pedal  ## A pedal is a component fitted to a bicycle, not a kind of bicycle.
+light => hope || A lighthouse beam appears over the dark sea.  ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
 ```
 
 The first line has the tags `fable` and `moral`. The second explains the choice of `:`. In the third, the right cell describes the scene and the note explains why the light symbolizes hope.
@@ -731,15 +741,15 @@ At the start of the right side of `:=`, a `#` immediately followed by one unquot
 
 ### 7.3 Annotation placement
 
-Write **metadata → statement → tags → comments**. Only the statement is required. Start tags or comments at the end of the statement line or immediately below it. For prose (Section 2.4), omit metadata and start tags or comments immediately below the paragraph. Consecutive annotation lines belong to the same statement. Indenting these lines does not affect ownership.
+Write **metadata → statement → tags → comments**. Only the statement is required. Start tags or comments at the end of the statement line or immediately below it. Consecutive annotation lines belong to the same statement. Indenting these lines does not affect ownership.
 
 ```text
-    @source(aesop)
-    North Wind => coercion  #fable
-    #symbol
-    ## The North Wind tries to force the traveler to remove his cloak.
-    ##
-    ## The harder the wind blows, the tighter the traveler holds it.
+@source(aesop)
+North Wind => coercion  #fable
+#symbol
+## The North Wind tries to force the traveler to remove his cloak.
+##
+## The harder the wind blows, the tighter the traveler holds it.
 ```
 
 A line containing only `##` preserves an empty comment. Adding a tag to the same target after the first `##` is an error. A blank line ends attachment. Standalone annotations after a blank line retain their text and position without attaching to either neighboring statement.
@@ -747,19 +757,19 @@ A line containing only `##` preserves an empty comment. Adding a tag to the same
 The same rules apply to theme and section headings. Annotate metadata on its own line.
 
 ```text
-    North Wind -> [
-        gale,
-            #weather
-            ## The wind blowing at the traveler.
-        cold?
-            ## It is uncertain whether the traveler felt cold.
-    ]
-        ## Applies to the entire enumeration.
+North Wind -> [
+    gale,
+        #weather
+        ## The wind blowing at the traveler.
+    cold?
+        ## It is uncertain whether the traveler felt cold.
+]
+    ## Applies to the entire enumeration.
 ```
 
 In a right-hand list or synonym list, annotations after an item or its separating comma belong to that item. Annotations cannot immediately follow a list opener. Notes on the last item or statement may extend up to the closing delimiter. Annotations after a `]` that completes a statement belong to the whole statement.
 
-Place tags and notes for a `define` or mapping block on consecutive lines starting immediately below `{`. Neither brace accepts trailing annotations, even after a view. Annotations immediately below `}` are invalid. Statements inside follow the ordinary rules.
+Start declaration tags and mapping block tags or notes on the line immediately below `{`. Neither brace accepts trailing annotations, even after a view. Annotations immediately below `}` are invalid. Body statements, mapping details and metadata may carry their own `##` notes.
 
 ### 7.4 Metadata
 
@@ -771,8 +781,8 @@ Multiple metadata lines must be consecutive and retain their source order. Blank
 
 ```text
 [[Typical examples]]
-    @prototype
-    bird :> sparrow
+@prototype
+bird :> sparrow
 ```
 
 Here `@prototype` marks the right side as a typical example of the left side. The metadata attaches to the entire exemplification statement.
@@ -781,11 +791,11 @@ Here `@prototype` marks the right side as a typical example of the left side. Th
 [[The North Wind and the Sun]]
 @topic(contest)
 [Contest]
-    @focus(goal)
-    @source(aesop)
-    winning condition = get the traveler to take off his cloak
-    @source(aesop)
-    North Wind -[blows at]-> traveler
+@focus(goal)
+@source(aesop)
+winning condition = get the traveler to take off his cloak
+@source(aesop)
+North Wind -[blows at]-> traveler
 ```
 
 `@topic(contest)` belongs to the section. `@focus(goal)` and the first `@source(aesop)` belong to the definition of the winning condition. The second `@source(aesop)` belongs to the relation below it. Child entries do not inherit metadata.
@@ -799,13 +809,13 @@ At most one occurrence of each heading may carry any metadata, tags, or annotati
 ```text
 [[NorthWindAndSun]]
 [Contest]
-    NorthWind -> Gust
+NorthWind -> Gust
 
 [[NorthWindAndSun]] #fable
 @source(aesop)
 [Contest]
 ## A contest to make the traveler take off his cloak.
-    Sun -> Warmth
+Sun -> Warmth
 ```
 
 Here the second occurrence of each heading carries all the information for that target. Adding `#challenge` to the first `[Contest]` would be an error.
@@ -829,9 +839,9 @@ Sections 2.2–2.4 govern horizontal whitespace, continuation and indentation. H
 | `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separators `.` and `::`. See Section 7.2 for names starting with `#` immediately after `:=`. |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
 | `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before a viewpoint, an annotation or the end of the line. |
-| `EXPR_INDENT` | Four ASCII spaces at the start of an expression, optionally followed by horizontal whitespace (Section 2.4) |
-| `TEXT_PARAGRAPH` | One paragraph of prose (Section 2.4), including internal line breaks but excluding the final line break |
+| `PROSE` | One paragraph under Section 2.4, excluding its final line break |
 | `ANNOTATION` | One or more tags with an optional `##` comment, or a `##` comment alone, excluding the line break (Section 7.2) |
+| `TAGS` | An `ANNOTATION` consisting only of tags, without `##` |
 | `WORLD_HEADER` | A line with `----` and an optional world name (Section 1.1) |
 | `REALM_HEADER` | The content of a line with `===` and an optional realm name (Section 1.1) |
 | `NL` | The end of a logical line. Line breaks within the initial quoted part of `DEFINITION_TEXT` are part of that token. |
@@ -840,7 +850,7 @@ Sections 2.2–2.4 govern horizontal whitespace, continuation and indentation. H
 ### 8.1 Worlds, realms and blocks
 
 ```ebnf
-file       ::= { NL | open_decl } { theme } { realm } { world } EOF ;
+file       ::= { NL | prose | open_decl } { theme } { realm } { world } EOF ;
 world      ::= WORLD_HEADER NL notes { NL | prose } { realm } ;
 realm      ::= REALM_HEADER NL notes { NL | prose | open_decl } { theme } ;
 open_decl  ::= "open" name "." name [ "as" name ] [ ANNOTATION ] NL ;
@@ -849,15 +859,15 @@ theme      ::= { metadata_line } "[[" name "]]" [ ANNOTATION ] NL notes
 section    ::= { metadata_line } "[" dotted_name "]" [ ANNOTATION ] NL notes
                { body_line } ;
 body_line  ::= spacer | prose | { metadata_line } ( define_decl | entry_end ) ;
-prose      ::= TEXT_PARAGRAPH NL notes ;
+prose      ::= PROSE NL ;
 
 define_decl  ::= "define" name "(" [ parameter { "," parameter } ] ")"
-                 [ "like" model_path ] ( ending | define_body NL ) ;
-define_body  ::= "{" NL notes
+                 [ "like" model_path ] ( [ TAGS ] NL { TAGS NL } | define_body NL ) ;
+define_body  ::= "{" NL { TAGS NL }
                  { spacer | prose | entry_line } "}" ;
 parameter    ::= marked_name [ "=" synonym | edge marked_name { edge marked_name } ] ;
 entry_line   ::= { metadata_line } entry_end ;
-entry_end    ::= EXPR_INDENT ( entry ending | term "~>" term map_block [ view ] NL ) ;
+entry_end    ::= ( entry ending | term "~>" term map_block [ view ] NL ) ;
 
 spacer        ::= [ ANNOTATION ] NL ;
 ending        ::= [ ANNOTATION ] NL notes ;
@@ -866,6 +876,8 @@ metadata_line ::= "@" name [ "(" name ")" ] [ ANNOTATION ] NL ;
 ```
 
 A world or realm may have an empty body. Sections 7.1–7.3 govern attachment of `notes` and blank lines. Section 7.4 governs metadata whitespace.
+
+Apply Section 7.1 to the full run of tags and annotations attached to a declaration. A `##` attached to `define` cannot be parsed as a standalone `spacer`.
 
 ### 8.2 Statements and relation expressions
 
@@ -879,7 +891,7 @@ synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
 mapping    ::= term "~>" term | relation "~>" relation ;
 map_block  ::= "{" NL notes { spacer | prose | map_line } "}" ;
-map_line   ::= { metadata_line } EXPR_INDENT ( term "->" term | relation "~>" relation ) [ view ] ending ;
+map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ view ] ending ;
 
 relation   ::= single_edge { "," relation_item } | chain ;
 single_edge ::= left_term edge right_term ;
@@ -949,13 +961,13 @@ Lists on the right of a relation follow `right_list`. Section 7.3 governs line b
 
 ## 9. Data model
 
-Mitema uses two logical tables, `Declaration` and `Statement`. A Declaration table may cover all worlds or one world. Each schema owns an ordered sequence of statements identified by its ID. Physical partitioning is implementation specific.
+Mitema uses two logical tables, `Declaration` and `Statement`. A Declaration table may cover all worlds or one world. A schema stores its prose definition in `Declaration.note` and owns an ordered sequence of statements for its body expressions. Physical partitioning is implementation specific.
 
 | Source construct | Representation |
 |---|---|
 | Scope or heading | A shared `Declaration` row (Section 9.1) |
-| Built-in or named schema | A `Declaration` row for each built-in (including `Text` and `Chain`), declaration or undeclared target (Section 9.2) |
-| Statement under a heading or in a schema body | `owner_id` identifies the owner and `schema_id` identifies the target (Section 9.3) |
+| Built-in or named schema | A `Declaration` row for each built-in (including `Chain`), declaration or undeclared target (Section 9.2) |
+| Expression under a theme, section or schema declaration | `owner_id` identifies the owner and `schema_id` identifies the target (Section 9.3) |
 | Nested expression | An inline Element (Section 9.4) |
 | Enumeration or chain | A nonempty enumeration occupies one row. See Section 9.5 for empty lists, grouping and `Chain` references. |
 
@@ -976,8 +988,6 @@ To distinguish literal names beginning with `__top_level__`, prefix those names 
 `section` is a path relative to the theme. Declarations outside sections always use `[]`. Each component is the decoded name, with no `ScopeName` encoding even for the first component.
 
 Store one row per world name and one per (world, realm) pair, including unnamed scopes and scopes without themes. Use the scope’s own name for `name`, or the empty string for an unnamed scope. Across repeated declarations and files, append tags in input order and join nonempty `note` values with `\n\n`.
-
-Store each paragraph directly under a world or realm as a separate `Statement` row. Set `owner_id` to the ID of that world or realm declaration and `schema_id` to the ID of the built-in `Text` schema. Preserve input order and duplicate paragraphs when a scope is reopened. An annotation immediately below a paragraph goes in that statement’s `note`.
 
 Store one row per distinct theme and explicitly opened section, including those with empty bodies.
 
@@ -1003,11 +1013,11 @@ Use the theme name for a theme and the final path component for a section.
 | `theme` | string | Theme name. Use `TOP_LEVEL` when inapplicable |
 | `section` | string[] | Full section path in order from outermost to innermost, or `[]` outside sections |
 | `kind` | string | `builtin`, `world`, `realm`, `theme`, `section`, `schema` |
-| `name` | string | Schema name. Built-ins use an operator symbol, `Text` or `Chain` |
+| `name` | string | Schema name. Built-ins use an operator symbol or `Chain` |
 | `elements` | Element[] | Formal parameters in signature order. Use `[]` for undeclared schemas |
 | `metadata` | Metadata[] | Names and optional values, including annotations attached to the metadata itself |
 | `tags` | string[] | Tag names without the leading `#` |
-| `note` | string | Note with line breaks preserved. Defaults to the empty string. |
+| `note` | string | A heading’s `##` annotation, prose directly inside `define` or the meaning of a built-in. Use the empty string for absent notes and unresolved targets |
 | `like` | object | Model reference. Omit when absent |
 
 Labeled arrows use `-->` or `==>` as their `name` and carry the label as an argument. Nested expressions use the same symbols in `schema`. The row kind and ID distinguish built-ins from user schemas with the same name.
@@ -1033,13 +1043,13 @@ Earlier calls reference the selected declaration’s ID. For repeated declaratio
 
 `elements` holds the signature's formal parameters. For a user declaration, its length gives the number of direct arguments. For example, `define analogy(X => Y, Z)` takes two arguments and binds three names. Matching follows Section 6.2.
 
-Select rows with the declaration’s ID in `owner_id` to read its body. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`. To recover top-level statements in order, skip rows referenced as mapping details or chain links and read them through the enclosing row (Sections 9.3 and 9.5).
+Select rows with the declaration’s ID in `owner_id` to read its body statements. For example, a call to schema 5 in section 2 has `owner_id = 2` and `schema_id = 5`. To recover top-level statements in order, skip rows referenced as mapping details or chain links and read them through the enclosing row (Sections 9.3 and 9.5).
 
-The statements in a `define` body define the schema. Each paragraph of prose contributes one `Text` statement to that body. Applications in a declaration belong to its body and do not create independent applications in the enclosing scope.
+Read the natural-language definition from `note`. Expressions in the body belong to the declaration and do not create independent statements in the enclosing scope. A prose-only definition has no body statements.
 
-Treat `note` as an annotation in all cases. An empty body stays empty even when the declaration has a note.
+A `define` without prose has an empty `note`. Notes on body expressions and metadata stay with those items.
 
-This specification defines the meaning of each built-in schema. Store a description for readers in the declaration’s `note` without generating any `Statement` rows for it. For example, `afternoon sun -> warmth` produces one relation statement. Its `schema_id` refers to the built-in `->` declaration, whose `note` explains that the left term brings the right term to mind.
+The specification defines the meaning of each built-in. Store it in the declaration’s `note`. For example, `afternoon sun -> warmth` produces one relation row. Its `schema_id` points to the built-in `->` declaration, whose `note` explains that the left term brings the right term to mind.
 
 ### 9.3 Statement table
 
@@ -1049,7 +1059,7 @@ A standalone relation containing an empty list on either side generates no row. 
 |---|---|---|
 | `id` | ID | Unique row identifier within the table, independent of user-supplied `@id` metadata |
 | `schema_id` | ID | Target schema ID, including undefined targets |
-| `owner_id` | ID | Declaration ID of the owning world, realm, theme, section or schema |
+| `owner_id` | ID | Declaration ID of the owning theme, section or schema |
 | `view` | string | Viewpoint name. Omitted in JSON when unspecified |
 | `elements` | Element[] | Actual arguments in source order |
 | `emphasis` | integer | Explicit emphasis on an entire relation statement or standalone application (0–5, default 0) |
@@ -1071,9 +1081,7 @@ Use `"prediction"` for a prefix and `"uncertain"` for a suffix. Omit the field f
 
 The built-in `~>` takes a source, a target and an optional list of mapping details. Without a block, including for mappings between relations, supply only the first two arguments. An explicit empty block gives an empty list as the third argument.
 
-Each item in a mapping block follows the parent as a separate Statement row with the same owner. The third argument is a `list` of Statement references in source order, including prose. For example, `[A, B, [ref(2), ref(3)]]` points to rows 2 and 3. A correspondence uses the parent's `~>` schema and holds two terms or two relations. A paragraph uses `Text`. Follow the references when reconstructing the block and skip the referenced rows as standalone statements.
-
-The built-in `Text` has one parameter, `本文` (body). Each paragraph has one Element, `{"type":"text","value":"the paragraph"}`. Keep `note` separate and `metadata` empty. Preserve the order of paragraphs among other statements in the same scope, including repeated paragraphs. Separate consecutive paragraphs with a blank line when writing source. An explicit `Text(...)` call follows ordinary name resolution.
+Each mapping detail expression follows the parent as a separate Statement row with the same owner. The third argument is a `list` of Statement references in source order. For example, `[A, B, [ref(2), ref(3)]]` points to rows 2 and 3. A correspondence uses the parent's `~>` schema and holds two terms or two relations. Follow the references when reconstructing the block and skip the referenced rows as standalone statements.
 
 ### 9.4 Recursive elements
 
@@ -1083,7 +1091,7 @@ Each Element has a `type` and carries information appropriate to that type.
 
 | Kind | Information retained |
 |---|---|
-| Name, prose, description, formal parameter | `value` holds a name or original text |
+| Name, description, formal parameter | `value` holds a name or original text |
 | External data reference (`resource`) | `value` holds the decoded key without angle brackets or surrounding quotes. No path. |
 | List | `elements` holds the items in source order |
 | Path (`path`) | `path` is an object containing `world`, `realm` and `parts`. |
@@ -1121,9 +1129,9 @@ Group a chain in one row only when every operator is `|`, no item has either mar
 
 ```text
 [[Example]]
-    [A, B] -> ?? -> C
-    A -> ??
-    ?? -> C
+[A, B] -> ?? -> C
+A -> ??
+?? -> C
 ```
 
 The table abbreviates `elements` and omits the shared scope and other columns.

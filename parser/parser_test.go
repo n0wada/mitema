@@ -1,6 +1,7 @@
 package mitema
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -24,7 +25,7 @@ func TestLineEndings(t *testing.T) {
 		}
 		d := f.Worlds[0].Realms[0]
 		entries := d.Themes[0].Entries
-		if d.Annotations[0].Text != "原文" || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 6 {
+		if commentText(t, d.Annotations[0]) != "原文" || entries[0].Description != "\"a"+nl+"b\"" || entries[1].Position.Line != 6 {
 			t.Errorf("unexpected newline handling for %q", nl)
 		}
 	}
@@ -42,7 +43,7 @@ func TestRealmNames(t *testing.T) {
 		}
 		d := f.Worlds[0].Realms
 		if len(d) != 4 || d[0].Name != "The Social Construction of Reality" ||
-			d[0].Annotations[0].Text != "説明" || d[0].Themes[0].Name != "現実の社会的構成" ||
+			commentText(t, d[0].Annotations[0]) != "説明" || d[0].Themes[0].Name != "現実の社会的構成" ||
 			d[1].Name != "第二部  #2" || d[1].Themes[0].Entries[0].Description != "== B" ||
 			d[2].Name != "" || d[3].Name != "結論" || len(f.Annotations) != 1 {
 			t.Fatalf("unexpected named realms: %+v", d)
@@ -78,8 +79,8 @@ func TestNoteOwnership(t *testing.T) {
 	for _, nl := range []string{"\n", "\r\n"} {
 		f, err := Parse(strings.Join([]string{
 			"=== R", "## realm",
-			"[[T]] ## first", "  ## second", "[S]", "## section",
-			"define F(A) {", "#tag ## first", "##", "## last",
+			"[[T]] ## first", "  ## second", "[S]", "## section", "##", "## last",
+			"define F(A) {", "#tag", "  first", "", "  last",
 			"    A -> B", "## child", "}",
 		}, nl))
 		if err != nil {
@@ -96,8 +97,8 @@ func TestNoteOwnership(t *testing.T) {
 			lines []Annotation
 			want  string
 		}{
-			{r.Annotations, "realm"}, {th.Annotations, "first\nsecond"}, {sec.Annotations, "section"},
-			{d.Annotations, "first\n\nlast"}, {d.Children[0].Annotations, "child"},
+			{r.Annotations, "realm"}, {th.Annotations, "first\nsecond"}, {sec.Annotations, "section\n\nlast"},
+			{d.Annotations, ""}, {d.Children[0].Annotations, "child"},
 		} {
 			if got := annotationsOf(tc.lines).Note; got != tc.want {
 				t.Errorf("got %q, want %q", got, tc.want)
@@ -135,7 +136,7 @@ func TestDoubleQuotedNames(t *testing.T) {
 	if theme.Name != "船 団" || theme.Entries[0].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `当直の "船長" #1` ||
 		theme.Entries[1].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != "A'" ||
 		theme.Entries[2].Relation.Terms[1].Items[0].Atoms[0].Name.Parts[0] != `"影"` ||
-		plainName(theme.Entries[3].Left) != `"影"` {
+		plainName(theme.Entries[3].Relation.Terms[0]) != `"影"` {
 		t.Fatalf("unexpected names: %+v", theme)
 	}
 	for _, body := range []string{`船 : '船長'`, `船 = '説明'`, `船 : ""`, "船 : \"二\n行\""} {
@@ -155,7 +156,7 @@ func TestUnknownItem(t *testing.T) {
 	items := r.Terms[1].Items
 	if !r.Terms[0].Items[0].Unknown || len(items) != 4 || !items[0].Unknown || items[0].Uncertainty != NoUncertainty ||
 		items[1].Unknown || items[1].Uncertainty != Uncertain || items[2].Unknown || items[2].Atoms[0].Name.Parts[0] != "??" ||
-		!items[3].Unknown || entries[1].Description != "??" || entries[0].Annotations[0].Text != "??" {
+		!items[3].Unknown || entries[1].Description != "??" || commentText(t, entries[0].Annotations[0]) != "??" {
 		t.Fatalf("unexpected unknown or uncertain term: %+v", entries)
 	}
 	for _, body := range []string{"A -> 太郎??", "A -> ???", "A -> ?? + B", "A -> B + ??", "先生(??)", "A -[??]-> B", "[??]"} {
@@ -166,7 +167,7 @@ func TestUnknownItem(t *testing.T) {
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\ndefine V(X) {\n## decl\n## more\n    A ~> B {\n## map\n@src(x) ## source\n    C -> D\n## child\n}\n}\n    E -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
+	body := "[[X]]\ndefine V(X) {\n  decl\n  more\n    A ~> B {\n## map\n@src(x) ## source\n    C -> D\n## child\n}\n}\n    E -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
@@ -181,19 +182,19 @@ func TestAnnotationOwnership(t *testing.T) {
 			t.Fatalf("annotations %v, want %v", notes, want)
 		}
 		for i, note := range notes {
-			if note.Text != want[i] {
-				t.Errorf("annotation %q, want %q", note.Text, want[i])
+			if got := commentText(t, note); got != want[i] {
+				t.Errorf("annotation %q, want %q", got, want[i])
 			}
 		}
 	}
-	check(decl.Annotations, "decl", "more")
+	check(decl.Annotations)
 	check(mapping.Children[0].Annotations, "child")
 	check(mapping.Annotations, "map")
 	check(mapping.Children[0].Metadata[0].Annotations, "source")
 	check(list.Annotations, "list", "eof")
 	check(items[0].Annotations, "first", "comma")
 	check(items[1].Annotations, "last")
-	check(f.Annotations, "decl", "more", "map", "source", "child", "first", "comma", "detached", "last", "list", "eof")
+	check(f.Annotations, "map", "source", "child", "first", "comma", "detached", "last", "list", "eof")
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
@@ -226,6 +227,10 @@ func TestExample(t *testing.T) {
 	}
 }
 
+func isNameLabel(label *Atom, want string) bool {
+	return reflect.DeepEqual(label, &Atom{Name: Name{Parts: []string{want}}})
+}
+
 func TestSyntax(t *testing.T) {
 	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n    A -[相談]-> B?\n}\n    航海 ~> 統治 {\n    船 -> 国\n}\n    A ==> B x=[儀式]=> C\n    説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
@@ -237,7 +242,7 @@ func TestSyntax(t *testing.T) {
 		t.Fatalf("entries: %+v", s.Entries)
 	}
 	r := s.Entries[2].Relation
-	if len(r.Operators) != 2 || r.Operators[1].Kind != "x==>" || r.Operators[1].Label != "儀式" {
+	if len(r.Operators) != 2 || r.Operators[0].Label != nil || r.Operators[1].Kind != "x==>" || !isNameLabel(r.Operators[1].Label, "儀式") {
 		t.Fatalf("relation: %+v", r)
 	}
 	if s.Entries[3].Description != "\"一行目\nC# と \"\"引用\"\"\"" {
@@ -257,8 +262,8 @@ func TestValuelessMetadata(t *testing.T) {
 		t.Fatalf("unexpected prototype: %+v", first)
 	}
 	if len(second.Metadata) != 2 || second.Metadata[1].Name != "typical" || second.Metadata[1].Value != "" ||
-		second.Metadata[0].Value != "bird" || second.Metadata[1].Annotations[0].Text != "flag" ||
-		second.Annotations[0].Text != "example" || len(third.Metadata) != 0 {
+		second.Metadata[0].Value != "bird" || commentText(t, second.Metadata[1].Annotations[0]) != "flag" ||
+		commentText(t, second.Annotations[0]) != "example" || len(third.Metadata) != 0 {
 		t.Fatalf("unexpected entries: %+v", entries)
 	}
 	for _, src := range []string{
@@ -362,8 +367,11 @@ func TestSynonymPath(t *testing.T) {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
 		e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
-		if e.Synonym != (tc.parts != nil) || !slices.Equal(e.SynonymPath.Parts, tc.parts) ||
-			(!e.Synonym && e.Description != tc.rhs) {
+		if tc.parts == nil {
+			if len(e.SynonymPaths) != 0 || e.Description != tc.rhs {
+				t.Errorf("%q: %+v", tc.rhs, e)
+			}
+		} else if !reflect.DeepEqual(e.SynonymPaths, []Name{{Parts: tc.parts}}) || e.Description != "" {
 			t.Errorf("%q: %+v", tc.rhs, e)
 		}
 	}
@@ -417,8 +425,12 @@ func TestWholeSynonym(t *testing.T) {
 			t.Fatalf("%q: %v", tc.rhs, err)
 		}
 		e := f.Worlds[0].Realms[0].Themes[0].Entries[0]
-		if e.Synonym != tc.synonym || e.Description != tc.text {
-			t.Errorf("%q: synonym=%v text=%q", tc.rhs, e.Synonym, e.Description)
+		if tc.synonym {
+			if !reflect.DeepEqual(e.SynonymPaths, []Name{{Parts: []string{tc.text}}}) || e.Description != "" {
+				t.Errorf("%q: %+v", tc.rhs, e)
+			}
+		} else if len(e.SynonymPaths) != 0 || e.Description != tc.text {
+			t.Errorf("%q: %+v", tc.rhs, e)
 		}
 	}
 	for _, s := range []string{`F((X = "名"))`, `X = "未完`, `F(X = "名" の例)`, `F(X = "")`} {
@@ -434,8 +446,9 @@ func TestSynonymAndDescription(t *testing.T) {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	if !es[0].Synonym || es[1].Synonym || !es[2].Synonym ||
-		es[0].Description != "マント" || es[1].Description != "マント" || es[2].Description != "ケープ" {
+	if len(es) != 3 || !reflect.DeepEqual(es[0].SynonymPaths, []Name{{Parts: []string{"マント"}}}) ||
+		len(es[1].SynonymPaths) != 0 || es[1].Description != "マント" ||
+		!reflect.DeepEqual(es[2].SynonymPaths, []Name{{Parts: []string{"ケープ"}}}) {
 		t.Fatalf("definitions: %+v", es)
 	}
 }
@@ -453,14 +466,18 @@ func TestSynonymListAndTransformation(t *testing.T) {
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	paths := es[0].SynonymPaths
-	if !es[0].Synonym || len(paths) != 3 || !slices.Equal(paths[0].Parts, []string{"マント"}) ||
+	if es[0].Description != "" || len(paths) != 3 || !slices.Equal(paths[0].Parts, []string{"マント"}) ||
 		!slices.Equal(paths[1].Parts, []string{"北風と太陽", "競争", "外套"}) ||
 		!slices.Equal(paths[2].Parts, []string{"服装.マント"}) || len(es[0].Annotations) != 1 {
 		t.Fatalf("synonyms: %+v", es[0])
 	}
 	args := es[3].Left.Items[0].Atoms[0].Arguments
-	if es[1].Relation.Operators[0].Label != "融解" || es[2].Relation.Operators[0].Kind != "==>" || args[0].Relation == nil || args[1].Definition == nil {
+	if !isNameLabel(es[1].Relation.Operators[0].Label, "融解") || es[2].Relation.Operators[0] != (Operator{Kind: "==>"}) ||
+		args[0].Relation == nil || args[1].Definition == nil {
 		t.Fatal("unexpected transformation or synonym")
+	}
+	if got := args[1].Definition.SynonymPaths; !reflect.DeepEqual(got, []Name{{Parts: []string{"マント"}}}) {
+		t.Fatalf("synonym argument: %+v", got)
 	}
 }
 
@@ -532,13 +549,13 @@ func TestUncertainLeftTerms(t *testing.T) {
 		chain[0].Items[0].Uncertainty != NoUncertainty || chain[1].Items[0].Uncertainty != Uncertain || chain[2].Items[0].Uncertainty != NoUncertainty {
 		t.Fatal(both, chain)
 	}
-	for i, item := range es[2].Left.Items {
+	for i, item := range es[2].Relation.Terms[0].Items {
 		if (item.Uncertainty == Uncertain) != (i < 5) {
 			t.Fatal(item)
 		}
 	}
 	args := es[3].Left.Items[0].Atoms[0].Arguments
-	relationTerm := es[4].Left.Items[0]
+	relationTerm := es[4].Relation.Terms[0].Items[0]
 	if args[0].Relation.Terms[0].Items[0].Uncertainty != Uncertain || args[1].Uncertainty != Uncertain ||
 		relationTerm.Uncertainty != Uncertain || relationTerm.Atoms[0].RelationTerm.Terms[0].Items[0].Uncertainty != Uncertain ||
 		es[5].RightRelation.Terms[0].Items[0].Uncertainty != Uncertain {
@@ -568,8 +585,8 @@ func TestUncertainValues(t *testing.T) {
 		t.Fatalf("uncertain items: %+v %+v", call, items)
 	}
 	args := es[2].Left.Items[0].Atoms[0].Arguments
-	if args[0].Uncertainty != Uncertain || args[0].Term.Items[0].Atoms[0].Arguments == nil ||
-		args[1].Uncertainty != Uncertain || len(args[1].Term.Items[0].Atoms) != 2 ||
+	if args[0].Uncertainty != NoUncertainty || args[0].Term.Items[0].Uncertainty != Uncertain || args[0].Term.Items[0].Atoms[0].Arguments == nil ||
+		args[1].Uncertainty != NoUncertainty || args[1].Term.Items[0].Uncertainty != Uncertain || len(args[1].Term.Items[0].Atoms) != 2 ||
 		args[2].Uncertainty != NoUncertainty || args[2].Term.Items[0].Atoms[0].Arguments[0].Uncertainty != Uncertain {
 		t.Fatalf("arguments: %+v", args)
 	}
@@ -593,17 +610,17 @@ func TestPrivation(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries := f.Worlds[0].Realms[0].Themes[0].Entries
-	atoms := entries[0].Left.Items[0].Atoms
+	atoms := entries[0].Relation.Terms[0].Items[0].Atoms
 	if len(atoms) != 4 || atoms[0].Absent || atoms[1].Absent || !atoms[2].Absent || atoms[3].Absent ||
 		atoms[1].Name.Parts[0] != "針" || atoms[2].Name.Parts[0] != "針" {
 		t.Fatalf("unexpected signed combination: %+v", atoms)
 	}
-	group := entries[1].Left.Items[0]
+	group := entries[1].Relation.Terms[0].Items[0]
 	if group.Emphasis != StronglyEmphasized || !group.Atoms[1].Absent || group.Atoms[2].Absent {
 		t.Fatalf("unexpected emphasized combination: %+v", group)
 	}
-	part := entries[2].Left.Items[0].Atoms[1]
-	if !part.Absent || part.Emphasis != Emphasized || entries[2].Relation.Operators[0].Label != "描く" {
+	part := entries[2].Relation.Terms[0].Items[0].Atoms[1]
+	if !part.Absent || part.Emphasis != Emphasized || !isNameLabel(entries[2].Relation.Operators[0].Label, "描く") {
 		t.Fatalf("unexpected emphasized component: %+v", part)
 	}
 	call := entries[3].Left.Items[0].Atoms[0].Arguments[0].Term.Items[0].Atoms[1]
@@ -620,6 +637,26 @@ func TestPrivation(t *testing.T) {
 	for _, invalid := range []string{"-A -> B", "A -", "A - - B -> C", "A - ?? -> C", "?? - A -> C", "A -> B? - C"} {
 		if _, err := Parse("[[X]]\n    " + invalid); err == nil {
 			t.Errorf("accepted %q", invalid)
+		}
+	}
+}
+
+func TestRelationOwnsFirstTerm(t *testing.T) {
+	f, err := Parse(`[[T]]
+    A -> B
+    **A -> B**
+    A -> B ~> C -> D
+    X ~> Y {
+    A -> B
+    A -> B ~> C -> D
+}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	for _, e := range slices.Concat(es[:3], es[3].Children) {
+		if !reflect.DeepEqual(e.Left, Term{}) || e.Relation == nil || plainName(e.Relation.Terms[0]) != "A" {
+			t.Errorf("line %d: expected A only in Relation.Terms[0]: %+v", e.Position.Line, e)
 		}
 	}
 }
@@ -693,7 +730,7 @@ func TestExemplification(t *testing.T) {
 }
 
 func TestInvalid(t *testing.T) {
-	for _, s := range []string{"A -> B", "[[X]]\n    A(,)", "[[X]]\n    A -> [B] > C", "[[X]]\n    A = ''", "[[X]]\n    view X {\n    A -> B\n}", "[[X]]\n    A -> [B, [C]]", "[[X]]\n@x(y)"} {
+	for _, s := range []string{"A -> B", "[[X]]\n    A(,)", "[[X]]\n    [F()]", "[[X]]\n    A -> [B] > C", "[[X]]\n    A = ''", "[[X]]\n    view X {\n    A -> B\n}", "[[X]]\n    A -> [B, [C]]", "[[X]]\n@x(y)"} {
 		if _, err := Parse(s); err == nil {
 			t.Errorf("accepted %q", s)
 		}
@@ -708,7 +745,7 @@ func TestReviewedGrammar(t *testing.T) {
 	}
 	entries := file.Worlds[0].Realms[0].Themes[0].Entries
 	if len(entries) != 4 || entries[0].Left.Items[0].Atoms[0].Name.Parts[0] != "view" ||
-		!entries[1].Left.List || len(entries[1].Annotations) != 1 || entries[1].Annotations[0].Text != "->" {
+		!entries[1].Relation.Terms[0].List || len(entries[1].Annotations) != 1 || commentText(t, entries[1].Annotations[0]) != "->" {
 		t.Fatalf("unexpected theme entries: %+v", entries)
 	}
 	child := entries[2].Children

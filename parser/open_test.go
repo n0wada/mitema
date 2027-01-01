@@ -31,8 +31,12 @@ define Copy(X) like S::Theory.F
 		t.Fatal(realm.Opens)
 	}
 	es := realm.Themes[0].Entries
-	if es[1].Like.World != "Science" || es[1].Like.Realm != "Sociology" || !slices.Equal(es[1].Like.Parts, []string{"Theory", "F"}) || es[8].Description != "Science.Sociology::Theory.X" {
-		t.Fatal(es[1].Like, es[8].Description)
+	if es[1].Like.World != "Science" || es[1].Like.Realm != "Sociology" || !slices.Equal(es[1].Like.Parts, []string{"Theory", "F"}) {
+		t.Fatal(es[1].Like)
+	}
+	paths := es[8].SynonymPaths
+	if len(paths) != 1 || paths[0].World != "Science" || paths[0].Realm != "Sociology" || !slices.Equal(paths[0].Parts, []string{"Theory", "X"}) {
+		t.Fatal(paths)
 	}
 	tables := local.Tables()
 	row := tables.Statements[1]

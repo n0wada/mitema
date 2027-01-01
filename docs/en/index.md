@@ -7,14 +7,14 @@ Mitema is a text language for describing relationships between concepts.
   The traveler loosens his grip on the cloak.
   Once he feels warm, he takes it off himself.
 
-    Sun => Persuasion
+Sun => Persuasion
 ```
 
 The first paragraph describes what the traveler does. The last line records one reading of that scene. The sun symbolizes persuasion.
 
-Write headings and `define` in column one. Use two ASCII spaces for prose and four for expressions. Keep the same indentation inside blocks. Consecutive prose lines form one paragraph. Leave a blank line before the expression for readability if you like.
+Write headings and `define` in column one. Expressions may start in column one or use any indentation except exactly two ASCII spaces. Those two spaces mark prose. A blank line between prose and an expression is optional.
 
-The parser stores each paragraph as a `Text` statement in source order. To annotate a paragraph, start a new line with `##` immediately below it. See [the prose rules](https://github.com/n0wada/mitema/blob/main/SPEC.md#24-prose-text) for examples.
+Prose comments stay in the source. Prose directly inside `define` supplies the declaration’s `note`. Neither creates a statement. The declaration accepts tags and metadata. You can attach `##` notes to headings and body expressions. See [the prose rules](https://github.com/n0wada/mitema/blob/main/SPEC.md#24-prose-comments-and-definitions).
 
 - [Getting started](https://github.com/n0wada/mitema/blob/main/README.md)
 - [Operator examples](https://github.com/n0wada/mitema/blob/main/training/operators.en.mitema)

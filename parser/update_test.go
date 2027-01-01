@@ -64,6 +64,67 @@ func TestDescriptionScope(t *testing.T) {
 	}
 }
 
+func TestDescriptionWithCallLabel(t *testing.T) {
+	parse := func(body string) *mitema.File {
+		t.Helper()
+		f, err := mitema.Parse("[[T]]\n" + body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	scope := mitema.Scope{Theme: "T"}
+	for _, tc := range []struct {
+		first, last string
+		want        int
+	}{
+		{"F(*X*)", "F(X)", 1},
+		{"F((X = [Y]))", "F((X = [Y ## note\n]))", 1},
+		{"F(X)", "F(Y)", 2},
+		{"F(X)", "F(X?)", 2},
+		{"F", "F()", 2},
+	} {
+		first := "(A =[" + tc.first + "]=> B) = old"
+		last := "(A =[" + tc.last + "]=> B) = new"
+		combined := parse(first + "\n" + last)
+		a, b := parse(first), parse(last)
+		for _, files := range [][]*mitema.File{{combined}, {a, b}} {
+			got := scope.Entries(files...)
+			if len(got) != tc.want || got[len(got)-1].Description != "new" {
+				t.Errorf("%s then %s (%d files): unexpected entries: %+v", tc.first, tc.last, len(files), got)
+			}
+			tables, err := mitema.BuildTables(files...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rows := tables.Statements
+			if len(rows) != tc.want || rows[len(rows)-1].Elements[1].Value != "new" {
+				t.Errorf("%s then %s (%d files): unexpected rows: %+v", tc.first, tc.last, len(files), rows)
+			}
+		}
+	}
+}
+
+func TestDescriptionRepeatedFile(t *testing.T) {
+	a, err := mitema.Parse("[[T]]\nA = first\nA -> B")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := mitema.Parse("[[T]]\nA = second\nB = other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := mitema.BuildTables(a, b, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := tables.Statements
+	if len(rows) != 4 || rows[0].Elements[1].Value != "B" || rows[1].Elements[1].Value != "other" ||
+		rows[2].Elements[1].Value != "first" || rows[3].Elements[1].Value != "B" {
+		t.Fatalf("unexpected descriptions or relation order: %+v", rows)
+	}
+}
+
 func TestStatementEmphasisAndEnumeration(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
     洞窟 : *****[岩壁, 入口]*****

@@ -50,7 +50,7 @@ func TestContinuationBoundaries(t *testing.T) {
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
 	if len(f.Worlds) != 2 || len(es) != 4 || len(es[0].Annotations) != 2 || es[1].Kind != "application" ||
-		es[2].Description != "前半 \\" || es[3].Description != "\"前半 \\\n後半\"" || es[3].Annotations[0].Text != "注釈 \\" {
+		es[2].Description != "前半 \\" || es[3].Description != "\"前半 \\\n後半\"" || commentText(t, es[3].Annotations[0]) != "注釈 \\" {
 		t.Fatal(es)
 	}
 }
