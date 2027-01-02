@@ -468,6 +468,27 @@ func (b *tableBuilder) args(args []Argument) (out []Element) {
 	}
 	return
 }
+
+func (b *tableBuilder) definitionElements(e Entry) []Element {
+	var right Element
+	switch {
+	case len(e.SynonymPaths) > 0:
+		right = b.synonyms(e.SynonymPaths, e.SynonymAnnotations)
+	case e.ParameterRef != "":
+		right = Element{Type: "parameter", Value: e.ParameterRef}
+	default:
+		right = Element{Type: "text", Value: e.Description}
+	}
+	return []Element{b.term(e.Left), right}
+}
+
+func (b *tableBuilder) mappingElements(e Entry) []Element {
+	if e.RightRelation != nil {
+		return []Element{b.relation(e.Relation), b.relation(e.RightRelation)}
+	}
+	return []Element{b.term(e.Left), b.term(e.Right)}
+}
+
 func (b *tableBuilder) emit(es []Entry) {
 	for _, e := range es {
 		var row Row
@@ -484,6 +505,12 @@ func (b *tableBuilder) emit(es []Entry) {
 				} else if c.Relation != nil {
 					el = b.relation(c.Relation)
 					el.Emphasis = c.Emphasis
+				} else if c.Definition != nil {
+					el = Element{Type: "definition", Schema: "=", SchemaID: b.builtin["="], Elements: b.definitionElements(*c.Definition)}
+				} else if c.Mapping != nil {
+					el = Element{Type: "mapping", Schema: "~>", SchemaID: b.builtin["~>"], Elements: b.mappingElements(*c.Mapping)}
+				} else if c.Application != nil {
+					el = b.atom(*c.Application)
 				}
 				s.Elements = append(s.Elements, el)
 			}
@@ -515,24 +542,11 @@ func (b *tableBuilder) emit(es []Entry) {
 			s.SchemaID = call.SchemaID
 			s.Elements = call.Elements
 		case "definition":
-			var right Element
-			switch {
-			case len(e.SynonymPaths) > 0:
-				right = b.synonyms(e.SynonymPaths, e.SynonymAnnotations)
-			case e.ParameterRef != "":
-				right = Element{Type: "parameter", Value: e.ParameterRef}
-			default:
-				right = Element{Type: "text", Value: e.Description}
-			}
 			s.SchemaID = b.builtin["="]
-			s.Elements = []Element{b.term(e.Left), right}
+			s.Elements = b.definitionElements(e)
 		case "mapping":
 			s.SchemaID = b.builtin["~>"]
-			if e.RightRelation != nil {
-				s.Elements = []Element{b.relation(e.Relation), b.relation(e.RightRelation)}
-			} else {
-				s.Elements = []Element{b.term(e.Left), b.term(e.Right)}
-			}
+			s.Elements = b.mappingElements(e)
 			var refs []Element
 			if e.Children != nil {
 				refs = make([]Element, len(e.Children))
@@ -546,11 +560,7 @@ func (b *tableBuilder) emit(es []Entry) {
 				comments = b.emitComments(s.OwnerID, detailDepth, comments, c.Position.Line)
 				child := Statement{ScopeOfApplication: c.ScopeOfApplication, SchemaID: s.SchemaID, Depth: detailDepth}
 				child.Metadata, child.Annotations = c.Metadata, annotationsOf(c.Annotations)
-				if c.RightRelation != nil {
-					child.Elements = []Element{b.relation(c.Relation), b.relation(c.RightRelation)}
-				} else {
-					child.Elements = []Element{b.term(c.Relation.Terms[0]), b.term(c.Relation.Terms[1])}
-				}
+				child.Elements = b.mappingElements(c)
 				child = b.number(child)
 				refs[i] = Element{Type: "statement", StatementID: child.ID}
 				b.Statements = append(b.Statements, child)
@@ -582,7 +592,7 @@ func grouped(r *Relation) bool {
 		}
 	}
 	for _, t := range r.Terms {
-		if t.hasUncertainItem() || t.List {
+		if t.List {
 			return false
 		}
 	}

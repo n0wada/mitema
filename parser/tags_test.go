@@ -107,23 +107,26 @@ define F(X = [マント #仮
 	}
 }
 
-func TestPredicationTag(t *testing.T) {
-	f, err := Parse("[[X]]\n    鳥 := #翼 #分類\n    鳥:=#翼?\n    鳥 : 翼 #翼")
+func TestPredicationNamesAndTags(t *testing.T) {
+	f, err := Parse(`[[X]]
+    鳥 := 翼 #分類
+    鳥:="#翼"?
+    鳥 : 翼 #翼`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	for i, e := range es[:2] {
-		item := e.Relation.Terms[1].Items[0]
-		if !slices.Equal(item.Atoms[0].Name.Parts, []string{"#翼"}) || (item.Uncertainty == Uncertain) != (i == 1) {
-			t.Fatalf("tag term: %+v", item)
+	for i, want := range []string{"翼", "#翼"} {
+		item := es[i].Relation.Terms[1].Items[0]
+		if !slices.Equal(item.Atoms[0].Name.Parts, []string{want}) || (item.Uncertainty == Uncertain) != (i == 1) {
+			t.Fatalf("attribute: %+v", item)
 		}
 	}
 	if len(f.Annotations) != 2 || !slices.Equal(es[0].Annotations[0].Tags, []string{"分類"}) ||
 		!slices.Equal(es[2].Annotations[0].Tags, []string{"翼"}) {
 		t.Fatalf("annotations: %+v", f.Annotations)
 	}
-	for _, s := range []string{"鳥 := # 翼", "鳥 := ##翼", "鳥 : #翼"} {
+	for _, s := range []string{"鳥 := #翼", "鳥:=#翼?", "鳥 := #翼 #分類", "鳥 :=\n #翼", "鳥 := # 翼", "鳥 := ##翼", "鳥 : #翼"} {
 		if _, err := Parse("[[X]]\n    " + s); err == nil {
 			t.Errorf("accepted missing right term: %s", s)
 		}
@@ -164,7 +167,7 @@ define 贈与(贈る者, 受け取る者, 贈り物) {
   #test #贈与
     贈る者 -[贈る]-> 贈り物 ## #本文 ## そのまま
 }
-    鳥 := #翼 #分類
+    鳥 := 翼 #分類
     光 <> 闇 ## #タグではない`)
 	if err != nil {
 		t.Fatal(err)
@@ -241,7 +244,7 @@ func TestRejectTagAfterComment(t *testing.T) {
 		"    A -> B ## note\n#late", "    A -> B\n##\n#late",
 		"    A -> B #tag ##\n#late", "[S] ## note\n#late",
 		"    A = [B,\n## note\n#late\nC]", "    A -> [B ## note\n, #late\nC]",
-		"    A ~> B {\n    C -> D\n} ## note\n#late",
+		"    A ~> B {\n    C ~> D\n} ## note\n#late",
 	} {
 		if _, err := Parse("[[T]]\n" + body); err == nil {
 			t.Errorf("accepted %q", body)

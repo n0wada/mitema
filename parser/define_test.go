@@ -6,6 +6,28 @@ import (
 	"testing"
 )
 
+func TestBindUnknownArgument(t *testing.T) {
+	f, err := Parse(`[[交流]]
+define 贈与(贈る者, 受け取る者, 贈り物)
+    贈与(太郎, ??, リンゴ)
+    贈与(太郎, 贈り物=リンゴ, 受け取る者=??)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	for _, e := range es[1:] {
+		bindings, err := es[0].Bind(e.Left.Items[0].Atoms[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		recipient := bindings["受け取る者"].Term
+		if recipient == nil || recipient.List || len(recipient.Items) != 1 || !recipient.Items[0].Unknown ||
+			bindings["贈る者"].Name != "太郎" || bindings["贈り物"].Name != "リンゴ" {
+			t.Fatalf("unexpected bindings: %+v", bindings)
+		}
+	}
+}
+
 func TestDefineLike(t *testing.T) {
 	f, err := Parse(`[[物語]]
 [交流]
@@ -227,7 +249,7 @@ define メンバーいれかえ(A, B) {
     加入メンバー = B
     注記 = [A]
     A ~> B {
-    旧 -> 新
+    旧 ~> 新
  }
 }
     序盤==>メンバー加入(B, C)==>中盤==>メンバーいれかえ([B, C], D)==>終盤

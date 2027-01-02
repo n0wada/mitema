@@ -134,6 +134,9 @@ func (p *parser) argumentValue(pattern bool) (Argument, error) {
 		if !p.startsDefinition() {
 			return p.directArgument(left)
 		}
+		if left.List && len(left.Items) == 1 {
+			return Argument{}, p.errorf(singleItemOperatorError)
+		}
 	}
 	if pattern && p.startsDefinition() {
 		if left.hasUncertainItem() {
@@ -157,9 +160,6 @@ func (p *parser) argumentValue(pattern bool) (Argument, error) {
 func (p *parser) directArgument(left Term) (Argument, error) {
 	if left.List && left.hasUncertainItem() {
 		return Argument{}, p.errorf("直接の引数のリスト内に ? は付けられません")
-	}
-	if !left.List && left.Items[0].Unknown {
-		return Argument{}, p.errorf("不明の定数を直接の引数にはできません")
 	}
 	arg, qualifiedName := termArgument(left)
 	if qualifiedName && left.Items[0].Uncertainty != NoUncertainty {

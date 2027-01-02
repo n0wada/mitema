@@ -158,7 +158,7 @@ func projectJSONElement(e Element) jsonElement {
 		out.StatementID = e.StatementID
 	case "path":
 		out.Path = e.Path
-	case "list", "relation_term", "application", "definition", "relation":
+	case "list", "relation_term", "application", "definition", "relation", "mapping":
 		children := jsonElements(e.Elements)
 		out.Elements = &children
 		out.Schema, out.SchemaID = e.Schema, e.SchemaID

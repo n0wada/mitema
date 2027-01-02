@@ -181,7 +181,7 @@ type token struct {
 	text, kind string
 	pos        Position
 	end        int
-	pairSep    int // Byte offset of || in a pair token, negative if ambiguous.
+	pairSep    int // Byte offset of || in a pair token, negative for invalid pairs.
 }
 type parser struct {
 	opens          map[string]Open
@@ -260,8 +260,6 @@ func (p *parser) next() error {
 	}
 	op := prev.syntax()
 	if prev.joinsComponents() || op == "~>" || (isOp(op) && !strings.HasSuffix(op, "[")) {
-		// Preserve := as the preceding token for a #name operand.
-		p.tok = prev
 		return p.scan()
 	}
 	if !prev.canEndTerm() {
@@ -318,15 +316,6 @@ func (p *parser) scanAfter(prev token) error {
 		return nil
 	}
 	if c == '#' {
-		// At the start of a predication's right side, #word names the tag.
-		p.advance(1)
-		if p.tok.syntax() == ":=" {
-			p.scanWord()
-			if p.off > start+1 {
-				p.tok = token{text: p.src[start:p.off], kind: "quoted", pos: pos, end: p.off}
-				return nil
-			}
-		}
 		for p.off < len(p.src) && p.src[p.off] != '\n' && p.src[p.off] != '\r' {
 			_, n := utf8.DecodeRuneInString(p.src[p.off:])
 			p.advance(n)
@@ -451,6 +440,9 @@ func (p *parser) readName(stopAtAs bool) (string, error) {
 	if p.tok.kind == "quoted" {
 		s := p.tok.text
 		return s, p.next()
+	}
+	if p.tok.kind == "comment" && len(p.tok.annotation.Tags) > 0 {
+		return "", p.errorf("タグは名前に使えません。# を含む名前はダブルクォートで囲んでください")
 	}
 	if p.tok.kind != "name" {
 		return "", p.errorf("名前が必要です")
@@ -773,10 +765,26 @@ func (p *parser) term(right bool) (Term, error) {
 	t, err := p.list(right)
 	if err == nil && marker.emphasis() != NoEmphasis {
 		t.Emphasis = marker.emphasis()
-		err = p.expect(marker.text)
+		err = p.listEnd(marker.text, right, len(t.Items))
 	}
 	return t, err
 }
+
+const singleItemOperatorError = "一項リストを左辺にする場合は、リストの末尾と同じ行に演算子を書いてください"
+
+// A one-item left list cannot continue before its operator, even when
+// the list ends with an emphasis marker. Breaks inside the list are fine.
+func (p *parser) listEnd(mark string, right bool, size int) error {
+	line := p.tok.pos.Line
+	if err := p.expect(mark); err != nil {
+		return err
+	}
+	if !right && size == 1 && p.tok.pos.Line != line {
+		return p.errorf(singleItemOperatorError)
+	}
+	return nil
+}
+
 func (p *parser) list(right bool) (Term, error) {
 	var t Term
 	var e error
@@ -809,7 +817,7 @@ func (p *parser) list(right bool) (Term, error) {
 		}
 		t.Items = append(t.Items, i)
 		if !comma {
-			return t, p.expect("]")
+			return t, p.listEnd("]", right, len(t.Items))
 		}
 		if p.tok.syntax() == "]" {
 			return t, p.errorf("コンマの後に項が必要です")
@@ -914,6 +922,14 @@ const (
 	parenthesizedRelation
 )
 
+// Mixed enumerations are errors even in juxtaposition cells, where other
+// failed relation parses fall back to text.
+type mixedEnumerationError struct{ pos Position }
+
+func (e mixedEnumerationError) Error() string {
+	return fmt.Sprintf("%d:%d: 同じ右辺で角括弧による列挙と省略記法は併用できません", e.pos.Line, e.pos.Column)
+}
+
 func (p *parser) relation(left Term, context relationContext) (Relation, error) {
 	r := Relation{Terms: []Term{left}}
 	for {
@@ -943,6 +959,8 @@ func (p *parser) relation(left Term, context relationContext) (Relation, error) 
 	// In a call a comma starts another argument. Inside a parenthesized
 	// relation it separates items, even when surrounded by line breaks.
 	if context != argumentRelation && len(r.Operators) == 1 {
+		// Shorthand also sets List once its second item has been read.
+		bracketed := r.Terms[1].List
 		for {
 			if context == parenthesizedRelation {
 				if err := p.skipBreaks(); err != nil {
@@ -952,6 +970,7 @@ func (p *parser) relation(left Term, context relationContext) (Relation, error) 
 			if p.tok.syntax() != "," {
 				break
 			}
+			comma := p.tok.pos
 			if e := p.next(); e != nil {
 				return r, e
 			}
@@ -959,6 +978,9 @@ func (p *parser) relation(left Term, context relationContext) (Relation, error) 
 				if err := p.skipBreaks(); err != nil {
 					return r, err
 				}
+			}
+			if bracketed || p.startsList() {
+				return r, mixedEnumerationError{comma}
 			}
 			i, e := p.item()
 			if e != nil {
@@ -1187,28 +1209,6 @@ func (p *parser) entry() (Entry, error) {
 	return e, nil
 }
 
-// A mapping detail is either a plain term pair or a mapping of relations.
-func (p *parser) mapChild() (Entry, error) {
-	look := *p
-	if entry, err := look.entry(); err == nil && entry.RightRelation != nil {
-		*p = look
-		return entry, nil
-	}
-	entry := Entry{Kind: "relation", Position: p.tok.pos}
-	left, err := p.mappingTerm()
-	if err != nil {
-		return entry, err
-	}
-	if err = p.expect("->"); err != nil {
-		return entry, err
-	}
-	right, err := p.mappingTerm()
-	if err != nil {
-		return entry, err
-	}
-	entry.Relation = &Relation{Terms: []Term{left, right}, Operators: []Operator{{Kind: "->"}}}
-	return entry, nil
-}
 func isOp(s string) bool {
 	switch s {
 	case ">", ":>", "~", "<>", "|", "->", "=>", ":=", ":", "-->", "==>", "x->", "x=>", "x-->", "x==>", "-[", "=[", "x-[", "x=[":
@@ -1545,7 +1545,7 @@ func Parse(src string) (*File, error) {
 			block, parentDefine = parentDefine, nil
 			continue
 		}
-		// A section is a bracketed path on a line by itself; otherwise it is a list term.
+		// Decide on the physical line, before next can join a following operator.
 		if p.tok.syntax() == "[" && block == nil && p.tok.pos.Column == 1 {
 			save := *p
 			if e := p.next(); e != nil {
@@ -1553,13 +1553,16 @@ func Parse(src string) (*File, error) {
 			}
 			path, e := p.dottedName()
 			if e == nil && p.tok.syntax() == "]" {
-				e = p.next()
+				e = p.scan()
 				if e == nil && (p.tok.kind == "nl" || p.tok.kind == "comment" || p.tok.kind == "eof") {
 					theme.Sections = append(theme.Sections, Section{Position: save.tok.pos, Path: path, Metadata: meta})
 					sec = &theme.Sections[len(theme.Sections)-1]
 					meta = nil
 					if e = p.annotatedEnd(&sec.Annotations, false); e != nil {
 						return nil, e
+					}
+					if p.tok.pos.Line == sec.Position.Line+1 && (isOp(p.tok.syntax()) || p.tok.syntax() == "~>" || p.tok.syntax() == "=") {
+						return nil, p.errorf(singleItemOperatorError)
 					}
 					continue
 				}
@@ -1576,8 +1579,6 @@ func Parse(src string) (*File, error) {
 				return nil, p.errorf("define はテーマまたはセクションに書いてください")
 			}
 			entry, e = p.declaration()
-		} else if block != nil && block.Kind == "mapping" {
-			entry, e = p.mapChild()
 		} else if p.tok.kind == "pair" {
 			entry, e = p.juxtaposition()
 		} else {
@@ -1585,6 +1586,10 @@ func Parse(src string) (*File, error) {
 		}
 		if e != nil {
 			return nil, e
+		}
+		inMapping := block != nil && block.Kind == "mapping"
+		if inMapping && entry.Kind != "mapping" {
+			return nil, fmt.Errorf("%d:%d: 対応の内訳は ~> で結んでください", entry.Position.Line, entry.Position.Column)
 		}
 		if e = p.readScopeOfApplication(&entry); e != nil {
 			return nil, e
@@ -1595,7 +1600,7 @@ func Parse(src string) (*File, error) {
 
 		opens := (entry.Kind == "define" || entry.Kind == "mapping") && entry.ScopeOfApplication == "" && p.tok.syntax() == "{"
 		if opens {
-			if entry.Kind == "mapping" && entry.RightRelation != nil {
+			if entry.Kind == "mapping" && (inMapping || entry.RightRelation != nil) {
 				return nil, p.errorf("この対応にはブロックを置けません")
 			}
 			if entry.Kind == "mapping" {

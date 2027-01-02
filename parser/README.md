@@ -35,6 +35,10 @@ Pass literal source names to `Scope.Entries`. The encoding described below
 applies only to the projected declaration columns.
 
 Line breaks follow [Section 2.3](../SPEC.md#23-line-continuation).
+At a statement boundary, `[A]` alone in column one opens a section.
+The next line `x->B` then starts a relation from `x` to `B` in that section.
+For a one-item list on the left, keep the operator on the same line as the
+end of the list. You can break after `[A] ->` or after `[A, B]`.
 
 ## Comments
 
@@ -248,8 +252,9 @@ are followed by a built-in `Chain` row. Its ordered `Elements` have type
 the intermediate occurrence of `??`. Only the chain row carries the whole
 chain's metadata, tags and notes. Each link references its own operator schema.
 The first link keeps the list as one element. A chain such as `A | B | C`
-forms one grouped row when every operator is `|` and there are no lists
-or items marked for uncertainty or prediction. No `Chain` row is added in that case.
+forms one grouped row when every operator is `|` and there are no lists.
+In `A | B? | C` and `A | ?B | C`, the second element keeps its uncertainty
+or prediction marker. Neither statement produces a `Chain` row.
 
 Statement metadata
 and annotations apply to the enumeration once. Item notes stay on the items.
@@ -343,17 +348,56 @@ Relations retain their terms and operators, including lists,
 chains, labels, negative arrows and uncertainty. Tags and `##` annotations are available on their
 associated nodes and in `File.Annotations`, which includes unattached annotations.
 
+Use either `A -> [B, C, D]` or `A -> B, C, D`. Mixing the two forms, as in
+`A -> *[B, C]*, D`, is a syntax error even inside a `||` cell. Quote the whole
+cell to preserve the example as text. In `F(A -> [B, C], D)`, the comma after
+`]` separates arguments, so the call remains valid.
+
+Both inside and outside a mapping block, `A ~> B` stores the terms in
+`Entry.Left` and `Entry.Right`. A mapping such as `A -> B ~> C -> D` stores
+the two relations in `Entry.Relation` and `Entry.RightRelation`. Both forms
+have `Kind` set to `"mapping"`. A standalone `A -> B` cannot serve as a detail.
+
+Either cell of `||` can hold a complete definition or application.
+In `cloak = [mantle] || cloak = a garment worn over other clothes`, each
+`Cell.Definition` is an `*Entry`. Both elements have type `definition` and
+schema `=`. The first pairs the name with a synonym list, the second with
+a text description. In a `define` body the right side can also refer to a
+parameter.
+
+In `**F(X)** || G()`, each `Cell.Application` is an `*Atom`. The two
+`application` elements use the same schema IDs and arguments as nested
+calls. The emphasis stays on the first call, and the second has an empty
+argument array. Quote a whole cell to preserve literal text, as in
+`"F(X)" || "cloak = [mantle]"`.
+
+In either cell, a complete mapping without a block sets
+`Cell.Mapping` to an `*Entry` with the same fields as a standalone mapping.
+The pair produces one statement. Its mapping element has `type: "mapping"`,
+`schema: "~>"`, the built-in schema ID and two elements in source-to-target
+order. In `A -> B ~> C -> D || example`, both elements are relations.
+Quote the whole cell as in `"A ~> B" || example` to keep it as text.
+
 When `Entry.Relation` is present, read its first term from
-`Entry.Relation.Terms[0]`. This includes relation mappings and the `A -> B`
-details inside a mapping block. `Entry.Left` stays empty in these cases.
-Definitions with `=`, standalone calls and term mappings such as `A ~> B`
-use `Entry.Left`. For `**F(A)**`, read the call and its emphasis from
+`Entry.Relation.Terms[0]`. `Entry.Left` stays empty in these cases.
+Definitions with `=` and standalone calls also use `Entry.Left`.
+For `**F(A)**`, read the call and its emphasis from
 `Entry.Left.Items[0].Atoms[0]`. Only a whole relation can set `Entry.Emphasis`.
 
 Place metadata above a statement and tags and notes at its end or on
 consecutive lines below it. Put all tags before the first `##`. A blank line ends attachment.
 A line with just `##` contributes an empty line to a multiline `note`.
 Tag-only lines contribute no text.
+
+In `bird := wing #classification`, the right term is `wing` and
+`Statement.Tags` contains `classification`. A tag cannot fill a term position.
+Quote a name that includes `#`, as in `bird := "#wing"`.
+
+In `A || B -> C #example`, the right cell remains a relation and the tag
+belongs to the whole statement. The same holds with `--morning #example`.
+Tags cannot appear in the left cell. To keep a literal `#` in either cell,
+quote the text, as in `"A #one" || "B #two"`.
+
 Place tags and notes for a world or realm immediately below its header.
 Start tags and notes for a mapping block immediately inside its opening brace.
 For `define`, only tags may occupy this position. A bodyless `define` accepts
@@ -382,6 +426,10 @@ preserve order and duplicates. Each `Name` retains its `World`, `Realm` and
 `SynonymAnnotations[i]` stores the annotations for the occurrence at
 `SynonymPaths[i]`. They become tags and notes on that list element
 in the tables, independently of annotations on the enclosing statement.
+
+For `F(??)` and `F(X=??)`, `Argument.Term.Items[0].Unknown` is true.
+The JSON element has `"type":"unknown"` and retains the keyword if present.
+In `F("??")` the quoted argument is a name.
 
 For simple names such as `F(A?)` and `F(?A)`, read `Argument.Name` and
 `Argument.Uncertainty`. For `F(G()?)` or `F(?A + B)`, the marker belongs to

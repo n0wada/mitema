@@ -133,7 +133,7 @@ dying light => fading memory  ## The dying light in this poem symbolizes a memor
 
 [":= Predication"]
 bird : wing  ## A wing is part of a bird.
-bird := #wing  ## Tag the bird.
+bird := wing #classification  ## The bird has the attribute wing. The statement carries the tag classification.
 freshly baked bread := fragrant  ## This loaf has a warm, toasty smell.
 traveler := wearing(cloak)  ## The traveler is wearing a cloak.
 cloak := color(navy blue)  ## This cloak is navy blue.
@@ -192,6 +192,7 @@ define giving(giver, recipient, object) {
 
 giving(Taro, Hanako, apple)  ## Taro is the giver.
 giving(Hanako, Taro, apple)  ## Swapping the first two arguments makes Hanako the giver.
+giving(Taro, ??, apple)  ## Taro gave someone an apple. The recipient is unknown.
 giving(Taro, Hanako, apple) => affection  ## The act of giving symbolizes affection.
 witness(Jiro, giving(Taro, Hanako, apple))  ## The entire application is the second argument to witness.
 
@@ -262,7 +263,7 @@ define release(restraints, person) {
 bound prisoner =[release([ankle chains, neck chain], prisoner)]=> freed prisoner  ## The arrow label shows how the prisoner is freed.
 
 ["~> Mapping terms and relations"]
-## Inside a mapping block, -> pairs elements of the source with their counterparts in the target.
+## Use ~> inside the block to pair each source element with its counterpart in the target.
 blue line on a map ~> river  ## The blue line on the map corresponds to the actual river.
 rest in a score ~> window partway down a corridor  ## A pause in the music becomes a place to stop and look out the window.
 line break in a poem ~> stair landing  ## Moving to the next line of a poem parallels turning on a landing as you climb the stairs.
@@ -270,24 +271,24 @@ postscript to a letter ~> hidden pocket in a coat  ## The extra note you discove
 
 contest between the North Wind and the Sun ~> room {
   ## The contest plays out in a room. The North Wind uses walls and furniture to narrow the visitor’s path, while the Sun draws the visitor toward the light.
-    North Wind -> [walls, furniture]
-    Sun -> lighting
-    traveler -> person entering the room
+    North Wind ~> [walls, furniture]
+    Sun ~> lighting
+    traveler ~> person entering the room
 }
 
 sea voyage ~> cup of black tea {
   ## The little lemon ship gets caught in the whirlpool and eventually reaches the rim of the cup.
-    sea -> black tea
-    sailing ship -> floating slice of lemon
-    storm -> whirlpool stirred up by a spoon
-    harbor -> rim of the cup
+    sea ~> black tea
+    sailing ship ~> floating slice of lemon
+    storm ~> whirlpool stirred up by a spoon
+    harbor ~> rim of the cup
 }
 
 city at night ~> music box {
   ## Each time the train circles the city, the station chimes play the same melody in the same order.
-    loop line -> rotating cylinder
-    station -> pin on the cylinder
-    departure chimes at each station -> notes from the teeth of the comb
+    loop line ~> rotating cylinder
+    station ~> pin on the cylinder
+    departure chimes at each station ~> notes from the teeth of the comb
 }
 
 captain -[gives orders to]-> sailor ~> conductor -[signals]-> musicians  ## The captain directing a sailor parallels the conductor cueing the musicians.
@@ -400,6 +401,10 @@ little bird -[returns to]-> nest
 
 [Line continuation and multiline synonym lists]
 ## Break a line before or after an operator or between list items.
+[ship whistle] ->
+    harbor  ## Keep the operator on the same line as a one-item left list.
+[ship whistle, smell of the sea]
+    -> harbor  ## With multiple items, the operator can start the next line.
 night sky =[dawn]=> dawn sky
     =[sunrise]=> blue sky  ## A single chain of transformations spans two lines.
 aim = use the contrast between light and shadow to convey the little bird’s loneliness
@@ -508,9 +513,23 @@ compare(<little bird>, <"bird.profile">)  ## Quote a key containing a period.
 <lamp> + <puppet> -> shadow
 
 ["|| Relations and explanations"]
-bicycle : pedal || A pedal is part of a bicycle.
+bicycle : pedal || A pedal is part of a bicycle. #part  ## The tag applies to the entire pair.
 bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
 bicycle :> my red bicycle || My red bicycle is an example of a bicycle.  ## I used :> because this is one particular bicycle.
+
+["|| Synonyms and descriptions"]
+cloak = [mantle] || cloak = a garment worn over other clothes
+"cloak = [mantle]" || How to write a synonym
+
+["|| Applications and explanations"]
+giving(Taro, Hanako, apple) || Taro gave Hanako an apple.
+The recipient is unknown. || giving(Taro, recipient=??, object=apple)
+"giving(Taro, Hanako, apple)" || How to write an application
+
+["|| Mappings and explanations"]
+water flow ~> electric current || Compare flow rates.
+A sound brings a place to mind. || ship whistle -> harbor ~> bell -> temple
+"water flow ~> electric current" || How to write a mapping  ## Quotes keep the left cell as text.
 
 ["|| Relations and implementations"]
 ## Compare how a robot and a game implement the same act of tracking a ball by sight.
@@ -567,8 +586,8 @@ Source::contest(Sun, North Wind)  ## Apply a schema through the alias.
 Theater::play(Mio, Sun)  ## Without as, use the realm name.
 Source::The North Wind and the Sun ~> Shadow play {
   ## The name after the closing brace sets the scope of application for the whole mapping.
-    Sun -> round lamp --lighting designer
-    North Wind -> whistle --sound designer
+    Sun ~> round lamp --lighting designer
+    North Wind ~> whistle --sound designer
 } --director
 define duet(senior, junior) like Source::The North Wind and the Sun.contest {
     senior -[gives the spotlight to]-> junior

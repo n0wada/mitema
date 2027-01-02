@@ -142,7 +142,7 @@ define F(X) {
     X -> Y ## relation
     X ~> Y {
         ## mapping
-        A -> B ## detail
+        A ~> B ## detail
     }
 }`)
 	if err != nil {
@@ -208,9 +208,9 @@ define Text(X) {
   Second.
 X ~> Y {
   mapping comment
-    A -> B
+    A ~> B
   another comment
-C -> D
+C ~> D
 }
   Third.
     X -> Y

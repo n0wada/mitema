@@ -17,10 +17,15 @@ func TestLineContinuation(t *testing.T) {
 		{"太郎 -[否定する]-> (\n太郎 -[盗む]->\n 宝石\n)", "太郎 -[否定する]-> (太郎 -[盗む]-> 宝石)"},
 		{"A\n =[変化(\nB, C\n)]=>\n D", "A =[変化(B, C)]=> D"},
 		{"A\n ~>\n B", "A ~> B"},
-		{"鳥 :=\n #翼", "鳥 := #翼"},
+		{"鳥 :=\n \"#翼\"", "鳥 := \"#翼\""},
 		{"[\nA,\n B\n]\n -> [\n C,\n D\n]", "[A,B] -> [C,D]"},
 		{"X -> (A -> B\n,\n C)", "X -> (A -> B, C)"},
-		{"[A]\n -> B", "[A] -> B"},
+		{"[A] ->\n B", "[A] -> B"},
+		{"[A, B]\n -> C", "[A, B] -> C"},
+		{"*[A]* x->\n B", "*[A]* x-> B"},
+		{"[\nA\n] ~>\n B", "[A] ~> B"},
+		{"A ->\n[B]", "A -> [B]"},
+		{"F([A]\n, [B]\n)", "F([A], [B])"},
 		{"F(\n (A =\n [説明]),\n G(\n [\nX,\nY\n]\n)\n)", "F((A = [説明]),G([X,Y]))"},
 		{"define F(\nX,\nY\n)", "define F(X,Y)"},
 	} {
@@ -39,6 +44,66 @@ func TestLineContinuation(t *testing.T) {
 			if !reflect.DeepEqual(trees[0].Worlds, trees[1].Worlds) {
 				t.Errorf("%q differs from %q", pair[0], pair[1])
 			}
+		}
+	}
+}
+
+func TestSectionEndsAtPhysicalLine(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		for _, next := range []string{"x->B", "x=>B", "x-[L]->B", "x=[L]=>B", "x=[B]", "    x->B"} {
+			f, err := Parse(strings.Join([]string{"[[T]]", "[S]", "@source(book)", "[A]  ", next, "C -> D"}, nl))
+			if err != nil {
+				t.Fatalf("%q: %v", next, err)
+			}
+			th := f.Worlds[0].Realms[0].Themes[0]
+			if len(th.Sections) != 2 || len(th.Sections[0].Entries) != 0 {
+				t.Fatalf("%q: expected a new section after S", next)
+			}
+			a := th.Sections[1]
+			if a.Path.Parts[0] != "A" || len(a.Metadata) != 1 || len(a.Entries) != 2 {
+				t.Fatalf("%q: unexpected section %+v", next, a)
+			}
+			first := a.Entries[0]
+			if next == "x=[B]" {
+				if first.Kind != "definition" || plainName(first.Left) != "x" || len(first.SynonymPaths) != 1 {
+					t.Fatal(first)
+				}
+			} else if first.Relation == nil || plainName(first.Relation.Terms[0]) != "x" ||
+				strings.HasPrefix(first.Relation.Operators[0].Kind, "x") {
+				t.Fatalf("%q: expected a positive relation from x", next)
+			}
+		}
+	}
+}
+
+func TestSectionBeforeIndentedComment(t *testing.T) {
+	f, err := Parse("[[T]]\n[A.\"B.C\"]\n  > 引用\n  - 補足\n[A] x-> B\n[A, B]\n-> C")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sections := f.Worlds[0].Realms[0].Themes[0].Sections
+	if len(sections) != 1 {
+		t.Fatalf("expected one section, got %d", len(sections))
+	}
+	sec := sections[0]
+	if !reflect.DeepEqual(sec.Path.Parts, []string{"A", "B.C"}) || len(sec.Comments) != 1 ||
+		sec.Comments[0].Text != "> 引用\n- 補足" || len(sec.Entries) != 2 {
+		t.Fatal(sec)
+	}
+	first, second := sec.Entries[0].Relation, sec.Entries[1].Relation
+	if !first.Terms[0].List || first.Operators[0].Kind != "x->" || len(second.Terms[0].Items) != 2 {
+		t.Fatal(first, second)
+	}
+}
+
+func TestSingleItemLeftListRequiresSameLineOperator(t *testing.T) {
+	for _, body := range []string{
+		"[A]\n-> B", "[A.B]\n~> B", "[\"A\"]\n=[L]=> B", "    [A]\n -> B",
+		"*[A]*\n-> B", "[F(X)]\n~> B", "[\nA\n]\n=> B",
+		"define F(X) {\n    [X]\n    -> B\n}", "F([X]\n-> B)", "A -> ([X]\n-> B)", "F(([X]\n= [Y]))",
+	} {
+		if _, err := Parse("[[T]]\n" + body); err == nil || !strings.Contains(err.Error(), "同じ行に演算子") {
+			t.Errorf("expected a same-line operator error for %q, got %v", body, err)
 		}
 	}
 }

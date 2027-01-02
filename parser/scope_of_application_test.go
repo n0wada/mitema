@@ -13,8 +13,8 @@ func TestScopeOfApplication(t *testing.T) {
     F(A) --"a--b"
     "x--y" => Y
     A ~> B {
-    X -> Y --child
-    U -> V
+    X ~> Y --child
+    U ~> V
 } --parent
     left || right --pair
 `)

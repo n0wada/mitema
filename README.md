@@ -24,15 +24,17 @@ The name Mitema comes from the Spanish word *mitema*, meaning *mytheme*, a basic
 | `\|` | List co-hyponyms without naming their common category | `coercion \| persuasion` |
 | `->` | The term on the left means or brings to mind the term on the right | `North Wind -> cold air` |
 | `=>` | The motif on the left symbolizes the concept on the right | `Sun => persuasion` |
-| `:=` | Assign an attribute or function | `traveler := wearing(cloak)`, `bird := #wing` |
+| `:=` | Assign an attribute or function | `traveler := wearing(cloak)`, `bird := wing` |
 | `-->`, `-[label]->` | Connect two terms in a diagram. An optional label names the relationship | `Sun -[warms]-> traveler` |
 | `==>`, `=[label]=>` | The left side becomes the right side. An optional label names the event or process | `cloaked traveler =[sunlight]=> traveler without a cloak` |
 | `x->`, `x=>`, `x-->`, `x==>` | Negate an arrow. Leave a space between the left term and the arrow | `draw x-> victory`, `Taro x-[meets]-> Hanako` |
-| `\|\|` | Present the two sides together as a pair | `cloak : collar \|\| The collar is part of the cloak.` |
+| `\|\|` | Present the two sides together as a pair | `cloak : collar \|\| The collar is part of the cloak. #part` |
 
 You can use a name containing spaces, such as `North Wind`, directly as a term.
 
-Enclose a name in double quotes, as in `"Sun"`, if it contains syntax symbols or if you want to preserve consecutive spaces.
+Enclose a name in double quotes, as in `"#wing"`, if it contains syntax symbols or if you want to preserve consecutive spaces.
+
+In `bird := wing #classification`, `wing` is an attribute of the bird and `#classification` tags the statement. In the `||` example above, the trailing `#part` tag applies to the entire pair.
 
 ## Schema declarations and applications
 
@@ -49,6 +51,8 @@ define giving(giver, recipient, gift) {
 }
 ```
 
+If you know Taro gave someone an apple but don't know who received it, write `giving(Taro, ??, apple)`.
+
 ## Mappings and chains
 
 In a single `~>` block, you can map terms to terms and relations to relations.
@@ -56,8 +60,8 @@ In a single `~>` block, you can map terms to terms and relations to relations.
 ```text
 [[Water systems and electric circuits]]
 Water system ~> Electric circuit {
-    Water flow -> Current
-    Pressure difference -> Voltage
+    Water flow ~> Current
+    Pressure difference ~> Voltage
     Pressure difference -[drives]-> Water flow
         ~> Voltage -[drives]-> Current
 }

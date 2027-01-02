@@ -39,6 +39,8 @@ Comments may appear before or under any heading (Section 2.4). Start world and r
 
 On a line of its own, `[[name]]` opens a theme and `[name]` opens a section within the current theme. Both require a name. `[[]]` and a line consisting of `[]` are invalid.
 
+At the start of a new statement in a theme or section, `[name]` alone in column one establishes the section at the end of that physical line. Trailing tags and notes are allowed. For example, `[A]` followed by `x->B` on the next line opens section A and records a positive relation from `x` to B there.
+
 `[Cave.Ascent]` opens the section `Ascent` under `Cave`. Quote each part separately, as in `["Cave"."Ascent"]`. Omit the brackets in term references. Under the theme `[[Allegory]]`, use `Allegory.Cave.Ascent.prisoner` to refer to `prisoner` in that section.
 
 A section stays open until the next section, theme, realm, or world begins. Reopening `[[name]]` in the same world and realm returns to the body of that theme, outside any section. Reopening a section under the same theme appends to that section.
@@ -124,7 +126,7 @@ Match the longest operator first. `=>`, `==>` and `=[` take precedence over `=`.
 
 ### 2.3 Line continuation
 
-A single line break may precede or follow a relation operator, `~>`, `+`, or `-`. Put the operator at the start of the next line or at the end of the previous one. Indentation of continuation lines is optional. A trailing backslash does not continue a line.
+A single line break may precede or follow a relation operator, `~>`, `+`, or `-`. When the left operand is a one-item list, the operator must appear on the line where the list ends. Indentation of continuation lines is optional. A trailing backslash does not continue a line.
 
 ```text
 North Wind
@@ -139,7 +141,9 @@ Taro -[denies]-> (
 )
 ```
 
-Inside calls, schema signatures, parenthesized relations and combinations, and lists, line breaks may follow the opening delimiter, surround a separating comma, or precede the closing delimiter. A line break cannot replace a comma. If an operator starts the line immediately after `[A]`, the parser reads `[A]` as a one-item list on the left.
+In `[A] -> B`, a line break may follow `->`. A line containing only `[A]` in column one opens a section (Section 1.2). Indenting a one-item list still requires the operator on the same line. With multiple items, as in `[A, B]`, a line break may also precede the operator.
+
+Inside calls, schema signatures, parenthesized relations and combinations, and lists, line breaks may follow the opening delimiter, surround a separating comma, or precede the closing delimiter. A line break cannot replace a comma.
 
 ```text
 giving(
@@ -188,7 +192,7 @@ Winter woods ~> living room {
 
   Snow takes on the blue of the sky at dusk. Light reflected off a wooden floor can give a white wall a yellow tint.
 
-    white snow -> warm white walls
+    white snow ~> warm white walls
 }
 ```
 
@@ -238,7 +242,7 @@ An application can stand alone as a statement or serve as a single term. It has 
 
 A **formal parameter** in a declaration specifies how to receive an **actual argument** in a call. Write `A()` for a call with no arguments. Preserve the name and arguments in source order.
 
-Arguments may be terms other than a bare `??`, relations or definitions with synonym lists. Direct arguments accept `?` on simple names, external data references, applications, parenthesized relations and combinations. `move(?position)` marks prediction and `move(position?)` marks uncertainty (Section 4.5).
+Arguments may be terms, relations or definitions with synonym lists. Direct arguments accept `?` on simple names, external data references, applications, parenthesized relations and combinations. `move(?position)` marks prediction and `move(position?)` marks uncertainty (Section 4.5).
 
 A direct `name = value` in a call is a keyword argument. All arguments may use keywords, or keyword arguments may follow positional arguments as in `giving(Taro, object=apple, recipient=Hanako)`. Positional arguments cannot follow keyword arguments.
 
@@ -281,7 +285,9 @@ prisoner -[freed by]-> ??                 ## Someone freed the prisoner. Their i
 
 `??` leaves the polarity and uncertainty of the relation unchanged. `Taro x-[meets]-> ??` means there is an unidentified person Taro did not meet. He may have met others.
 
-`??` can occur on either side of a relation or as a list item. It cannot be a direct argument of an application, a component joined by `+` or `-`, or a name in a position such as an arrow label. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
+`??` can occur on either side of a relation, as a list item or as the value of a positional or keyword argument. Both `giving(Taro, ??, apple)` and `giving(Taro, recipient=??, object=apple)` indicate that the recipient is unknown.
+
+`??` cannot stand for a name such as a formal parameter or an arrow label, or for a component joined by `+` or `-`. In unquoted term syntax, two consecutive question marks form a single token. `liberator??` and `???` are invalid. `"??"` is a two-character name. In descriptions and annotations, `??` is literal text.
 
 #### Sharing an unknown in a chain
 
@@ -348,11 +354,11 @@ Write a relation as `left_term operator right_term`. The table also includes `+`
 
 `clothing > cloak` classifies a cloak, while `clothing :> cloak` gives an example. Both can hold for the same pair. Examples may include individual items or cases too atypical to warrant a subcategory. `clothing :> [cloak, shirt]` leaves room for other examples.
 
-Omitting the common category in `means of influence > [coercion, persuasion]` gives `coercion | persuasion`. A chain consisting solely of `|` forms one group. Use `<>` to express opposition. Spaces around `|` are optional. Quote a literal bar as in `"A|B"`.
+Omitting the common category in `means of influence > [coercion, persuasion]` gives `coercion | persuasion`. Terms joined only by `|` form one group if none is a list, even when a term carries `?` (Section 9.5). Use `<>` to express opposition. Spaces around `|` are optional. Quote a literal bar as in `"A|B"`.
 
 #### Parts and attributes
 
-`bird : wing` identifies a part and leaves other parts unspecified. `bird := wing` assigns an attribute. The form `bird := #wing` works like tagging the bird, with `#wing` as the name on the right (Section 7.2). `:=` also accepts applications and lists on the right. Keep each assignment separately.
+`bird : wing` identifies a part and leaves other parts unspecified. In `bird := wing #classification`, `wing` is an attribute of the bird and `classification` is a tag on the statement (Section 7.2). `:=` also accepts applications and lists on the right. Keep each assignment separately.
 
 #### Similarity and mapping
 
@@ -399,7 +405,9 @@ When both sides are lists, the relation covers every pairing of a left element w
 
 `A -> []` records zero associations. It expresses neither negation nor uncertainty. Omitting the right-hand term as in `A ->` is a syntax error.
 
-Only the right side allows `A -> B, C` as shorthand for `A -> [B, C]`. A bracketed list cannot end in a comma. See Section 3.2 for argument separators and Sections 2.3 and 7.3 for line breaks and list annotations.
+Only the right side allows `A -> B, C` as shorthand for `A -> [B, C]`. Mixing a bracketed list with shorthand on the same right-hand side is a syntax error. This rules out `A -> [B, C], D`, `A -> *[B, C]*, D` and `A -> B, [C, D]`. A bracketed list cannot end in a comma.
+
+In `F(A -> [B, C], D)`, the comma after `]` separates two arguments, so the call is valid (Section 3.2). See Sections 2.3 and 7.3 for line breaks and list annotations.
 
 ```text
 [fire, puppet] -> shadow  ## Fire and the puppet each relate to the shadow.
@@ -448,6 +456,17 @@ Both markers are allowed in the same positions. They attach directly to a term a
 bicycle : pedal || A pedal is part of a bicycle.
 bicycle > electric bicycle || An electric bicycle is a kind of bicycle.
 
+[[Clothing]]
+cloak = [mantle] || cloak = a garment worn over other clothes
+
+[[Gifts]]
+giving(Taro, Hanako, apple) || Taro gave Hanako an apple.
+The recipient is unknown. || giving(Taro, ??, apple)
+
+[[Plumbing and electric circuits]]
+water flow ~> electric current || Compare flow rates.
+Compare what drives the flow. || pressure difference -[drives]-> water flow ~> voltage difference -[drives]-> electric current
+
 [[Tracking a ball]]
 [Relations and implementations]
 eye -[tracks]-> ?ball || Use a camera to track the ball’s motion.
@@ -456,13 +475,25 @@ eye -[tracks]-> ?ball || Read the ball’s coordinates on every frame of the gam
 
 Each row is independent and needs no column declaration. `||` implies no relationship or simultaneity. The parser does not execute actions.
 
-Use exactly one unquoted `||` on a single physical line. Trim horizontal whitespace around each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. Ignore `||` in world and realm declarations and notes. A trailing `--name` sets the scope of application for the entire pair. A trailing `##` note also applies to the pair.
+Use exactly one unquoted `||` on a single physical line. Trim horizontal whitespace around each cell. One side may be empty. Reject `A || B || C`, `A|||B` and `||`. Ignore `||` in world and realm declarations and notes.
 
-In `A || B #example`, `#example` belongs to the right cell. Tag the pair on the line immediately below it or after an explicit `--name`.
+The right cell ends at the first unquoted scope marker `--name`, tag `#name`, note marker `##` or the end of the line. The scope, tags and note apply to the entire pair. In both `A || B #example` and `A || B --morning #example`, the right cell is `B` and the statement carries the tag `example`. A tag in the left cell, as in `A #one || B #two`, is invalid. Quote literal `#` characters as in `"A #one" || "B #two"`.
 
-A whole-cell external data reference retains its type. Do not interpolate references embedded in cell text such as `Listen to <North Wind>`. Otherwise, parse each complete cell as a relation statement if possible, otherwise as text. In `A | B || "A > B"`, the left cell is a relation and the right is text. Double quotes around the whole cell force text, including literal separators as in `"A || B"`. Double embedded quotes as in quoted names. A malformed relation can therefore become text.
+Either cell retains its structure when the entire cell parses as one of the following forms.
 
-Emit one Statement for the built-in `||` schema with two ordered Elements of type `text` (empty string for a blank), `resource` or `relation`. Do not expand embedded relations into separate statements.
+- An external data reference (`resource`).
+- A relation statement (`relation`).
+- A definition (`definition`). Distinguish a synonym list from a description as in Section 4.2. Inside a `define` body, the right side can also refer to a parameter.
+- A standalone application (`application`). Match schemas as in Section 6.2 and retain unresolved calls with their arguments.
+- A mapping without a block (`mapping`, Section 5). A mapping can pair two terms (`A ~> B`) or two relations (`A -> B ~> C -> D`).
+
+Schema declaration headers such as `define F(X)` and `define F(X) like G` remain text. Both `define(X)` and `"define F"(X)` are applications.
+
+Other content is text (`text`, an empty string for a blank). Do not interpolate references embedded in text such as `Listen to <North Wind>`. Double quotes around the whole cell force text, as in `"cloak = [mantle]"`, `"F(X)"`, `"water flow ~> electric current"` or `"A || B"`. Double embedded quotes as in quoted names. A malformed expression can therefore become text.
+
+Mixing the two enumeration forms in Section 4.3 is a syntax error in either cell. To keep such an example as text, quote the entire cell as in `"A -> [B, C], D" || example`.
+
+Emit one Statement for the built-in `||` schema with two ordered Elements. Do not expand embedded expressions into separate statements. Descriptions inside cells do not participate in the replacement rule in Section 4.2.
 
 ## 5. Mappings
 
@@ -472,13 +503,13 @@ The mapping operator `~>` stands between two terms or two relation expressions. 
 
 ```text
 ascent from the cave ~> intellectual ascent of the soul {
-    cave -> visible world
-    outside the cave -> intelligible world
-    Sun -> Form of the Good
+    cave ~> visible world
+    outside the cave ~> intelligible world
+    Sun ~> Form of the Good
 }
 ```
 
-Inside the block, `A -> B` maps terms within the outer pair. In `A -> B ~> C -> D`, both arrows are relation operators (Section 5.2). Omit the block when no details are needed.
+Write `A ~> B` to map terms both inside and outside a block. A standalone `A -> B` is invalid as a mapping detail. In `A -> B ~> C -> D`, both `->` operators express semantic associations (Section 5.2). A detail cannot have its own block. Omit the block when no details are needed.
 
 ### 5.2 Mapping relations
 
@@ -490,8 +521,8 @@ A mapping between relations can stand alone or appear alongside term pairs insid
 
 ```text
 Water system ~> Electric circuit {
-    Water flow -> Current
-    Pressure difference -> Voltage
+    Water flow ~> Current
+    Pressure difference ~> Voltage
     Pressure difference -[drives]-> Water flow
         ~> Voltage -[drives]-> Current
 }
@@ -597,8 +628,7 @@ Section 2.4 covers comments. Write metadata directly above its target (Section 7
 | Target | Placement of `#tag` and `## note` |
 |---|---|
 | World or realm | Immediately below the declaration |
-| Theme, section, ordinary statement or mapping detail | Inline or immediately below |
-| Juxtaposition | Inline or immediately below. Inline tags follow `--name` (Section 4.6) |
+| Theme, section, ordinary statement (including a juxtaposition as a whole) or mapping detail | Inline or immediately below |
 | Entire mapping block | Immediately below `{` |
 | `define` declaration | Tags only. Immediately below `{` with a body, inline or immediately below the signature otherwise |
 | Metadata itself | Inline only |
@@ -632,12 +662,12 @@ Skip horizontal whitespace immediately after `##` and retain the rest of the lin
 
 ```text
 North Wind => coercion  #fable #moral ## The wind tries to force the cloak off regardless of the traveler's wishes.
-light => hope || A lighthouse beam appears over the dark sea.  ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
+light => hope || A lighthouse beam appears over the dark sea.  #symbolism ## Seeing the beam, the sailors believe rescue is possible and start rowing again.
 ```
 
-The `##` on the second line annotates the entire pair.
+The `#symbolism` tag and `##` note on the second line apply to the entire pair.
 
-At the start of the right side of `:=`, a `#` immediately followed by one unquoted word forms a single name including the `#`. In `bird := #wing #classification ## A feature of birds`, `#wing` is the right-hand term, `classification` is the statement tag, and `A feature of birds` is the note text.
+A tag cannot serve as a term. `bird := #wing` is invalid because the right-hand term is missing. Enclose a name containing `#` in double quotes, as in `bird := "#wing"`.
 
 ### 7.3 Annotation placement
 
@@ -730,11 +760,11 @@ Sections 2.2–2.4 govern horizontal whitespace, continuation and indentation. H
 
 | Token | Meaning |
 |---|---|
-| `IDENT` | An unquoted name of one or more words (Section 2.1), excluding the path separators `.` and `::`. See Section 7.2 for names starting with `#` immediately after `:=`. |
+| `IDENT` | An unquoted name of one or more words (Section 2.1), excluding `#` and the path separators `.` and `::` |
 | `QUOTED_IDENT` | A nonempty, single-line name in double quotes (Section 2.1) |
 | `DEFINITION_TEXT` | A nonempty description after `=`. It cannot start with `[`. Outside the initial quoted passage, stop before the `--` marker, an annotation or the end of the line. |
 | `COMMENT` | One comment paragraph (Section 2.4), excluding its final line break |
-| `CELL` | Nonempty contents of one side of a juxtaposition (Section 4.6) |
+| `CELL` | Nonempty contents of one side of a juxtaposition, excluding unquoted `#` characters (Section 4.6) |
 | `ANNOTATION` | One or more tags with an optional `##` note, or a `##` note alone, excluding the line break (Section 7.2) |
 | `TAGS` | An `ANNOTATION` consisting only of tags, without `##` |
 | `WORLD_HEADER` | A line with `----` and an optional world name (Section 1.1) |
@@ -786,9 +816,10 @@ synonym    ::= "[" list_space synonym_item { "," item_gap synonym_item } "]" ;
 synonym_item ::= path item_gap ;
 mapping    ::= term "~>" term | relation "~>" relation ;
 map_block  ::= "{" NL notes { spacer | comment | map_line } "}" ;
-map_line   ::= { metadata_line } ( term "->" term | relation "~>" relation ) [ scope_of_application ] ending ;
+map_line   ::= { metadata_line } mapping [ scope_of_application ] ending ;
 
-relation   ::= single_edge { "," relation_item } | chain ;
+relation   ::= left_term edge ( marked_right_list | relation_item { "," relation_item } )
+             | chain ;
 single_edge ::= left_term edge right_term ;
 chain      ::= left_term edge relation_item edge relation_item { edge relation_item } ;
 edge       ::= operator ;
@@ -800,7 +831,7 @@ call_statement ::= application | emphasis application emphasis ;
 application    ::= [ name "::" ] name "(" [ arguments ] ")" ;
 arguments      ::= argument_value { "," argument_value } [ "," keywords ] | keywords ;
 keywords       ::= name "=" argument_value { "," name "=" argument_value } ;
-argument_value ::= value | marked_list | uncertain_argument
+argument_value ::= term | uncertain_argument
                  | "(" term "=" synonym ")" | single_edge | chain ;
 ```
 
@@ -961,6 +992,7 @@ An Element has no scope of its own. Expressions nested in arguments, parenthesiz
 | `list` | Items in source order in `elements` |
 | `path` | Scope and path components in `path` (Section 10.2) |
 | `application`, `definition` | Target in `schema` and `schema_id`, arguments or both sides of a definition in `elements` |
+| `mapping` | A mapping in a juxtaposition cell. `schema` is `~>` and `schema_id` refers to its built-in declaration. `elements` holds two terms or two `relation` elements, source first and target second |
 | `relation` | First operator in `schema` and `schema_id`, terms in `elements`, operators and labels in `operators`, all in source order |
 | `relation_term` | One `relation` in `elements`. The wrapper has no schema ID |
 | `statement` | ID of the referenced row in the same Statement table in `statement_id` |
@@ -986,7 +1018,7 @@ Expand an ordinary chain into adjacent pairs. Keep a leading list on the first l
 
 Each link references its own operator. Store whole-chain metadata, tags and notes only on `Chain`. Record the emphasis and scope of application on each link and on the `Chain` row. An explicit `Chain(...)` call follows ordinary name resolution.
 
-Group a chain in one row only when every operator is `|`, no item has either marker and no term is a list. For example, `A | B | C` forms one row with three arguments. Both `[A, B] | C | D` and `A | B? | C` follow ordinary chain expansion.
+When every operator is `|` and no term is a list, group all terms in one `|` row and omit the `Chain` row. Each of `A | B? | C` and `A | ?B | C` forms one row with three arguments. The second argument retains its uncertainty or prediction marker, respectively. `[A, B] | C | D` follows ordinary chain expansion.
 
 ```text
 [[Example]]
@@ -1099,6 +1131,7 @@ export type Element =
   | StatementReference
   | ApplicationElement
   | DefinitionElement
+  | MappingElement
   | RelationElement
   | RelationTermElement;
 
@@ -1147,6 +1180,12 @@ export interface ApplicationElement extends ExpressionElement {
 export interface DefinitionElement extends ExpressionElement {
   type: "definition";
   schema: "=";
+  elements: [Element, Element];
+}
+
+export interface MappingElement extends ExpressionElement {
+  type: "mapping";
+  schema: "~>";
   elements: [Element, Element];
 }
 

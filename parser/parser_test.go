@@ -159,7 +159,7 @@ func TestUnknownItem(t *testing.T) {
 		!items[3].Unknown || entries[1].Description != "??" || commentText(t, entries[0].Annotations[0]) != "??" {
 		t.Fatalf("unexpected unknown or uncertain term: %+v", entries)
 	}
-	for _, body := range []string{"A -> 太郎??", "A -> ???", "A -> ?? + B", "A -> B + ??", "先生(??)", "A -[??]-> B", "[??]"} {
+	for _, body := range []string{"A -> 太郎??", "A -> ???", "A -> ?? + B", "A -> B + ??", "先生(?? + A)", "define 先生(??)", "A -[??]-> B", "[??]"} {
 		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}
@@ -167,7 +167,7 @@ func TestUnknownItem(t *testing.T) {
 }
 
 func TestAnnotationOwnership(t *testing.T) {
-	body := "[[X]]\ndefine V(X) {\n  decl\n  more\n    A ~> B {\n## map\n@src(x) ## source\n    C -> D\n## child\n}\n}\n    E -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
+	body := "[[X]]\ndefine V(X) {\n  decl\n  more\n    A ~> B {\n## map\n@src(x) ## source\n    C ~> D\n## child\n}\n}\n    E -> [\nF, ## first\n## comma\n\n## detached\nG ## last\n] ## list\n## eof"
 	f, err := Parse(body)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestAnnotationOwnership(t *testing.T) {
 }
 
 func TestAmbiguousAnnotations(t *testing.T) {
-	for _, block := range []string{"define F(X) {\n}", "    A ~> B {\n    C -> D\n}", "    A ~> B {\n    C -> D\n} --V"} {
+	for _, block := range []string{"define F(X) {\n}", "    A ~> B {\n    C ~> D\n}", "    A ~> B {\n    C ~> D\n} --V"} {
 		for _, suffix := range []string{" ## note", " #tag", "\n## note", "\n#tag"} {
 			if _, err := Parse("[[T]]\n" + block + suffix); err == nil {
 				t.Errorf("accepted %q", block+suffix)
@@ -232,7 +232,7 @@ func isNameLabel(label *Atom, want string) bool {
 }
 
 func TestSyntax(t *testing.T) {
-	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n    A -[相談]-> B?\n}\n    航海 ~> 統治 {\n    船 -> 国\n}\n    A ==> B x=[儀式]=> C\n    説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
+	source := "===\n## header # text\n[[航海]]\n@source(log)\n[乗組員]\ndefine 船医(A) {\n    A -[相談]-> B?\n}\n    航海 ~> 統治 {\n    船 ~> 国\n}\n    A ==> B x=[儀式]=> C\n    説明 = \"一行目\nC# と \"\"引用\"\"\" ## 注\n"
 	f, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -647,17 +647,32 @@ func TestRelationOwnsFirstTerm(t *testing.T) {
     **A -> B**
     A -> B ~> C -> D
     X ~> Y {
-    A -> B
+    A ~> B
     A -> B ~> C -> D
 }`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	es := f.Worlds[0].Realms[0].Themes[0].Entries
-	for _, e := range slices.Concat(es[:3], es[3].Children) {
+	pair := es[3].Children[0]
+	if pair.Kind != "mapping" || plainName(pair.Left) != "A" || plainName(pair.Right) != "B" || pair.Relation != nil || pair.RightRelation != nil {
+		t.Fatalf("unexpected term mapping: %+v", pair)
+	}
+	for _, e := range slices.Concat(es[:3], es[3].Children[1:]) {
 		if !reflect.DeepEqual(e.Left, Term{}) || e.Relation == nil || plainName(e.Relation.Terms[0]) != "A" {
 			t.Errorf("line %d: expected A only in Relation.Terms[0]: %+v", e.Position.Line, e)
 		}
+	}
+}
+
+func TestMappingDetailsRequireMapping(t *testing.T) {
+	for _, detail := range []string{"C -> D", "C || D", "C = D", "F(C)"} {
+		if _, err := Parse("[[X]]\nA ~> B {\n    " + detail + "\n}"); err == nil || !strings.Contains(err.Error(), "~>") {
+			t.Errorf("expected ~> diagnostic for %q, got %v", detail, err)
+		}
+	}
+	if _, err := Parse("[[X]]\nA ~> B {\n    C ~> D {\n    E ~> F\n    }\n}"); err == nil {
+		t.Error("accepted a nested mapping block")
 	}
 }
 
@@ -703,6 +718,53 @@ func TestSimilarityAndMapping(t *testing.T) {
 	}
 }
 
+func TestMixedEnumeration(t *testing.T) {
+	for _, s := range []string{
+		"A -> [B, C], D", "A -> *[B, C]*, D", "A -> [], D", "A -> [B], [C]",
+		"A -> B, [C, D]", "A -> B, C, **[D, E]**",
+		"X -> (A -> [B, C]\n, D)", "F((A -> *[B, C]*, D))",
+		"A -> [B], C ~> X -> Y", "X -> Y ~> A -> [B], C",
+		"define F(A) {\n    A : [B, C], D\n}",
+		"A -> *[B, C]*, D || 説明", "説明 || A -> B, [C, D]",
+	} {
+		if _, err := Parse("[[T]]\n" + s); err == nil || !strings.Contains(err.Error(), "角括弧") {
+			t.Errorf("%q: expected a mixed enumeration error, got %v", s, err)
+		}
+	}
+}
+
+func TestEnumerationSeparators(t *testing.T) {
+	f, err := Parse(`[[T]]
+A -> [B, C, D]
+A -> B, C, D
+[X, Y] -> B, C, D
+F(A -> *[B, C]*, D)
+A -> [*B*, *C*, D]
+A -> *[B, C]* || "A -> [B, C], D"`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	es := f.Worlds[0].Realms[0].Themes[0].Entries
+	if !reflect.DeepEqual(es[0].Relation, es[1].Relation) ||
+		!reflect.DeepEqual(es[0].Relation.Terms[1], es[2].Relation.Terms[1]) {
+		t.Fatal("shorthand changed the right-hand list")
+	}
+	args := es[3].Left.Items[0].Atoms[0].Arguments
+	if len(args) != 2 || args[0].Relation == nil || args[1].Name != "D" {
+		t.Fatal(args)
+	}
+	if rhs := args[0].Relation.Terms[1]; rhs.Emphasis != 1 || len(rhs.Items) != 2 {
+		t.Fatal(rhs)
+	}
+	if rhs := es[4].Relation.Terms[1]; rhs.Emphasis != 0 || rhs.Items[0].Atoms[0].Emphasis != 1 ||
+		rhs.Items[1].Atoms[0].Emphasis != 1 || rhs.Items[2].Atoms[0].Emphasis != 0 {
+		t.Fatal(rhs)
+	}
+	if pair := es[5].Pair; pair[0].Relation == nil || pair[1].Text != "A -> [B, C], D" {
+		t.Fatal(pair)
+	}
+}
+
 func TestExemplification(t *testing.T) {
 	file, err := Parse("[[X]]\n    素朴な説明 :> いとこが呼んだら駆けつけよという格言\n    衣服:>外套:>旅人の外套\n    衣服 :> [帽子, 靴?]")
 	if err != nil {
@@ -738,7 +800,7 @@ func TestInvalid(t *testing.T) {
 }
 
 func TestReviewedGrammar(t *testing.T) {
-	source := "[[X]]\n    view = text\n    [A]->B ##->\ndefine V(X) {\n    A ~> B {\n    C -> D\n}\n    E -> [F\n, G]\n}\n    H -> I"
+	source := "[[X]]\n    view = text\n    [A]->B ##->\ndefine V(X) {\n    A ~> B {\n    C ~> D\n}\n    E -> [F\n, G]\n}\n    H -> I"
 	file, err := Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -754,7 +816,7 @@ func TestReviewedGrammar(t *testing.T) {
 		t.Fatalf("unexpected child entries: %+v", child)
 	}
 	for _, body := range []string{"A -> [B,\n]", "@ x(y)\nA -> B", "@x (y)\nA -> B",
-		"A ~> B {\n    C -> D?\n}", "A ~> B {\n    C -> D, E\n}", "A-[x] ->B"} {
+		"A ~> B {\n    C ~> D?\n}", "A ~> B {\n    C ~> D, E\n}", "A-[x] ->B"} {
 		if _, err := Parse("[[X]]\n    " + body); err == nil {
 			t.Errorf("accepted %q", body)
 		}

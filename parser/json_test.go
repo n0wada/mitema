@@ -27,10 +27,31 @@ func decodeJSON(t *testing.T, data []byte) any {
 	return v
 }
 
+func TestJSONUnknownArguments(t *testing.T) {
+	tables := parseTables(t, `[[T]]
+define F(A, B, C, D)
+    F(??, "??", [??], D=*??*)`)
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `[
+		{"type":"unknown"},
+		{"type":"name","value":"??"},
+		{"type":"list","elements":[{"type":"unknown"}]},
+		{"type":"unknown","keyword":"D","emphasis":1}
+	]`
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	got := rows[0].(map[string]any)["elements"]
+	if !reflect.DeepEqual(got, decodeJSON(t, []byte(want))) {
+		t.Fatalf("unexpected arguments: %v", got)
+	}
+}
+
 func TestJSONMappingAndChain(t *testing.T) {
 	tables := parseTables(t, `[[T]]
     A ~> B {
-    C -> D
+    C ~> D
 }
     A -> ?? x-> B?`)
 	// Keep only the declarations used here and give them stable IDs.
@@ -50,6 +71,70 @@ func TestJSONMappingAndChain(t *testing.T) {
 		tables.Statements[i].SchemaID = ids[s.SchemaID]
 	}
 	checkJSONFile(t, tables, "testdata/mapping_chain.json")
+}
+
+func TestJSONJuxtaposedMappings(t *testing.T) {
+	checkJSONJuxtaposedExpressions(t, "mapping", "~>", `[[類推]]
+水流 ~> 電流
+水圧差 -[生じさせる]-> 水流 ~> 電位差 -[生じさせる]-> 電流
+水流 ~> 電流 || 水圧差 -[生じさせる]-> 水流 ~> 電位差 -[生じさせる]-> 電流`)
+}
+
+func TestJSONJuxtaposedDefinitions(t *testing.T) {
+	checkJSONJuxtaposedExpressions(t, "definition", "=", `[[衣装]]
+外套 = [マント]
+外套 = 衣服の上に着る上着
+外套 = [マント] || 外套 = 衣服の上に着る上着`)
+}
+
+func checkJSONJuxtaposedExpressions(t *testing.T, kind, schema, source string) {
+	t.Helper()
+	tables := parseTables(t, source)
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	if len(rows) != 3 {
+		t.Fatalf("expected two standalone statements and one pair, got %d rows", len(rows))
+	}
+	cells := rows[2].(map[string]any)["elements"].([]any)
+	if len(cells) != 2 {
+		t.Fatal(cells)
+	}
+	for i, cell := range cells {
+		standalone := rows[i].(map[string]any)
+		want := map[string]any{
+			"type": kind, "schema": schema,
+			"schema_id": standalone["schema_id"], "elements": standalone["elements"],
+		}
+		if !reflect.DeepEqual(cell, want) {
+			t.Errorf("cell %d: got %#v, want %#v", i, cell, want)
+		}
+	}
+}
+
+func TestJSONJuxtaposedApplications(t *testing.T) {
+	tables := parseTables(t, `[[贈り物]]
+define 贈与(贈る者, 受取人, 贈り物)
+記録(贈与(太郎, 受取人=??, 贈り物=箱([本, 花])), 終了())
+贈与(太郎, 受取人=??, 贈り物=箱([本, 花])) || 終了()`)
+	data, err := json.Marshal(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := decodeJSON(t, data).(map[string]any)["statements"].([]any)
+	if len(rows) != 2 {
+		t.Fatalf("expected one call and one pair, got %d rows", len(rows))
+	}
+	args := rows[0].(map[string]any)["elements"]
+	cells := rows[1].(map[string]any)["elements"].([]any)
+	if !reflect.DeepEqual(cells, args) {
+		t.Fatalf("calls in cells differ from nested calls: got %#v, want %#v", cells, args)
+	}
+	if empty := cells[1].(map[string]any); empty["type"] != "application" || !reflect.DeepEqual(empty["elements"], []any{}) {
+		t.Fatal(empty)
+	}
 }
 
 func TestJSONDetailedTables(t *testing.T) {
@@ -72,7 +157,7 @@ define F(X) {
 @source(book) #review ## page 3
     **A -> ?? x-> B?** #tag ## note
     A ~> B {
-    C -> D
+    C ~> D
 }
     F([火, 人形, S::Theory.X])
     影 -> **火** + 人形?
@@ -127,10 +212,10 @@ func TestJSONCommentsOnly(t *testing.T) {
 func TestJSONCommentOrder(t *testing.T) {
 	const source = "[[T]]\n[S]\n  first  \r\n  second\t\r\n\n  first\n" +
 		"A -> B -> C ## chain\n  after chain\n" +
-		"A ~> B {\n  before\n    X -> Y\n  between\n    U -> V\n  after\n}\n" +
+		"A ~> B {\n  before\n    X ~> Y\n  between\n    U ~> V\n  after\n}\n" +
 		"  outside\nA -> D\n  last"
 	tables := parseTables(t, source)
-	plain := parseTables(t, "[[T]]\n[S]\nA -> B -> C ## chain\nA ~> B {\n    X -> Y\n    U -> V\n}\nA -> D")
+	plain := parseTables(t, "[[T]]\n[S]\nA -> B -> C ## chain\nA ~> B {\n    X ~> Y\n    U ~> V\n}\nA -> D")
 	if !reflect.DeepEqual(tables.Statements, plain.Statements) || !reflect.DeepEqual(tables.Declarations, plain.Declarations) {
 		t.Fatal("comments changed statements, references or declarations")
 	}

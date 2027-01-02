@@ -27,10 +27,10 @@ define F(X) {
 func TestMappingRelationChildren(t *testing.T) {
 	f, err := mitema.Parse(`[[類推]]
     水道系 ~> 電気回路 {
-    水 -> 電荷
-    水流 -> 電流
-    水圧差 -> 電位差
-    ポンプ -> 電池
+    水 ~> 電荷
+    水流 ~> 電流
+    水圧差 ~> 電位差
+    ポンプ ~> 電池
 
     水圧差 -[生じさせる]-> 水流
       ~> 電位差 -[生じさせる]-> 電流
@@ -82,11 +82,11 @@ func TestMappingOptionalDetails(t *testing.T) {
 func TestMappingReferences(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
     A ~> B {
-    C -> D
-    E -> F
+    C ~> D
+    E ~> F
 }
     A ~> B {
-    C -> G
+    C ~> G
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -273,6 +273,47 @@ define Chain(X)
 	}
 }
 
+func TestMarkedCoHyponymGroups(t *testing.T) {
+	tables := parseTables(t, `[[T]]
+A | B? | C
+A | ?B | C
+@source(book)
+**?A | B | C?** --V #tag ## note`)
+	rows := tables.Statements
+	want := [][3]mitema.Uncertainty{
+		{mitema.NoUncertainty, mitema.Uncertain, mitema.NoUncertainty},
+		{mitema.NoUncertainty, mitema.Prediction, mitema.NoUncertainty},
+		{mitema.Prediction, mitema.NoUncertainty, mitema.Uncertain},
+	}
+	if len(rows) != len(want) {
+		t.Fatalf("expected %d groups, got %d rows", len(want), len(rows))
+	}
+	for i, markers := range want {
+		row := rows[i]
+		if tables.Declarations[row.SchemaID-1].Name != "|" || len(row.Elements) != 3 {
+			t.Fatal(row)
+		}
+		for j, name := range []string{"A", "B", "C"} {
+			if e := row.Elements[j]; e.Value != name || e.Uncertainty != markers[j] {
+				t.Fatalf("row %d, item %d: %+v", i, j, e)
+			}
+		}
+	}
+	if r := rows[2]; r.Emphasis != 2 || r.ScopeOfApplication != "V" || len(r.Metadata) != 1 ||
+		!slices.Equal(r.Tags, []string{"tag"}) || r.Note != "note" {
+		t.Fatal(r)
+	}
+}
+
+func TestCoHyponymChainWithList(t *testing.T) {
+	tables := parseTables(t, "[[T]]\n[A, B?] | C | D")
+	rows := tables.Statements
+	if len(rows) != 3 || tables.Declarations[rows[2].SchemaID-1].Name != "Chain" ||
+		rows[0].Elements[0].Type != "list" || rows[0].Elements[0].Elements[1].Uncertainty != mitema.Uncertain {
+		t.Fatal(rows)
+	}
+}
+
 func TestMixedChainTables(t *testing.T) {
 	f, err := mitema.Parse(`[[T]]
     A -> B > C
@@ -325,7 +366,7 @@ define F(A => B, C) {
     A | B | C
     F(A => B, G([X,Y]))
     A ~> B {
-    C -> D
+    C ~> D
 }`)
 	if err != nil {
 		t.Fatal(err)
@@ -579,7 +620,7 @@ func TestArrowSchemas(t *testing.T) {
     A x-> B?
     A = text
     A ~> B {
-    C -> D
+    C ~> D
     E x-> F ~> G -> H
 }
     F(A)
@@ -651,7 +692,7 @@ func TestMappingBlockNote(t *testing.T) {
     A ~> B {
     #mapping ## first
     ## second
-    C -> D ## child
+    C ~> D ## child
 } --V`).Statements
 	if len(rows) != 2 || rows[1].Note != "child" || rows[0].Note != "first\nsecond" || !slices.Equal(rows[0].Tags, []string{"mapping"}) || rows[0].ScopeOfApplication != "V" {
 		t.Fatal(rows)
