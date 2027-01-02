@@ -81,7 +81,7 @@ shape of the cloud ~ a sheep’s back  ## The rounded cloud resembles a sheep’
 bends in the river ~ bends in the blue line on the map  ## The river and the blue line curve in much the same way.
 sound of rain ~ applause  ## The rain sounds like applause.
 old key ~ [shed key, gate key]  ## The old key looks like both the shed key and the gate key.
-older brother’s handwriting -[does not resemble]-> younger brother’s handwriting  ## The older brother’s handwriting looks nothing like his younger brother’s.
+older brother’s handwriting -[does not resemble]-> younger brother’s handwriting  ## The ~ operator has no negative form, so the arrow label expresses the lack of resemblance.
 distant figure ~ my friend’s silhouette?  ## I can’t tell yet whether the figure in the distance looks like my friend.
 grandfather’s profile ~ father’s profile ~ son’s profile  ## The father’s profile resembles both his father’s and his son’s.
 opening of the story ~ ending of the story  ## The opening and closing scenes are very similar.
@@ -298,7 +298,7 @@ bud =[blooming]=> flower ~> closed umbrella =[passing shower]=> open umbrella  #
 ===
 ## Follow a performance at a harbor town theater from the preparations to the final curtain.
 [[Annotation examples]]
-## This realm combines a visitor guide with notes on running the show.
+## This theme combines a visitor guide with notes on running the show.
 
 [Theater guide]
 ## Show first-time visitors where to find the entrance and reception desk.
@@ -312,7 +312,7 @@ doors open = 1 p.m.
 show starts = 1:30 p.m.
 
 [Seating]
-## The ## in a seat number is part of the number.
+## Quote the entire name to keep the # in the seat number.
 twelfth seat = ["Row A #12"]  ## The # inside the quoted synonym is literal.
 
 [Running the show]
@@ -390,8 +390,8 @@ lamp -> star  ## Reopen the same section to add another note about the opening s
 
 [[Production notes]]
 running time = ten minutes  ## Reopening the theme returns us to the space outside its sections.
-Stage.Opening scene ~> Story.Departure  ## Use paths as terms to map a scene to a part of the story.
-Stage.Closing scene ~> Story.Homecoming
+Production notes.Stage.Opening scene ~> Production notes.Story.Departure  ## Start a section reference with the theme name.
+Production notes.Stage.Closing scene ~> Production notes.Story.Homecoming
 
 [Story.Departure]
 little bird -[flies from]-> nest
@@ -400,7 +400,7 @@ little bird -[flies from]-> nest
 little bird -[returns to]-> nest
 
 [Line continuation and multiline synonym lists]
-## Break a line before or after an operator or between list items.
+## The number of items in the left list determines whether a line break can precede the arrow.
 [ship whistle] ->
     harbor  ## Keep the operator on the same line as a one-item left list.
 [ship whistle, smell of the sea]
@@ -522,6 +522,8 @@ cloak = [mantle] || cloak = a garment worn over other clothes
 "cloak = [mantle]" || How to write a synonym
 
 ["|| Applications and explanations"]
+## The earlier declaration of giving belongs to another realm. Declare its parameters here too.
+define giving(giver, recipient, object)
 giving(Taro, Hanako, apple) || Taro gave Hanako an apple.
 The recipient is unknown. || giving(Taro, recipient=??, object=apple)
 "giving(Taro, Hanako, apple)" || How to write an application
@@ -564,7 +566,7 @@ strong wind -> cold -> cloak --traveler  ## The chain and its links share the sa
 contest(Sun, North Wind) --narrator
 cloak = protection from the cold --traveler
 cloak = obstacle to victory --North Wind  ## Both descriptions remain because their scopes of application differ.
-wind^2 -> strong wind --"audience.front"  ## Quote a scope of application name containing a period.
+sound of a whistle -> North Wind --"audience.front"  ## Quote a scope of application name containing a period.
 
 [[West wind and ships]]
 west wind -> tailwind --eastbound ship

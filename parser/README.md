@@ -79,34 +79,12 @@ The reading-room comment belongs to the theme. This example produces one
 `Comment` and no `Statement` rows. Without a comment directly inside `define`,
 the schema’s `Note` is empty.
 
-### Migrating existing files
-
-Four-space expressions still work. If you indented comments by three spaces,
-change the indent to two. Move annotations from paragraphs to the relevant
-statement or heading. Put background information outside `define` to keep it
-separate from the schema definition.
-
-The built-in `Text` and the old text entries have been removed, along with
-`Entry.Text`, `World.Entries` and `Realm.Entries`. Read schema definitions and
-built-in meanings from `Declaration.Note`. The JSON `description` column has
-been removed. Move `##` annotations formerly attached to `define` to a heading
-or to a relevant body statement. Regenerate tables from source and resolve
-IDs within each projection. The `text` element type for `=` and `||` remains.
-
-### Migrating Go code that reads synonyms
-
-The Go syntax tree now uses `SynonymPaths` for every synonym list. Replace
-`entry.Synonym` with `len(entry.SynonymPaths) > 0`. When the list has exactly
-one name, read `SynonymPaths[0]` on either `Entry` or `ArgumentDefinition`.
-Both types have dropped `SynonymPath`. `ArgumentDefinition.Description` has
-also been removed. The table and JSON representations are unchanged.
-
 ## Reference paths
 
 In `S.R::T.A.X`, `Name.World` is `S`, `Name.Realm` is `R`, and `Name.Parts`
 contains `T`, `A`, `X`. Omitted qualifiers stay empty. `R::T.A.X` uses the
 current world unless `R` is an open alias, and `T.A.X` starts with the theme in the current realm.
-Quote literal separators as in `"A::B"`. The old `/` separator is invalid outside quotes in paths. Section headings remain relative to
+Quote literal separators as in `"A::B"`. Section headings are relative to
 the current theme.
 In projected tables, only elements of type `path` have a non-nil `Element.Path`
 (`*Path`). It fills omitted qualifiers from the current scope, using empty
@@ -313,7 +291,7 @@ individual row, element or syntax tree directly still uses Go's default encoding
 
 `Metadata.Value` is empty for entries such as `@prototype` that omit the value.
 `Annotation.Text` is a `*string`. Use `a.Text != nil` to check for a `##`
-marker before reading `*a.Text`. This replaces the separate boolean flag.
+marker before reading `*a.Text`.
 
 | Source | Go syntax tree | Metadata annotation in the tables JSON |
 | --- | --- | --- |
@@ -418,7 +396,8 @@ For `Kind == "definition"`, the right-hand side uses one of three fields.
 | `coat = X` inside `define F(X)` | `Entry.ParameterRef` | The parameter name `"X"` |
 
 `Entry.Description` preserves quotation marks in descriptions and stays empty
-for synonyms. Both `Entry.SynonymPaths` and `ArgumentDefinition.SynonymPaths`
+for synonyms. Use `len(entry.SynonymPaths) > 0` to identify a synonym definition.
+Both `Entry.SynonymPaths` and `ArgumentDefinition.SynonymPaths`
 preserve order and duplicates. Each `Name` retains its `World`, `Realm` and
 `Parts`. In `[A.B]` the name has two parts. In `["A.B"]` it has one.
 `Bind` compares synonym lists in order, component by component.
@@ -513,12 +492,6 @@ value is `""` and the JSON field is absent.
 Statements under the same heading can have different scopes of application.
 The marker `--` is distinct from the relationship arrow `-->`. Quote a name,
 description or text cell containing a literal `--`.
-
-When upgrading, change `Entry.View` and `Statement.View` to
-`Entry.ScopeOfApplication` and `Statement.ScopeOfApplication`. In JSON,
-rename `view` to `scope_of_application`. Existing `--name` syntax still
-works. In older sources, replace the marker `^` with `--`. The parser
-reads a caret as ordinary text.
 
 ## Updating descriptions and saving
 
